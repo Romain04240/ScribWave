@@ -1,14 +1,16 @@
 # ScribWave
 
+<img src="docs/community/identity/icon-concept.png" width="96" alt="ScribWave icon concept">
+
 **Free, open-source, local-first dictation for macOS.**
 
-> This independent project is in preparation. No new build or public release has been qualified yet.
+> **Source preview / work in progress.** The independent app identity is in the code and static checks have passed. A usable ScribWave installer, migration and runtime checks are still in preparation. Do not replace your existing BetterWispr installation yet.
 
 ## Why this project exists
 
-BetterWispr began as an open-source dictation application. In December 2026, its maintainer announced a paid version and stopped publishing the new source code. We respect that decision. We are continuing from the last open-source snapshot selected for this project, so that people who rely on local dictation can continue to use, study and improve it together.
+BetterWispr began as an open-source dictation application. In December 2026, its maintainer announced a paid version and stopped publishing the new source code. We understand the need for sustainable developer income, but regret the way this transition took place after community contributions. We are continuing from a verified open-source snapshot selected for this project, so that people who rely on local dictation can continue to use, study and improve it together.
 
-Our commitment is to keep the community application free to use, without a required paid license, and to publish its source code and improvements under Apache-2.0. Contributors are credited, participation is voluntary, and changes are discussed openly. Optional third-party cloud providers may have their own charges; they are not required for local dictation.
+Our commitment is to keep the community application free to use, without a required paid license, and to publish its source code and improvements under Apache-2.0. Every contributor deserves recognition for their work. Participation is voluntary, and changes are discussed openly. We want ambitious free software to keep evolving in the hands of its community. Optional third-party cloud providers may have their own charges; they are not required for local dictation.
 
 This is an independent continuation, not an official release of BetterWispr. It does not include proprietary source code from the commercial releases. We thank the original creator Kartik Labhshetwar and every contributor to the historical project.
 
@@ -20,6 +22,10 @@ This is an independent continuation, not an official release of BetterWispr. It 
 - Reliable audio capture, clear failure states and preservation of dictated text.
 
 The independent identity and native Contributors and What’s New windows are in development. Packaging, permissions and runtime behavior still require validation before a build can be distributed. See [privacy](PRIVACY.md) and the [verification checklist](docs/community/identity/README.md).
+
+## Join the community
+
+Read our [community commitments](docs/community/COMMUNITY.md), [contribution guide](CONTRIBUTING.md) and [next steps](docs/community/NEXT-STEPS.md). Early contributions, code reviews and ideas are welcome. Core safety work includes a non-destructive migration path, reliable dictation and permissions, and independently signed updates. The inherited website source is historical only; it is not deployed by ScribWave.
 
 ## Provenance and license
 
