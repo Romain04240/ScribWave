@@ -47,18 +47,26 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
     let originalLength = editor.string.utf16.count
     let dictation = "Bonjour ScribWave 🌊."
     var readRange: CFRange?
-    let confirmed = try await FocusedAppIntegration.waitForPaste(
-        dictation, replacing: CFRange(location: original.location, length: original.length),
-        previousCharacterCount: originalLength, characterCount: { editor.string.utf16.count }, stillCurrent: { true },
-        selection: { CFRange(location: editor.selectedRange().location, length: editor.selectedRange().length) },
-        insertedText: { range in
-            readRange = range
-            let value = editor.string as NSString
-            return value.substring(with: NSRange(location: range.location, length: range.length))
-        },
-        wait: { editor.insertText(dictation, replacementRange: editor.selectedRange()) }
-    )
-    #expect(confirmed == .confirmed)
+    var issued = 0
+    let result = try await FocusedAppIntegration.issuePaste(into: { "Fixture editor" }) {
+        issued += 1
+        editor.insertText(dictation, replacementRange: editor.selectedRange())
+        return nil
+    } verify: {
+        try await FocusedAppIntegration.waitForPaste(
+            dictation, replacing: CFRange(location: original.location, length: original.length),
+            previousCharacterCount: originalLength, characterCount: { editor.string.utf16.count }, stillCurrent: { true },
+            selection: { CFRange(location: editor.selectedRange().location, length: editor.selectedRange().length) },
+            insertedText: { range in
+                readRange = range
+                let value = editor.string as NSString
+                return value.substring(with: NSRange(location: range.location, length: range.length))
+            },
+            wait: {}
+        )
+    }
+    #expect(result == .pasted(into: "Fixture editor"))
+    #expect(issued == 1)
     #expect(readRange?.location == original.location)
     #expect(readRange?.length == dictation.utf16.count)
     #expect(editor.string == "Brouillon : " + dictation)
@@ -102,4 +110,44 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
         wait: {}
     )
     #expect(evidence == .insertedRangeUnavailable)
+}
+
+@MainActor
+@Test func pasteWithoutTargetSkipsAutomaticDelivery() async throws {
+    let result = try await FocusedAppIntegration(keepsCopy: false).deliver("Fixture only", to: nil)
+    #expect(result == .pasteNotAttempted)
+}
+
+@MainActor
+@Test func refusedAndUnverifiedPasteDoNotReissueTheShortcut() async throws {
+    var guards = 0
+    let refused = try await FocusedAppIntegration.issuePaste(into: { "Fixture editor" }) {
+        guards += 1
+        return "focus"
+    } verify: {
+        Issue.record("A rejected guard must skip verification")
+        return .confirmed
+    }
+    #expect(refused == .pasteNotAttempted)
+    #expect(guards == 1)
+
+    let board = NSPasteboard.withUniqueName()
+    defer { board.releaseGlobally() }
+    let fixture = "Recover this synthetic dictation"
+    var issued = 0
+    let unverified = try await FocusedAppIntegration.issuePaste(into: { "Fixture editor" }) {
+        issued += 1
+        return nil
+    } verify: {
+        try await FocusedAppIntegration.waitForPaste(
+            fixture, replacing: CFRange(location: 0, length: 0), stillCurrent: { true },
+            selection: { nil }, insertedText: { _ in nil }, wait: {}
+        )
+    }
+    #expect(unverified == .pasteUnconfirmed)
+    #expect(issued == 1)
+    #expect(board.string(forType: .string) == nil)
+    try ClipboardIntegration.write(fixture, to: board)
+    #expect(board.string(forType: .string) == fixture)
+    #expect(issued == 1)
 }

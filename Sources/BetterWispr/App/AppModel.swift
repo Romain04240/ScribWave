@@ -1526,9 +1526,8 @@ final class AppModel {
                 Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "DictationTiming").notice("Dictation output: outcome=\(outcome, privacy: .public) sinceStop=\(String(describing: recording.stoppedAt.duration(to: .now)), privacy: .public)")
                 guard self.generation == token else { return }
                 if result == .pasteUnconfirmed || result == .pasteNotAttempted {
-                    let commandPosted = result == .pasteUnconfirmed
-                    self.fail(.pasteRecovery(delivered, commandPosted: commandPosted, needsAccessibility: !AXIsProcessTrusted()),
-                              reportsFailure: !commandPosted)
+                    self.showPasteRecovery(delivered, commandPosted: result == .pasteUnconfirmed,
+                                           needsAccessibility: !AXIsProcessTrusted())
                 } else if result == .copiedForManualPaste && !AXIsProcessTrusted() { self.fail(.pasteBlocked(delivered)) }
                 else if result == .copiedForManualPaste {
                     self.statusMessage = ""
@@ -2899,6 +2898,11 @@ final class AppModel {
     private func abandon(_ failure: DictationFailure) {
         discardRecording()
         fail(failure)
+    }
+
+    func showPasteRecovery(_ text: String, commandPosted: Bool, needsAccessibility: Bool) {
+        fail(.pasteRecovery(text, commandPosted: commandPosted, needsAccessibility: needsAccessibility),
+             reportsFailure: !commandPosted)
     }
 
     private func fail(_ failure: DictationFailure, reportsFailure: Bool = true) {

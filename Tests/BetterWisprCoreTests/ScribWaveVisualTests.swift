@@ -51,6 +51,28 @@ struct ScribWaveVisualTests {
         #expect(L10n.localized("Close", locale: Locale(identifier: "fr")) == "Fermer")
     }
 
+    @Test func pasteRecoveryKeepsTheTranscriptAndDistinguishesARefusal() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = AppModel(store: LocalStore(directory: directory), startsServices: false)
+        model.settings.soundEffects = false
+        let text = "Synthetic capsule text"
+        model.showPasteRecovery(text, commandPosted: true, needsAccessibility: false)
+        let unverified = try #require(model.failure)
+        #expect(unverified.title == L10n.tr("Paste shortcut issued"))
+        #expect(unverified.clipboardText == text)
+        #expect(!unverified.clipboardContainsText)
+        #expect(model.cardDeadline == nil)
+        #expect(!model.isBusy)
+
+        model.showPasteRecovery(text, commandPosted: false, needsAccessibility: false)
+        let refused = try #require(model.failure)
+        #expect(refused.title == L10n.tr("Automatic paste unavailable"))
+        #expect(refused.clipboardText == text)
+        #expect(model.cardDeadline == nil)
+        #expect(Toast(.pasteNotAttempted).title != Toast(.pasteUnconfirmed).title)
+    }
+
     @Test(arguments: ["en", "fr"])
     func actionRowWrapsAtNarrowWidths(language: String) {
         let locale = Locale(identifier: language)

@@ -94,34 +94,43 @@ public struct FocusedAppIntegration: TextOutputIntegration {
             return Self.notAttempted("remoteClipboard")
         }
         try Task.checkCancellation()
-        guard let events = Self.pasteKeystroke() else { return Self.notAttempted("eventCreation") }
-        if let selection, let current = field.selectedTextRange,
-           current.location != selection.location || current.length != selection.length {
-            return Self.notAttempted("selectionChangedBeforePosting")
+        return try await Self.issuePaste(into: { target.localizedName ?? L10n.tr("your app") }) {
+            guard let events = Self.pasteKeystroke() else { return "eventCreation" }
+            if let selection, let current = field.selectedTextRange,
+               current.location != selection.location || current.length != selection.length {
+                return "selectionChangedBeforePosting"
+            }
+            if let reason = Self.pasteBlock(in: target, field: field) { return reason }
+            try Task.checkCancellation()
+            guard pasteboard.changeCount == ourChange else { return "clipboardChangedBeforePosting" }
+            // Process-directed delivery keeps the command away from a newly active app.
+            for event in events { event.postToPid(target.processIdentifier) }
+            return nil
+        } verify: {
+            try await Self.waitForPaste(text, replacing: selection, previousCharacterCount: previousCharacterCount,
+                                        characterCount: { Self.characterCount(field) }, stillCurrent: stillCurrent) {
+                field.selectedTextRange
+            } insertedText: { range in
+                guard !field.isSecureField, !IsSecureEventInputEnabled() else { return nil }
+                var range = range
+                guard let parameter = AXValueCreate(.cfRange, &range) else { return nil }
+                var value: CFTypeRef?
+                guard AXUIElementCopyParameterizedAttributeValue(
+                    field, kAXStringForRangeParameterizedAttribute as CFString, parameter, &value
+                ) == .success else { return nil }
+                return value as? String
+            }
         }
-        if let reason = Self.pasteBlock(in: target, field: field) { return Self.notAttempted(reason) }
-        try Task.checkCancellation()
-        guard pasteboard.changeCount == ourChange else { return Self.notAttempted("clipboardChangedBeforePosting") }
-        // Process-directed delivery keeps the command away from a newly active app.
-        // Never issue a second paste if the recipient's response cannot be observed.
-        for event in events { event.postToPid(target.processIdentifier) }
-        Self.logger.notice("Paste command posted: route=process")
+    }
 
-        let evidence = try await Self.waitForPaste(text, replacing: selection, previousCharacterCount: previousCharacterCount,
-                                                   characterCount: { Self.characterCount(field) }, stillCurrent: stillCurrent) {
-            field.selectedTextRange
-        } insertedText: { range in
-            guard !field.isSecureField, !IsSecureEventInputEnabled() else { return nil }
-            var range = range
-            guard let parameter = AXValueCreate(.cfRange, &range) else { return nil }
-            var value: CFTypeRef?
-            guard AXUIElementCopyParameterizedAttributeValue(
-                field, kAXStringForRangeParameterizedAttribute as CFString, parameter, &value
-            ) == .success else { return nil }
-            return value as? String
-        }
-        Self.logger.notice("Paste verification: evidence=\(evidence.rawValue, privacy: .public)")
-        return evidence == .confirmed ? .pasted(into: target.localizedName ?? L10n.tr("your app")) : .pasteUnconfirmed
+    /// The issue closure returns a guard reason, or nil after submitting one key sequence.
+    static func issuePaste(into name: () -> String, issue: () throws -> String?,
+                           verify: () async throws -> PasteEvidence) async throws -> OutputResult {
+        if let reason = try issue() { return notAttempted(reason) }
+        logger.notice("Paste command posted: route=process")
+        let evidence = try await verify()
+        logger.notice("Paste verification: evidence=\(evidence.rawValue, privacy: .public)")
+        return evidence == .confirmed ? .pasted(into: name()) : .pasteUnconfirmed
     }
 
     private static func notAttempted(_ reason: String) -> OutputResult {
