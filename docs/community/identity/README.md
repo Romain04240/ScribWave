@@ -45,16 +45,16 @@ participation is inferred from those credits.
 
 ## Enabling updates later
 
-Keep `ScribWaveUpdatesEnabled` false until a public downloadable ScribWave
-release, its signed appcast and the approved ScribWave EdDSA public key are
-available. Bundle the exact feed URL
-`https://github.com/Romain04240/ScribWave/releases/latest/download/appcast.xml`
-and `SUPublicEDKey` before switching the flag. The app fixes the feed origin in
-code and requires signed feeds, signature verification before extracting
-archives, no signing-failure expiry and no installer-package updates.
-Generate the appcast with the approved Sparkle distribution as part of
-release preparation. Private repository access tokens belong outside the
-application. [Sparkle configuration](https://sparkle-project.org/documentation/customization/).
+Keep `ScribWaveUpdatesEnabled` false until the official package for Sparkle
+2.11.1 or newer has been verified and the ScribWave production feed and key
+have been approved. The beta feed is
+`https://raw.githubusercontent.com/Romain04240/ScribWave/main/updates/beta/appcast.xml`.
+The app requires that feed, its ScribWave EdDSA public key, a signed feed
+bound to the app’s bundle identifier and archive verification before
+extraction. Signing failures never expire. Installer packages and automatic
+installation are disabled. A status-menu action reviews an authenticated
+update in Sparkle, where installation requires a user choice.
+[Official Sparkle settings](https://sparkle-project.org/documentation/customization/).
 
 ## Verify before distribution
 

@@ -91,8 +91,8 @@ final class StatusMenuController: NSObject {
 
         if model.updater.isConfigured, let version = model.updater.pendingVersion {
             menu.addItem(.separator())
-            menu.addItem(item(L10n.tr("Install ScribWave %@…", version)) { [weak model] in
-                model?.updater.installUpdate()
+            menu.addItem(item(L10n.tr("Review ScribWave %@ update…", version)) { [weak model] in
+                model?.updater.checkForUpdates()
             })
         }
         menu.addItem(.separator())

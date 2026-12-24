@@ -1426,3 +1426,6 @@
 "Open dictation menu" = "Open dictation menu";
 "Say the translation language first" = "Say the translation language first";
 "Begin the dictation with a translation command, then say the message. The opening command sets the target language." = "Begin the dictation with a translation command, then say the message. The opening command sets the target language.";
+"Review ScribWave %@ update…" = "Review ScribWave %@ update…";
+"ScribWave %@ is available." = "ScribWave %@ is available.";
+"Review update" = "Review update";

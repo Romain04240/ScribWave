@@ -189,32 +189,26 @@ et les empreintes. La publication GitHub reste une action séparée.
 
 ## Sparkle
 
-Avec les réglages actuels, la distribution manuelle qualifiée et le flux
-de mise à jour sont deux jalons. Le point d’entrée de préparation du
-ZIP refuse les paquets sans qualification. Celui des mises à jour reste
-inactif.
-Le build source garde `ScribWaveUpdatesEnabled=false`. La préversion manuelle
-peut conserver cet état si ses notes l’indiquent.
+Le paquet privé conserve `ScribWaveUpdatesEnabled=false`. La première
+publication exige la qualification du canal signé. Le pipeline de
+distribution actuel refuse encore les paquets dont Sparkle est activé.
 
-Le projet a déjà réservé l’URL de l’asset stable
-`https://github.com/Romain04240/ScribWave/releases/latest/download/appcast.xml`.
-L’appcast est une pièce de la release stable dans le dépôt ScribWave.
-Utiliser des URL par tag pour les archives signées et les éventuelles notes
-hébergées. Le générateur Sparkle 2.10.0 lit `SURequireSignedFeed` dans les
-archives et produit un flux signé avec la clé de la configuration approuvée.
-Il peut aussi produire un XML non signé quand la signature ne s’applique
-pas. Vérifier le flux final dans le client, au lieu de traiter la réussite
-du générateur comme preuve suffisante.
+Le flux bêta prévu est
+`https://raw.githubusercontent.com/Romain04240/ScribWave/main/updates/beta/appcast.xml`.
+Les archives et les éventuelles notes hébergées utilisent des URL de tag
+et leurs signatures. Vérifier l’archive officielle de Sparkle 2.11.1 ou
+plus récente avant de modifier le verrou ou le manifeste du paquet.
+Les réglages exigent l’identifiant de bundle dans le flux signé, le
+contrôle avant extraction, le refus des paquets d’installation et une
+installation décidée par l’utilisateur. Le délai d’expiration des erreurs
+de signature reste à zéro.
 
-Avant activation, qualifier un essai isolé avec deux builds croissants, le
-même bundle ID et l’identité de signature approuvée. Vérifier une mise à
-jour normale et le refus du flux, de l’archive et des notes altérés ou non
-signés. Garder la vérification avant extraction, le refus des mises à jour
-paquet et la valeur zéro qui interdit la reprise sur erreur de signature.
-Vérifier que le lien stable répond avec l’asset attendu avant de distribuer
-un client avec la fonction activée. L’EdDSA ScribWave et l’identité Apple
-ont des rôles distincts. Le choix de la clé publique, le flux hébergé et
-la qualification restent ouverts.
+Sur deux builds croissants dans un environnement isolé, vérifier
+l’installation après validation explicite. Quitter sans choisir
+d’installer doit conserver le build courant. Vérifier également le refus
+du flux ou de l’archive altérés, d’une autre identité, d’une offre déjà
+installée et le comportement hors ligne. Conserver les preuves natives et
+les empreintes du flux, des archives et des sources correspondantes.
 [Configuration native](identity/README.md#enabling-updates-later) ·
 [Documentation Sparkle](https://sparkle-project.org/documentation/).
 

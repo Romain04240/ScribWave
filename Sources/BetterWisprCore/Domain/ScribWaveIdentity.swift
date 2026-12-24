@@ -5,7 +5,8 @@ public enum ScribWaveIdentity {
     public static let name = "ScribWave"
     public static let bundleIdentifier = "fr.blancconseil.scribwave"
     public static let repository = URL(string: "https://github.com/Romain04240/ScribWave")!
-    public static let appcastURL = repository.appending(path: "releases/latest/download/appcast.xml")
+    // GitHub's latest-release endpoint skips prereleases.
+    public static let appcastURL = URL(string: "https://raw.githubusercontent.com/Romain04240/ScribWave/main/updates/beta/appcast.xml")!
     public static let temporaryPrefix = "scribwave-"
     public static let carbonShortcutSignature: UInt32 = 0x53435257 // SCRW
 
