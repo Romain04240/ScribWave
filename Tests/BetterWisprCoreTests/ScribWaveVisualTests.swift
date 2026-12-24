@@ -129,6 +129,42 @@ struct ScribWaveVisualTests {
         }
     }
 
+    @Test func contributorCreditsHaveDistinctPublicSourcesAndLocalizedSummaries() {
+        let credits = ContributorCredits.all
+        #expect(Set(credits.map(\.id)).count == credits.count)
+        #expect(credits.filter { $0.name == "Romain04240" }.count == 1)
+        #expect(credits.contains { $0.name == "Kartik Labhshetwar" })
+        let contributions = credits.flatMap(\.contributions)
+        #expect(contributions.contains { $0.inherited })
+        #expect(contributions.contains { !$0.inherited })
+        for contribution in contributions {
+            #expect(contribution.source.host == "github.com")
+            #expect(!contribution.source.path.contains("@"))
+            #expect(L10n.localized(contribution.summary, locale: Locale(identifier: "fr")) != contribution.summary)
+        }
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] != nil))
+    func renderNativeCreditsWithFixtures() throws {
+        let exportPath = try #require(ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"])
+        try #require(L10n.locale.identifier == "en")
+        _ = NSApplication.shared
+        let output = URL(fileURLWithPath: exportPath, isDirectory: true)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let version = try String(contentsOf: root.appending(path: "VERSION"), encoding: .utf8)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let updater = AppUpdater()
+        try #require(!updater.isConfigured)
+        for appearance in [ColorScheme.light, .dark] {
+            let name = appearance == .light ? "light" : "dark"
+            try export("about-credits-\(name)", size: CGSize(width: 720, height: 780), scheme: appearance, to: output) {
+                AboutView(updater: updater, shortcut: AppSettings().shortcut, displayedVersion: version)
+            }
+        }
+    }
+
     private func isClosed(_ path: Path) -> Bool {
         var closed = false
         path.forEach { if case .closeSubpath = $0 { closed = true } }

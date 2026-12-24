@@ -27,6 +27,13 @@ struct VocabularyView: View {
             }
             .onSubmit { if canAdd { addEntry() } }
 
+            Section {
+                Toggle(isOn: setting(\.correctScribWaveName)) {
+                    Text(L10n.tr("Correct the name ScribWave"))
+                    Text(L10n.tr("In dictation, replaces the exact standalone spelling “ScreamWave” with “ScribWave”. Your vocabulary takes priority."))
+                }
+            }
+
             if model.selectedModel.engine == .parakeet {
                 phraseBoosterSection
             }

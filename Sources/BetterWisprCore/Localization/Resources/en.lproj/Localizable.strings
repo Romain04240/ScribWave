@@ -1299,10 +1299,6 @@
 
 /* ScribWave project windows */
 "Contributors" = "Contributors";
-"Original author" = "Original author";
-"These credits recognize work on the historical BetterWispr project." = "These credits recognize work on the historical BetterWispr project.";
-"Historical BetterWispr contributors" = "Historical BetterWispr contributors";
-"ScribWave contributors" = "ScribWave contributors";
 "ScribWave releases" = "ScribWave releases";
 "BetterWispr release archive" = "BetterWispr release archive";
 "Release notes are unavailable in this build." = "Release notes are unavailable in this build.";
@@ -1386,3 +1382,39 @@
 "Copy again" = "Copy again";
 "Text copied. Paste into your app with ⌘V." = "Text copied. Paste into your app with ⌘V.";
 "Workspace location" = "Workspace location";
+
+/* ScribWave vocabulary and credits */
+"Correct the name ScribWave" = "Correct the name ScribWave";
+"In dictation, replaces the exact standalone spelling “ScreamWave” with “ScribWave”. Your vocabulary takes priority." = "In dictation, replaces the exact standalone spelling “ScreamWave” with “ScribWave”. Your vocabulary takes priority.";
+"The following people contributed to BetterWispr. The links identify the work inherited by ScribWave and other contributions from BetterWispr’s history." = "The following people contributed to BetterWispr. The links identify the work inherited by ScribWave and other contributions from BetterWispr’s history.";
+"Inherited source" = "Inherited source";
+"BetterWispr history" = "BetterWispr history";
+"Contribution %@ by %@" = "Contribution %@ by %@";
+"Optional Claude Code sign-in for notes" = "Optional Claude Code sign-in for notes";
+"Recovery of dictations after a failed transcription or quit" = "Recovery of dictations after a failed transcription or quit";
+"Music mode for coding sessions" = "Music mode for coding sessions";
+"Cohere Transcribe 2 and Transcribe 2 Nano support" = "Cohere Transcribe 2 and Transcribe 2 Nano support";
+"Seven settings tabs and a refreshed main window" = "Seven settings tabs and a refreshed main window";
+"Optional final period removal for dictation in any language" = "Optional final period removal for dictation in any language";
+"Microphone mute while taking meeting notes" = "Microphone mute while taking meeting notes";
+"Two-modifier dictation shortcuts" = "Two-modifier dictation shortcuts";
+"A setting to show or hide the Dock icon" = "A setting to show or hide the Dock icon";
+"Automatic deletion of dictation history after a chosen period" = "Automatic deletion of dictation history after a chosen period";
+"Dictation with a Codex subscription" = "Dictation with a Codex subscription";
+"Conversion of spoken numbers to digits across languages" = "Conversion of spoken numbers to digits across languages";
+"Transcription and editing while dictation is still recording" = "Transcription and editing while dictation is still recording";
+"Stopping live audio conversion at the sample limit" = "Stopping live audio conversion at the sample limit";
+"Teams call detection on Core Audio I/O changes" = "Teams call detection on Core Audio I/O changes";
+"Created the original BetterWispr application" = "Created the original BetterWispr application";
+"Showing Apple Speech only when it is available" = "Showing Apple Speech only when it is available";
+"Co-authored per-app send keys after automatic paste" = "Co-authored per-app send keys after automatic paste";
+"Optional Return key after pasting into a Claude prompt" = "Optional Return key after pasting into a Claude prompt";
+"Muting other apps during dictation" = "Muting other apps during dictation";
+"Action to clear saved dictation history" = "Action to clear saved dictation history";
+"Multiple dictation triggers and Fn interception" = "Multiple dictation triggers and Fn interception";
+"French localization and translation tools" = "French localization and translation tools";
+"On-demand dictation translation and reversible microphone-key shortcut" = "On-demand dictation translation and reversible microphone-key shortcut";
+"Using Fn alone as the dictation shortcut" = "Using Fn alone as the dictation shortcut";
+"Keeping the capsule dark over light backgrounds on macOS 26" = "Keeping the capsule dark over light backgrounds on macOS 26";
+"Optional global shortcut to cancel dictation" = "Optional global shortcut to cancel dictation";
+"Turkish in the spoken-language picker" = "Turkish in the spoken-language picker";

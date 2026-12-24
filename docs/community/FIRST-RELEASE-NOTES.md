@@ -10,8 +10,11 @@ Corresponding Source pass the release checklist.
 ScribWave is a free, community-maintained dictation app for Mac. This
 preview introduces a new onboarding flow, a dictation capsule that
 distinguishes a successful copy from unavailable automatic paste, and
-dedicated Contributors and What’s New windows. The maintained app source
-uses GPLv3-only. The original Apache grant and third-party notices accompany
+contributor credits in About alongside the What’s New window.
+Compatible local speech engines receive a spelling hint for ScribWave.
+Vocabulary also offers an optional correction for the exact spelling
+“ScreamWave”. Your own vocabulary entries take priority.
+The maintained app source uses GPLv3-only. The original Apache grant and third-party notices accompany
 the project. [Licensing](LICENSING.md).
 
 An optional BetterWispr import lets you preview dictation history,
@@ -21,11 +24,11 @@ ScribWave can restore a verified backup after you continue setup if the
 workspace has only changed through onboarding. New dictations or edits can
 make that backup unavailable.
 
-During private testing on the previous development build, Romain completed
-an import and obtained a live transcription. Automatic paste into a separate
-app, the AirPods interruption path and the latest restoration flow require
-verification on the release candidate. Complete these checks and update this
-paragraph before publication.
+In private testing, a previous candidate transcribed and automatically
+pasted one message into ChatGPT. macOS displayed a one-day authorization
+prompt for ChatGPT. A new candidate includes the name-recognition change.
+The AirPods interruption and clipboard restoration paths still await
+physical verification.
 
 This preview is planned as a manual download for Apple silicon. Automatic
 updates are unavailable for this build. The final package and exact
@@ -36,7 +39,10 @@ Corresponding Source will be offered together after qualification.
 ScribWave est une application de dictée gratuite pour Mac, maintenue par
 sa communauté. Cette préversion apporte un nouvel accueil, une capsule
 qui indique quand le texte a été copié et quand le collage automatique
-est indisponible, ainsi que les fenêtres Contributeurs et Nouveautés.
+est indisponible, les crédits dans À propos et la fenêtre Nouveautés.
+Les moteurs locaux compatibles reçoivent une indication d’orthographe
+pour ScribWave. Le Vocabulaire propose aussi une correction facultative
+du mot exact « ScreamWave ». Vos entrées personnelles sont prioritaires.
 Le code maintenu est sous GPLv3 uniquement. La licence Apache d’origine
 et les avis des dépendances accompagnent le projet. [Licences](LICENSING.md).
 
@@ -47,11 +53,11 @@ fichier source intact. La sauvegarde vérifiée reste restaurable après la
 poursuite de l’accueil tant que seule cette progression a changé. Une
 nouvelle dictée ou une modification des données peut fermer cette possibilité.
 
-Sur la préversion privée précédente, Romain a terminé un import et obtenu
-une transcription en direct. Le collage automatique dans une autre app,
-l’interruption AirPods et le dernier parcours de restauration restent à
-vérifier sur le candidat. Mettre ce paragraphe à jour après les essais et
-avant publication.
+Lors d’un essai privé sur le candidat précédent, un message a été
+transcrit puis collé automatiquement dans ChatGPT. macOS a affiché
+une demande d’autorisation d’une journée pour ChatGPT. Le nouveau
+candidat inclut le changement de reconnaissance du nom. L’interruption
+AirPods et la restauration du presse-papiers restent à vérifier en pratique.
 
 Cette préversion est prévue en téléchargement manuel pour les Mac Apple
 silicon. Les mises à jour automatiques sont indisponibles dans ce build.

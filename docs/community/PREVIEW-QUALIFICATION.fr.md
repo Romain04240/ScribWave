@@ -77,3 +77,28 @@ source après revue des changements, avec GPL-3.0-only, la licence Apache
 historique et les notices conservées. Le zip debug et le dossier partiel
 d’entrées restent des éléments de qualification privée. [Licence et provenance](BINARY-PACKAGING.fr.md).
 Les entrées et les recettes sont détaillées dans la [fiche des sources](CORRESPONDING-SOURCE.fr.md).
+
+## Retour sur le candidat privé 6b1663c
+
+Romain a confirmé une dictée collée automatiquement une fois dans ChatGPT.
+Il a vu dans macOS une autorisation d’une journée pour ChatGPT. Ce retour
+confirme le collage externe sur ce candidat. Il reste à constater la
+restauration du presse-papiers et le comportement après une interruption
+AirPods. Le nouveau candidat change le vocabulaire de dictée. Un essai
+court avec « ScribWave » dans un champ de test confirme à la fois
+l’orthographe avec le moteur utilisé et le collage unique.
+
+ScribWave utilise déjà l’autorisation Accessibilité générale pour
+contrôler le focus et envoyer ⌘V. AppKit expose aussi une préférence
+d’accès au presse-papiers que macOS peut afficher et gérer par application.
+Le libellé exact de l’alerte observée reste à relever. L’autorisation
+Accessibilité existante ne garantit pas l’absence d’une demande distincte
+de macOS. Une option système par application peut être disponible selon la
+version. Le chemin de collage et les permissions restent tels quels pour
+cette préversion. [Accès au presse-papiers dans AppKit](https://developer.apple.com/documentation/appkit/nspasteboard/accessbehavior).
+
+Le biais de vocabulaire intégré dépend du moteur. Apple Speech et WhisperKit
+consomment ces indices. Le booster Parakeet utilise son mécanisme existant
+pour l’anglais ou la détection automatique quand ce mécanisme est disponible.
+La correction exacte et facultative dans Vocabulaire s’applique après la
+reconnaissance, en français comme en anglais.

@@ -30,7 +30,7 @@ struct BetterWisprApp: App {
             SidebarCommands()
             CommandGroup(after: .appInfo) {
                 ProjectUpdateButton(updater: delegate.model.updater)
-                ProjectWindowButton(.contributors)
+                ProjectCreditsButton(model: delegate.model)
                 ProjectWindowButton(.history)
             }
             CommandGroup(after: .saveItem) {
@@ -49,12 +49,6 @@ struct BetterWisprApp: App {
                 WelcomeGuideButton(model: delegate.model)
             }
         }
-        Window(ProjectWindow.contributors.title, id: ProjectWindow.contributors.rawValue) {
-            ContributorsView()
-        }
-        .defaultSize(width: 560, height: 600)
-        .commandsRemoved()
-
         Window(ProjectWindow.history.title, id: ProjectWindow.history.rawValue) {
             ReleaseHistoryView(updater: delegate.model.updater)
         }
@@ -74,6 +68,20 @@ struct BetterWisprApp: App {
                 }
             }
         }
+    }
+}
+
+private struct ProjectCreditsButton: View {
+    let model: AppModel
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button(L10n.tr("Contributors")) {
+            model.selectedPage = .about
+            openWindow(id: "dashboard")
+            NSApplication.shared.activate(ignoringOtherApps: true)
+        }
+        .disabled(model.needsOnboarding)
     }
 }
 
@@ -143,7 +151,7 @@ private struct MenuContents: View {
         } else {
             ProjectUpdateButton(updater: model.updater)
         }
-        ProjectWindowButton(.contributors)
+        ProjectCreditsButton(model: model)
         ProjectWindowButton(.history)
         Divider()
         Button(L10n.tr("Quit ScribWave")) { NSApplication.shared.terminate(nil) }.keyboardShortcut("q")

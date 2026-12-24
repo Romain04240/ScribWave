@@ -1164,7 +1164,7 @@ final class AppModel {
             if let loading = self?.loading, loading.id == model.id { _ = try? await loading.task.value }
             guard let self, self.generation == token, self.preparedModelID == model.id,
                   let parakeet = self.provider as? ParakeetProvider else { return }
-            let hints = VocabularyProcessor.hints(self.vocabulary)
+            let hints = VocabularyProcessor.dictationHints(self.vocabulary, onDevice: model.processingLocation.isOnDevice)
             let spellsScreenNames = self.spellsScreenNames(with: model, settings: self.settings)
             parakeet.usesPhraseBooster = self.settings.usePhraseBooster
             parakeet.detectionLanguages = self.settings.dictationLanguages
@@ -1329,6 +1329,7 @@ final class AppModel {
         let model = recording.model
         let language = recording.settings.language == "auto" ? nil : recording.settings.language
         let hints = VocabularyProcessor.hints(recording.vocabulary)
+        let recognitionHints = VocabularyProcessor.dictationHints(recording.vocabulary, onDevice: model.processingLocation.isOnDevice)
         let entries = recording.settings.replacements(recording.vocabulary)
         let context = recording.context
         let spellsScreenNames = self.spellsScreenNames(with: model, settings: recording.settings)
@@ -1358,7 +1359,7 @@ final class AppModel {
                    let segmentProvider = provider as? any SegmentedSpeechProvider,
                    let rest = StreamedDictation.remainder(of: try await Task.detached { try ParakeetProvider.samples(of: audio.url) }.value,
                                                           segmentedSamples: streamed.segmentedSamples, receivedSamples: streamed.receivedSamples) {
-                    let last = try await segmentProvider.transcribe(samples: rest, language: language, vocabulary: hints, screenTerms: screenTerms)
+                    let last = try await segmentProvider.transcribe(samples: rest, language: language, vocabulary: recognitionHints, screenTerms: screenTerms)
                     if StreamedDictation.joins(last.text, startingWith: streamed.wordAfterPieces) {
                         pieces = (streamed.pieces + [last.text]).filter { !$0.isEmpty }
                         recognitionFixes = streamed.vocabularyFixes + last.vocabularyFixes
@@ -1366,7 +1367,7 @@ final class AppModel {
                 }
                 let raw: String
                 if pieces.isEmpty {
-                    raw = try await provider.transcribe(audioURL: audio.url, language: language, vocabulary: hints, screenTerms: screenTerms)
+                    raw = try await provider.transcribe(audioURL: audio.url, language: language, vocabulary: recognitionHints, screenTerms: screenTerms)
                     recognitionFixes = provider.vocabularyFixes
                 } else {
                     raw = pieces.joined(separator: " ")
@@ -1436,7 +1437,7 @@ final class AppModel {
                 } else if english {
                     spoken = StyleFormatter.apply(tone, to: spoken)
                 }
-                let (corrected, fixes) = VocabularyProcessor.corrected(entries, in: spoken)
+                let (corrected, fixes) = VocabularyProcessor.correctedDictation(recording.vocabulary, settings: recording.settings, in: spoken)
                 let text = writingSettings.removeFinalPeriod ? StyleFormatter.removingFinalPeriod(from: corrected) : corrected
                 guard !text.isEmpty else { self.noSpeechHeard(); return }
                 transcribed = true

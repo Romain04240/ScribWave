@@ -233,7 +233,10 @@ la qualification restent ouverts.
    ```
 
 2. Rendre les captures EN depuis les fixtures du test
-   `renderNativeScreensWithFixtures` avec ce même binaire. Exécuter le parcours
+   `renderNativeScreensWithFixtures` avec ce même code. Le test ciblé
+   `renderNativeCreditsWithFixtures` rend la vraie page À propos des
+   configurations claire et sombre. Le README renvoie aux
+   [crédits complets](CREDITS.md). Exécuter le parcours
    isolé FR/EN et le scénario AirPods et TextEdit. Vérifier une insertion
    unique, la restauration du presse-papiers et les chemins en cas de refus
    d’autorisation. Tester la restauration après Suivant sur la fixture.

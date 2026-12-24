@@ -1299,10 +1299,6 @@
 
 /* ScribWave project windows */
 "Contributors" = "Contributeurs";
-"Original author" = "Auteur initial";
-"These credits recognize work on the historical BetterWispr project." = "Ces crédits reconnaissent les contributions au projet historique BetterWispr.";
-"Historical BetterWispr contributors" = "Contributeurs historiques de BetterWispr";
-"ScribWave contributors" = "Contributeurs de ScribWave";
 "ScribWave releases" = "Versions de ScribWave";
 "BetterWispr release archive" = "Archives des versions de BetterWispr";
 "Release notes are unavailable in this build." = "Les notes de version sont indisponibles dans cette version de travail.";
@@ -1386,3 +1382,39 @@
 "Copy again" = "Recopier";
 "Text copied. Paste into your app with ⌘V." = "Texte copié. Collez-le dans votre app avec ⌘V.";
 "Workspace location" = "Emplacement de l’espace de travail";
+
+/* ScribWave vocabulary and credits */
+"Correct the name ScribWave" = "Corriger le nom ScribWave";
+"In dictation, replaces the exact standalone spelling “ScreamWave” with “ScribWave”. Your vocabulary takes priority." = "Dans les dictées, remplace le mot exact « ScreamWave » par « ScribWave ». Votre vocabulaire est prioritaire.";
+"The following people contributed to BetterWispr. The links identify the work inherited by ScribWave and other contributions from BetterWispr’s history." = "Les personnes ci-dessous ont contribué à BetterWispr. Les liens distinguent les contributions reprises dans la base de ScribWave et les autres travaux historiques de BetterWispr.";
+"Inherited source" = "Base héritée";
+"BetterWispr history" = "Historique BetterWispr";
+"Contribution %@ by %@" = "Contribution %@ de %@";
+"Optional Claude Code sign-in for notes" = "Connexion facultative via Claude Code pour les notes";
+"Recovery of dictations after a failed transcription or quit" = "Récupération des dictées après un échec de transcription ou une fermeture";
+"Music mode for coding sessions" = "Mode musique pour les sessions de programmation";
+"Cohere Transcribe 2 and Transcribe 2 Nano support" = "Prise en charge de Cohere Transcribe 2 et Transcribe 2 Nano";
+"Seven settings tabs and a refreshed main window" = "Sept onglets de réglages et refonte de la fenêtre principale";
+"Optional final period removal for dictation in any language" = "Suppression facultative du point final dans toutes les langues de dictée";
+"Microphone mute while taking meeting notes" = "Coupure du microphone pendant la prise de notes de réunion";
+"Two-modifier dictation shortcuts" = "Raccourcis de dictée avec deux touches de modification";
+"A setting to show or hide the Dock icon" = "Réglage d’affichage de l’icône dans le Dock";
+"Automatic deletion of dictation history after a chosen period" = "Suppression automatique de l’historique des dictées après un délai choisi";
+"Dictation with a Codex subscription" = "Transcription des dictées avec un abonnement Codex";
+"Conversion of spoken numbers to digits across languages" = "Conversion des nombres dictés en chiffres dans plusieurs langues";
+"Transcription and editing while dictation is still recording" = "Transcription et édition pendant l’enregistrement de la dictée";
+"Stopping live audio conversion at the sample limit" = "Arrêt de la conversion audio en direct à la limite d’échantillons";
+"Teams call detection on Core Audio I/O changes" = "Détection des appels Teams lors des changements d’entrées et sorties Core Audio";
+"Created the original BetterWispr application" = "Création de l’application BetterWispr d’origine";
+"Showing Apple Speech only when it is available" = "Affichage d’Apple Speech uniquement lorsqu’il est disponible";
+"Co-authored per-app send keys after automatic paste" = "Coécriture des raccourcis d’envoi par application après le collage automatique";
+"Optional Return key after pasting into a Claude prompt" = "Appui facultatif sur Retour après le collage dans une invite Claude";
+"Muting other apps during dictation" = "Coupure du son des autres applications pendant la dictée";
+"Action to clear saved dictation history" = "Action d’effacement de l’historique des dictées";
+"Multiple dictation triggers and Fn interception" = "Plusieurs déclencheurs de dictée et interception de la touche Fn";
+"French localization and translation tools" = "Localisation française et outils de traduction";
+"On-demand dictation translation and reversible microphone-key shortcut" = "Traduction de dictée à la demande et raccourci réversible avec la touche du microphone";
+"Using Fn alone as the dictation shortcut" = "Utilisation de la touche Fn seule comme raccourci de dictée";
+"Keeping the capsule dark over light backgrounds on macOS 26" = "Maintien de la capsule sombre sur fond clair sous macOS 26";
+"Optional global shortcut to cancel dictation" = "Raccourci global facultatif pour annuler la dictée";
+"Turkish in the spoken-language picker" = "Ajout du turc au sélecteur de langue parlée";
