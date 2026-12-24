@@ -91,11 +91,16 @@ conservation des autorisations entre deux builds restent à valider.
 
 ## 4. Parité fonctionnelle et amélioration
 
-Comparer les notes publiques de BetterWispr 0.2.0, 0.2.1 et 0.2.2 et les PR
-publiques antérieures à la fermeture à la base `9e7ce8ef`. Classer chaque
-fonction selon sa présence dans la base et sa valeur pour la dictée locale.
-Prioriser les pertes de données, les interruptions audio et le collage avant
-les améliorations de confort. Tester indépendamment chaque ajout avec du texte
-fictif sur les parcours Mac concernés. Utiliser uniquement la documentation
-publique et le code historique libre. Le prototype Relire et la série
-`696c73f` restent des chantiers séparés.
+Le [comparatif dictée](DICTATION-PARITY.fr.md) recense les fonctions de la
+base libre et les écarts avec les notes publiques BetterWispr 0.2.0–0.2.2.
+La branche de développement porte la détection de la perte de signal
+Bluetooth en cours de dictée et le marquage des collages temporaires.
+La fiche décrit les essais Mac à effectuer avant qualification.
+Les statistiques différées et le prototype Relire restent des chantiers
+séparés.
+
+## 5. Notices et qualification du binaire
+
+Fermer les obligations de distribution identifiées dans
+[l’audit des licences](LICENSE-AUDIT.md), puis qualifier un premier
+build arm64 sur un compte isolé, avec des données fictives.
