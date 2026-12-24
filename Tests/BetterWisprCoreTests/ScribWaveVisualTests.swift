@@ -148,7 +148,7 @@ struct ScribWaveVisualTests {
             .frame(width: size.width, height: size.height)
             .background(Color(nsColor: .windowBackgroundColor))
             .environment(\.colorScheme, scheme)
-            .environment(\.accessibilityReduceMotion, true))
+            .transaction { $0.disablesAnimations = true })
         let window = NSWindow(contentRect: bounds, styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
@@ -161,7 +161,7 @@ struct ScribWaveVisualTests {
         }
         let bitmap = try #require(NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
-            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, colorSpaceName: .deviceRGB,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
             bytesPerRow: 0, bitsPerPixel: 0))
         bitmap.size = size
         host.cacheDisplay(in: bounds, to: bitmap)
