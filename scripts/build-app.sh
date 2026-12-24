@@ -30,7 +30,7 @@ python3 scripts/packaging.py inputs
 python3 scripts/localization.py check
 build=(swift build --force-resolved-versions -j "$jobs" --scratch-path "$scratch" -c "$configuration" --arch "$architecture")
 "${build[@]}" --product ScribWave
-binary_dir="$("${build[@]}" --show-bin-path)"
+binary_dir="$(cd "$("${build[@]}" --show-bin-path)" && pwd -P)"
 app="$binary_dir/ScribWave.app"
 stage="$(mktemp -d "$binary_dir/.scribwave-package.XXXXXX")"
 staged_app="$stage/ScribWave.app"
