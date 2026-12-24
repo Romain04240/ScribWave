@@ -10,6 +10,8 @@ with (ROOT / "Resources/Info.plist").open("rb") as stream:
 assert manifest["CFBundleIdentifier"] == "fr.blancconseil.scribwave"
 assert manifest["CFBundleExecutable"] == "ScribWave"
 assert manifest["CFBundleIconFile"] == "AppIcon"
+assert manifest["CFBundleShortVersionString"] == (ROOT / "VERSION").read_text().strip()
+assert int(manifest["CFBundleVersion"]) > 0
 for key in ("ScribWaveUpdatesEnabled", "SUEnableAutomaticChecks", "SUAutomaticallyUpdate",
             "SUAllowsPackageUpdates", "SUEnableSystemProfiling"):
     assert manifest[key] is False, key
