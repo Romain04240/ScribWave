@@ -24,7 +24,8 @@ appels ScribWave et des sources de capture a confirmé l’absence d’usage de
 la synthèse vocale. SwiftPM a produit uniquement les deux bundles ScribWave
 attendus. L’objet compilé FluidAudio contient les symboles de diarisation
 et les imports C de NeMo. Les symboles des gestionnaires LuxTTS, Kokoro,
-PocketTTS et Chatterbox sont absents. Il reste à vérifier le paquet final.
+PocketTTS et Chatterbox sont absents. Le paquet debug arm64 du commit
+`72c475f` a passé le contrôle du contenu, des notices et des ressources FR/EN.
 [Manifeste FluidAudio verrouillé](https://github.com/FluidInference/FluidAudio/blob/a4a2679591e9c9c2fa73c417f60c5cdc1930bdfb/Package%40swift-6.2.swift).
 
 ## Sources à joindre à la version distribuée
@@ -43,12 +44,13 @@ la reproduction des binaires tiers, la recette Cargo verrouillée et le
 générateur des grammaires NeMo, puis le paquet complet et l’installateur
 signé. [GNU GPLv3, sections 1 et 6](https://www.gnu.org/licenses/gpl-3.0.html).
 
-Huit cas de packaging et un paquet synthétique arm64 ont passé les
-contrôles. Le paquet synthétique contenait les vrais frameworks et notices
-verrouillés et un exécutable minimal de test. Le premier build a révélé un
-champ d’autorisation dupliqué et non initialisé. Après son retrait,
-BetterWisprCore a compilé au deuxième essai, puis le vérificateur de types
-SwiftUI a bloqué dans les Réglages. La section extraite passe le contrôle
-de syntaxe. Le build complet et les tests de migration, d’autorisations
-et de dictée restent à effectuer. Les commandes et preuves à conserver
-figurent dans la [fiche de qualification](BINARY-PACKAGING.md#remaining-evidence).
+Huit cas de packaging et un paquet synthétique arm64 ont également passé
+les contrôles. Le paquet synthétique contenait les vrais frameworks et
+notices verrouillés et un exécutable minimal de test. Le paquet debug
+`72c475f` porte l’identifiant `fr.blancconseil.scribwave`, version `0.0.0`
+(build `1`). Les 18 tests Swift ciblés ont réussi. Neuf couvrent la migration,
+quatre les autorisations, trois l’audio et deux le presse-papiers, dont un
+avec quatre combinaisons. La suite complète
+comprend des cas qui enregistrent des raccourcis globaux. Elle reste à
+lancer dans une session de test, avec la [recette sur Mac](INTEGRATION-CHECK.fr.md).
+Les commandes figurent dans la [fiche de qualification](BINARY-PACKAGING.md#remaining-evidence).

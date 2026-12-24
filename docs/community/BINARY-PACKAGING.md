@@ -34,8 +34,8 @@ The capture and diarization paths and NeMo normalization are retained.
 SwiftPM produced only the two expected ScribWave resource bundles in the
 qualification scratch directory. The compiled FluidAudio object retained
 diarization symbols and its NeMo C imports. Inspection found none of the
-LuxTTS, Kokoro, PocketTTS or Chatterbox manager symbols. The packaging check
-will also enforce this exclusion in the finished application.
+LuxTTS, Kokoro, PocketTTS or Chatterbox manager symbols. The arm64 debug
+app at commit `72c475f` passed the package, notice and EN/FR resource checks.
 [Pinned FluidAudio manifest](https://github.com/FluidInference/FluidAudio/blob/a4a2679591e9c9c2fa73c417f60c5cdc1930bdfb/Package%40swift-6.2.swift).
 
 ## Source manifest to deliver with the exact binary
@@ -66,13 +66,13 @@ archive SHA-256 with the application and retain the paired files.
 - Reproduce the llama and Sparkle payloads or obtain the exact vendor build
   records, linked inputs and corresponding source. A matching archive digest
   identifies bytes and leaves this requirement open.
-- Qualify the assembled application with the package report and synthetic
-  migration, permissions and dictation test cases. The first arm64 attempt
-  exposed an uninitialized duplicate microphone authorization field in
-  the meeting chunk writer. After its removal, the second attempt compiled
-  BetterWisprCore, then hit the SwiftUI type-checker limit in the microphone
-  settings. The extracted settings section passed the syntax check. A fresh
-  app compilation and the Swift integration tests remain pending.
+- Qualify the desktop paths in a test session. The arm64 debug package has
+  bundle ID `fr.blancconseil.scribwave`, version `0.0.0` (build `1`).
+  The targeted Swift run passed all 18 tests across migration (nine),
+  permissions (four), audio input (three) and clipboard (two, with four
+  combinations in one test).
+  The complete suite includes cases that register global keyboard shortcuts.
+  Run it in a test session along with the [desktop check](INTEGRATION-CHECK.md).
 - Validate the signed installer and host the paired source only in the
   separate distribution phase. Keep model weights, download caches and
   historical web assets outside the installer. See the
@@ -83,7 +83,7 @@ python3 scripts/packaging.py inputs --cache "$HOME/Library/Caches/org.swift.swif
 python3 Tests/packaging_check.py -v
 scribwave_scratch="$(mktemp -d "${TMPDIR:-/tmp}/scribwave-arm64.XXXXXX")"
 SCRIBWAVE_BUILD_DIR="$scribwave_scratch" bash scripts/build-app.sh debug arm64
-swift test --force-resolved-versions -j 2 --scratch-path "$scribwave_scratch" --arch arm64 \
+swift test --force-resolved-versions -j 2 --scratch-path "$scribwave_scratch" --arch arm64 --no-parallel \
   --filter 'WorkspaceMigrationTests|PermissionRequestsTests|dictation(RetriesSilentStartup|RequiresConsecutiveZeros|FinalizationSees|MarksOnlyTemporary|ManualPasteClears)'
 ```
 
@@ -93,5 +93,5 @@ reproducibility of the complete binary remains to be demonstrated.
 
 Eight static packaging cases passed. The native verifier also accepted a
 scratch bundle containing the actual pinned frameworks and notices and a
-minimal arm64 test executable. The two application attempts used Xcode 27.3
+minimal arm64 test executable. The successful debug build used Xcode 27.3
 (27C47), macOS SDK 27.3 and Swift 6.4.4 with no model downloads.

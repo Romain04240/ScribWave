@@ -41,7 +41,7 @@ struct WorkspaceMigrationTests {
         #expect(preview.counts[.history]?.conflicts == 1)
         #expect(preview.counts[.vocabulary]?.conflicts == 1)
         #expect(preview.counts[.preferences]?.conflicts == 1)
-        let imported = try #require(migration.apply(preview, categories: Set(WorkspaceImportCategory.allCases), live: existing))
+        let imported = try #require(try migration.apply(preview, categories: Set(WorkspaceImportCategory.allCases), live: existing))
         #expect(imported.history == existing.history)
         #expect(imported.vocabulary == existing.vocabulary)
         #expect(imported.settings.language == "de")
@@ -52,7 +52,7 @@ struct WorkspaceMigrationTests {
         let second = try migration.preview(file: fixture.source, live: imported)
         #expect(second.applicableCategories.isEmpty)
         #expect(try migration.apply(second, categories: Set(WorkspaceImportCategory.allCases), live: imported) == nil)
-        let restore = try #require(migration.restorePreview())
+        let restore = try #require(try migration.restorePreview())
         #expect(try migration.restore(restore) == existing)
         #expect(try Data(contentsOf: fixture.store.stateURL) == original)
         #expect(SHA256.hash(data: try Data(contentsOf: fixture.source)) == SHA256.hash(data: source))
@@ -65,13 +65,13 @@ struct WorkspaceMigrationTests {
         let migration = fixture.migration
         let initial = SavedState()
         let preview = try migration.preview(file: fixture.source, live: initial)
-        let imported = try #require(migration.apply(preview, categories: [.history, .vocabulary], live: initial))
+        let imported = try #require(try migration.apply(preview, categories: [.history, .vocabulary], live: initial))
         #expect(imported.history == [fixture.transcript])
         #expect(imported.vocabulary.first?.learned == true)
         #expect(imported.settings == initial.settings)
         let repeated = try migration.preview(file: fixture.source, live: imported)
         #expect(try migration.apply(repeated, categories: [.history, .vocabulary], live: imported) == nil)
-        let restore = try #require(migration.restorePreview())
+        let restore = try #require(try migration.restorePreview())
         #expect(try migration.restore(restore) == initial)
         #expect(!FileManager.default.fileExists(atPath: fixture.store.stateURL.path))
         #expect(try Data(contentsOf: fixture.source) == source)
@@ -134,8 +134,8 @@ struct WorkspaceMigrationTests {
             try migration.apply(preview, categories: [.history], live: initial)
         }
         let fresh = try migration.preview(file: fixture.source, live: changed)
-        let imported = try #require(migration.apply(fresh, categories: [.history], live: changed))
-        let restore = try #require(migration.restorePreview())
+        let imported = try #require(try migration.apply(fresh, categories: [.history], live: changed))
+        let restore = try #require(try migration.restorePreview())
         changed = imported
         changed.history[0].text = "Edit after the import"
         try fixture.store.save(changed)
@@ -160,9 +160,9 @@ struct WorkspaceMigrationTests {
         #expect(try interrupted.restorePreview() == nil)
 
         let migration = fixture.migration
-        _ = try #require(migration.apply(preview, categories: [.history], live: initial))
+        _ = try #require(try migration.apply(preview, categories: [.history], live: initial))
         let intact = try Data(contentsOf: fixture.store.stateURL)
-        let restore = try #require(migration.restorePreview())
+        let restore = try #require(try migration.restorePreview())
         let files = try FileManager.default.contentsOfDirectory(at: fixture.store.directory, includingPropertiesForKeys: nil)
         let backup = try #require(files.first { $0.lastPathComponent.hasPrefix(".scribwave-import-") })
         try Data(#"{"version":1}"#.utf8).write(to: backup)
@@ -185,7 +185,7 @@ struct WorkspaceMigrationTests {
         #expect(throws: WorkspaceMigrationError.historyRetention) {
             try fixture.migration.apply(preview, categories: [.history], live: existing, now: now)
         }
-        let imported = try #require(fixture.migration.apply(preview, categories: [.vocabulary], live: existing, now: now))
+        let imported = try #require(try fixture.migration.apply(preview, categories: [.vocabulary], live: existing, now: now))
         #expect(imported.history.isEmpty)
         #expect(imported.settings.historyRetention == .threeDays)
     }
@@ -193,18 +193,33 @@ struct WorkspaceMigrationTests {
     @Test @MainActor func appEntryPointUpdatesAndRestoresItsLiveState() async throws {
         let fixture = try MigrationFixture()
         defer { fixture.remove() }
-        try fixture.writeSource()
-        let model = AppModel(store: fixture.store, startsServices: false)
+        let sample = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Fixtures/WorkspaceMigration/BetterWispr/workspace.json")
+        let sampleBytes = try Data(contentsOf: sample)
+        try sampleBytes.write(to: fixture.source)
+        let permissions = AppPermissions(
+            microphone: MicrophoneAuthorization(readStatus: { .denied }, prompt: {
+                Issue.record("Migration must not request microphone access.")
+                return false
+            }),
+            isAccessibilityGranted: { false },
+            promptForAccessibility: { Issue.record("Migration must not request Accessibility access.") },
+            openSettings: { _ in Issue.record("Migration must not open System Settings.") }
+        )
+        let model = AppModel(store: fixture.store, startsServices: false, permissions: permissions)
         let preview = try await model.previewWorkspaceImport(file: fixture.source)
         #expect(model.history.isEmpty)
         #expect(try model.importWorkspace(preview, categories: [.history, .vocabulary]))
-        #expect(model.history == [fixture.transcript])
+        #expect(model.history.map(\.text) == ["Le carnet de test est prêt."])
+        #expect(model.history.first?.language == "fr")
+        #expect(model.vocabulary.map(\.replacement) == ["ScribWave"])
         #expect(model.vocabulary.first?.learned == true)
-        let restore = try #require(model.workspaceRestorePreview())
+        let restore = try #require(try model.workspaceRestorePreview())
         try model.restoreWorkspace(restore)
         #expect(model.history.isEmpty)
         #expect(model.vocabulary.isEmpty)
         #expect(!FileManager.default.fileExists(atPath: fixture.store.stateURL.path))
+        #expect(try Data(contentsOf: fixture.source) == sampleBytes)
     }
 }
 

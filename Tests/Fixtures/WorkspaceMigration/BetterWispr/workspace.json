@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "settings": {
+    "language": "fr",
+    "showCapsule": true
+  },
+  "history": [
+    {
+      "id": "12ACB6BE-4AC0-4F0C-8C41-99D6340AB2E1",
+      "createdAt": 810000000,
+      "text": "Le carnet de test est prêt.",
+      "rawText": "Le carnet de test est prêt",
+      "duration": 3,
+      "modelName": "ScribWave test fixture",
+      "language": "fr"
+    }
+  ],
+  "vocabulary": [
+    {
+      "id": "18A7CC60-4C10-4FD1-88E7-77403672DF2C",
+      "phrase": "scrive ouève",
+      "replacement": "ScribWave",
+      "learned": true
+    }
+  ]
+}
