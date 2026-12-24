@@ -74,90 +74,7 @@ struct SettingsView: View {
                     }
                 }
 
-                SettingsSection(L10n.tr("Microphone and language")) {
-                    SettingRow(L10n.tr("Microphone"), caption: (model.settings.microphone == nil ? L10n.tr("Follows your Sound settings.") : L10n.tr("Used whenever it’s connected."))
-                        + L10n.tr(" Bluetooth headphones drop to call quality while recording.")) {
-                        MicrophonePicker(model: model) { Text(L10n.tr("Microphone")) }
-                            .labelsHidden()
-                            .frame(maxWidth: 240)
-                    }
-                    RowDivider()
-                    SettingRow(L10n.tr("Spoken language"), caption: L10n.tr("A fixed language gives more consistent results.")) {
-                        Picker(L10n.tr("Spoken language"), selection: setting(\.language)) {
-                            Text(model.selectedModel.usesSystemLanguageWhenAutomatic ? L10n.tr("System language") : L10n.tr("Detect automatically")).tag("auto")
-                            ForEach(languageChoices, id: \.code) { Text($0.name).tag($0.code) }
-                        }
-                        .labelsHidden()
-                        .fixedSize()
-                    }
-                    if [.whisperKit, .parakeet].contains(model.selectedModel.engine) && model.settings.language == "auto" {
-                        RowDivider()
-                        SettingRow(L10n.tr("Dictation languages"), caption: L10n.tr("Automatic detection chooses only among these.")) {
-                            Button(dictationLanguagesLabel) { choosesDictationLanguages = true }
-                                .fixedSize()
-                                .accessibilityLabel(L10n.tr("Dictation languages"))
-                                .accessibilityValue(dictationLanguagesLabel)
-                                .popover(isPresented: $choosesDictationLanguages, arrowEdge: .bottom) {
-                                    ScrollView {
-                                        VStack(alignment: .leading, spacing: 6) {
-                                            Toggle(L10n.tr("All languages"), isOn: Binding(
-                                                get: { dictationLanguageNames.isEmpty },
-                                                set: { if $0 { setting(\.dictationLanguages).wrappedValue = [] } }
-                                            ))
-                                            Divider()
-                                            ForEach(languageChoices, id: \.code) { Toggle($0.name, isOn: dictates($0.code)) }
-                                        }
-                                        .toggleStyle(.checkbox)
-                                        .padding(12)
-                                    }
-                                    .frame(width: 220)
-                                    .frame(maxHeight: 360)
-                                }
-                        }
-                    }
-                    if showsChineseScript {
-                        RowDivider()
-                        SettingRow(L10n.tr("Chinese script"), caption: L10n.tr("Converts Chinese dictation to these characters.")) {
-                            Picker(L10n.tr("Chinese script"), selection: setting(\.chineseScript)) {
-                                Text(L10n.tr("As recognized")).tag(ChineseScript?.none)
-                                Text(L10n.tr("Simplified")).tag(ChineseScript?.some(.simplified))
-                                Text(L10n.tr("Traditional")).tag(ChineseScript?.some(.traditional))
-                            }
-                            .labelsHidden()
-                            .fixedSize()
-                        }
-                    }
-                    RowDivider()
-                    SettingRow(L10n.tr("Vocabulary"), caption: vocabularyCaption) {
-                        Button(L10n.tr("Open Vocabulary")) { model.selectedPage = .vocabulary }
-                    }
-                    RowDivider()
-                    SettingRow(L10n.tr("Unload speech model when idle"), caption: L10n.tr("Frees memory between dictations. The next dictation loads the model again, so it can take a moment longer to finish.")) {
-                        Picker(L10n.tr("Unload speech model when idle"), selection: Binding(
-                            get: { model.settings.unloadModelWhenIdle },
-                            set: { model.settings.unloadModelWhenIdle = $0; model.saveSettings(); model.scheduleIdleUnload() }
-                        )) {
-                            Text(L10n.tr("Never")).tag(ModelIdleUnload.never)
-                            Text(L10n.tr("After 5 minutes")).tag(ModelIdleUnload.fiveMinutes)
-                            Text(L10n.tr("After 15 minutes")).tag(ModelIdleUnload.fifteenMinutes)
-                            Text(L10n.tr("After 1 hour")).tag(ModelIdleUnload.oneHour)
-                        }
-                        .labelsHidden()
-                        .fixedSize()
-                    }
-                    RowDivider()
-                    SettingRow(L10n.tr("Input sensitivity"), caption: L10n.tr("Lower filters help quiet voices but let more background noise through.")) {
-                        Picker(L10n.tr("Input sensitivity"), selection: setting(\.silenceThreshold)) {
-                            Text(L10n.tr("Standard")).tag(Float(0.002))
-                            Text(L10n.tr("Quiet voice")).tag(Float(0.0005))
-                            Text(L10n.tr("No filter")).tag(Float(0))
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .fixedSize()
-                        .disabled(model.isBusy)
-                    }
-                }
+                microphoneAndLanguageSettings
 
                 SettingsSection(L10n.tr("After you speak")) {
                     SettingToggle(L10n.tr("Remove final period"), caption: L10n.tr("Removes the final period in any language. Keeps periods inside the dictation, ellipses and other punctuation."), isOn: setting(\.removeFinalPeriod))
@@ -442,6 +359,94 @@ struct SettingsView: View {
         (code: "pt", name: L10n.tr("Portuguese")), (code: "ja", name: L10n.tr("Japanese")), (code: "ko", name: L10n.tr("Korean")),
         (code: "zh", name: L10n.tr("Chinese")), (code: "ar", name: L10n.tr("Arabic")), (code: "tr", name: L10n.tr("Turkish")),
     ]
+
+    private var microphoneAndLanguageSettings: some View {
+        SettingsSection(L10n.tr("Microphone and language")) {
+            SettingRow(L10n.tr("Microphone"), caption: (model.settings.microphone == nil ? L10n.tr("Follows your Sound settings.") : L10n.tr("Used whenever it’s connected."))
+                + L10n.tr(" Bluetooth headphones drop to call quality while recording.")) {
+                MicrophonePicker(model: model) { Text(L10n.tr("Microphone")) }
+                    .labelsHidden()
+                    .frame(maxWidth: 240)
+            }
+            RowDivider()
+            SettingRow(L10n.tr("Spoken language"), caption: L10n.tr("A fixed language gives more consistent results.")) {
+                Picker(L10n.tr("Spoken language"), selection: setting(\.language)) {
+                    Text(model.selectedModel.usesSystemLanguageWhenAutomatic ? L10n.tr("System language") : L10n.tr("Detect automatically")).tag("auto")
+                    ForEach(languageChoices, id: \.code) { Text($0.name).tag($0.code) }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            if [.whisperKit, .parakeet].contains(model.selectedModel.engine) && model.settings.language == "auto" {
+                RowDivider()
+                SettingRow(L10n.tr("Dictation languages"), caption: L10n.tr("Automatic detection chooses only among these.")) {
+                    Button(dictationLanguagesLabel) { choosesDictationLanguages = true }
+                        .fixedSize()
+                        .accessibilityLabel(L10n.tr("Dictation languages"))
+                        .accessibilityValue(dictationLanguagesLabel)
+                        .popover(isPresented: $choosesDictationLanguages, arrowEdge: .bottom) {
+                            ScrollView {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Toggle(L10n.tr("All languages"), isOn: Binding(
+                                        get: { dictationLanguageNames.isEmpty },
+                                        set: { if $0 { setting(\.dictationLanguages).wrappedValue = [] } }
+                                    ))
+                                    Divider()
+                                    ForEach(languageChoices, id: \.code) { Toggle($0.name, isOn: dictates($0.code)) }
+                                }
+                                .toggleStyle(.checkbox)
+                                .padding(12)
+                            }
+                            .frame(width: 220)
+                            .frame(maxHeight: 360)
+                        }
+                }
+            }
+            if showsChineseScript {
+                RowDivider()
+                SettingRow(L10n.tr("Chinese script"), caption: L10n.tr("Converts Chinese dictation to these characters.")) {
+                    Picker(L10n.tr("Chinese script"), selection: setting(\.chineseScript)) {
+                        Text(L10n.tr("As recognized")).tag(ChineseScript?.none)
+                        Text(L10n.tr("Simplified")).tag(ChineseScript?.some(.simplified))
+                        Text(L10n.tr("Traditional")).tag(ChineseScript?.some(.traditional))
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+            }
+            RowDivider()
+            SettingRow(L10n.tr("Vocabulary"), caption: vocabularyCaption) {
+                Button(L10n.tr("Open Vocabulary")) { model.selectedPage = .vocabulary }
+            }
+            RowDivider()
+            SettingRow(L10n.tr("Unload speech model when idle"), caption: L10n.tr("Frees memory between dictations. The next dictation loads the model again, so it can take a moment longer to finish.")) {
+                Picker(L10n.tr("Unload speech model when idle"), selection: Binding(
+                    get: { model.settings.unloadModelWhenIdle },
+                    set: { model.settings.unloadModelWhenIdle = $0; model.saveSettings(); model.scheduleIdleUnload() }
+                )) {
+                    Text(L10n.tr("Never")).tag(ModelIdleUnload.never)
+                    Text(L10n.tr("After 5 minutes")).tag(ModelIdleUnload.fiveMinutes)
+                    Text(L10n.tr("After 15 minutes")).tag(ModelIdleUnload.fifteenMinutes)
+                    Text(L10n.tr("After 1 hour")).tag(ModelIdleUnload.oneHour)
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            RowDivider()
+            SettingRow(L10n.tr("Input sensitivity"), caption: L10n.tr("Lower filters help quiet voices but let more background noise through.")) {
+                let sensitivity: Binding<Float> = setting(\.silenceThreshold)
+                Picker(L10n.tr("Input sensitivity"), selection: sensitivity) {
+                    Text(L10n.tr("Standard")).tag(Float(0.002))
+                    Text(L10n.tr("Quiet voice")).tag(Float(0.0005))
+                    Text(L10n.tr("No filter")).tag(Float(0))
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .disabled(model.isBusy)
+            }
+        }
+    }
 
     private var languageChoices: [(code: String, name: String)] {
         let selected = model.selectedModel
