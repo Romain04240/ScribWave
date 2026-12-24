@@ -101,6 +101,21 @@ séparés.
 
 ## 5. Notices et qualification du binaire
 
-Fermer les obligations de distribution identifiées dans
-[l’audit des licences](LICENSE-AUDIT.md), puis qualifier un premier
-build arm64 sur un compte isolé, avec des données fictives.
+Fermer les obligations de distribution de la [fiche binaire](BINARY-PACKAGING.fr.md),
+puis qualifier le build arm64 sur un compte isolé avec des données fictives.
+
+## 6. Évolutions après le premier socle distribuable
+
+1. Proposer des mises à jour automatiques des modèles Core ML compatibles.
+   Utiliser les sources officielles et des révisions immuables, un manifeste
+   signé avec liste d’autorisation et empreintes vérifiées, une installation
+   préparée séparément et un retour à la version précédente. Respecter
+   l’espace disque, les préférences réseau et les dictées en cours. Prévoir
+   une désactivation utilisateur. Les SDK natifs suivent les mises à jour
+   signées de ScribWave. Le manifeste des modèles sélectionne uniquement
+   des données compatibles avec le SDK présent.
+2. Prototyper l’action « Relire » dans la capsule avec insertion fiable et
+   apprentissage local explicite des corrections.
+3. Ajouter l’espagnol, l’italien et l’allemand et un parcours accessible pour
+   contribuer aux traductions. Valider les clés, les pluriels et les
+   paramètres de format des nouvelles localisations.
