@@ -80,6 +80,7 @@ verify_build_checkout() {
 }
 verify_build_checkout
 if [[ -z "$source_changes" ]]; then
+    # Release provenance is issued only after strip and the staged path scan pass.
     python3 scripts/packaging.py build-receipt "$staged_app" "$source_commit" "$configuration" "$architecture"
 fi
 python3 scripts/packaging.py verify "$staged_app" --arch "$architecture" --report "$stage/package-contents.json"

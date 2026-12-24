@@ -85,16 +85,37 @@ class PackagingCheck(unittest.TestCase):
             self.audit()
 
     def test_build_receipt_records_exact_executable_and_cannot_be_reissued_in_place(self):
-        packaging.write_build_receipt(self.app, "a" * 40, "release", "arm64")
+        packaging.write_build_receipt(self.app, "a" * 40, "debug", "arm64")
         report = self.audit()
         self.assertEqual(report["buildProvenance"]["sourceCommit"], "a" * 40)
         self.assertEqual(report["buildProvenance"]["executableSHA256"],
                          report["files"][packaging.MAIN_EXECUTABLE]["sha256"])
         with self.assertRaises(FileExistsError):
-            packaging.write_build_receipt(self.app, "b" * 40, "release", "arm64")
+            packaging.write_build_receipt(self.app, "b" * 40, "debug", "arm64")
         self.write(packaging.MAIN_EXECUTABLE, self.mach_header + b"changed executable")
         with self.assertRaisesRegex(ValueError, "Build provenance does not match"):
             self.audit()
+
+    def test_release_receipt_requires_path_sanitization(self):
+        packaging.write_build_receipt(self.app, "a" * 40, "debug", "arm64")
+        path = self.resources / packaging.BUILD_RECEIPT
+        receipt = json.loads(path.read_text())
+        receipt["configuration"] = "release"
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "Build provenance does not match"):
+            self.audit()
+
+    def test_release_path_scan_allows_only_reviewed_dependency_locations(self):
+        framework = "Contents/Frameworks/llama.framework/Versions/A/llama"
+        public_path = b"/Users/runner/work/llama.cpp/llama.cpp/ggml/ggml.c"
+        self.write(framework, public_path)
+        self.assertEqual(packaging.check_private_paths(self.app), 1)
+        self.write("Contents/Resources/resource", public_path)
+        with self.assertRaisesRegex(ValueError, "local developer path"):
+            packaging.check_private_paths(self.app)
+        self.write("Contents/Resources/resource", b"/private/var/folders/fake/build/example.swift")
+        with self.assertRaisesRegex(ValueError, "local developer path"):
+            packaging.check_private_paths(self.app)
 
     def test_unreviewed_luxtts_bundle(self):
         (self.resources / "FluidAudio_LuxTtsG2pResources.bundle").mkdir()

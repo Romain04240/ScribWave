@@ -11,6 +11,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from macho_privacy import MAIN_EXECUTABLE, check_private_paths, sanitize_release
+
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "Resources/Packaging.json"
 SYSTEM_LIBRARIES = ("/System/Library/", "/usr/lib/")
@@ -20,7 +22,6 @@ MACH_MAGICS = {
 }
 MODEL_SUFFIXES = {".gguf", ".mlmodel", ".mlmodelc", ".mlpackage", ".onnx", ".safetensors", ".tflite"}
 BUILD_RECEIPT = "BuildProvenance.json"
-MAIN_EXECUTABLE = "Contents/MacOS/ScribWave"
 
 
 def digest(path):
@@ -34,11 +35,30 @@ def digest(path):
 def write_build_receipt(app, revision, configuration, architecture):
     if not re.fullmatch(r"[a-f0-9]{40}", revision):
         raise ValueError("A full Git commit is required for build provenance")
-    receipt = {"sourceCommit": revision, "configuration": configuration, "architecture": architecture,
-               "executableSHA256": digest(app / MAIN_EXECUTABLE)}
-    with (app / "Contents/Resources" / BUILD_RECEIPT).open("x") as stream:
+    destination = app / "Contents/Resources" / BUILD_RECEIPT
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError("Build provenance already exists")
+    receipt = {"sourceCommit": revision, "configuration": configuration, "architecture": architecture}
+    if configuration == "release":
+        receipt["releaseSanitization"] = sanitize_release(app)
+    receipt["executableSHA256"] = digest(app / MAIN_EXECUTABLE)
+    with destination.open("x") as stream:
         json.dump(receipt, stream, indent=2, sort_keys=True)
         stream.write("\n")
+
+
+def check_release_sanitization(app, provenance):
+    proof = provenance["releaseSanitization"]
+    hashes = {"originalExecutableSHA256", "strippedExecutableSHA256", "unchangedMappedBytesSHA256"}
+    if (not isinstance(proof, dict)
+            or set(proof) != hashes | {"method", "removedDebugSymbols", "knownPublicPathOccurrences"}
+            or proof["method"] != "apple-strip-S"
+            or any(not re.fullmatch(r"[a-f0-9]{64}", str(proof[key])) for key in hashes)
+            or proof["strippedExecutableSHA256"] != provenance["executableSHA256"]
+            or type(proof["removedDebugSymbols"]) is not int or proof["removedDebugSymbols"] < 0
+            or type(proof["knownPublicPathOccurrences"]) is not int
+            or proof["knownPublicPathOccurrences"] != check_private_paths(app)):
+        raise ValueError("Release path sanitization does not match the staged bundle")
 
 
 def require_digest(path, expected):
@@ -191,14 +211,19 @@ def audit_bundle(manifest, app, architecture, *, signed=False):
         if build_receipt.is_symlink() or not build_receipt.is_file():
             raise ValueError("Invalid build provenance file")
         provenance = json.loads(build_receipt.read_text())
+        required = {"sourceCommit", "configuration", "architecture", "executableSHA256"}
+        if isinstance(provenance, dict) and provenance.get("configuration") == "release":
+            required.add("releaseSanitization")
         if (not isinstance(provenance, dict)
-                or set(provenance) != {"sourceCommit", "configuration", "architecture", "executableSHA256"}
+                or set(provenance) != required
                 or not re.fullmatch(r"[a-f0-9]{40}", str(provenance["sourceCommit"]))
                 or provenance["configuration"] not in ("debug", "release")
                 or provenance["architecture"] != architecture
                 or not re.fullmatch(r"[a-f0-9]{64}", str(provenance["executableSHA256"]))
                 or (not signed and provenance["executableSHA256"] != installed[main_path]["sha256"])):
             raise ValueError("Build provenance does not match the staged executable")
+        if provenance["configuration"] == "release":
+            check_release_sanitization(app, provenance)
         report["buildProvenance"] = provenance
     return report
 
@@ -211,7 +236,7 @@ def main():
     notices = modes.add_parser("notices", help="stage verified notices from pinned build inputs")
     notices.add_argument("scratch", type=Path)
     notices.add_argument("resources", type=Path)
-    receipt = modes.add_parser("build-receipt", help="record the executable and source commit during packaging")
+    receipt = modes.add_parser("build-receipt", help="sanitize release paths and record the executable and source commit")
     receipt.add_argument("app", type=Path)
     receipt.add_argument("revision")
     receipt.add_argument("configuration", choices=["debug", "release"])
