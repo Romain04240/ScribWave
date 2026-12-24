@@ -1,10 +1,8 @@
 # Community commitments
 
-1. Free local dictation for everyone; no mandatory paid key or subscription.
-2. Publish source and changes under Apache-2.0; retain the contributions and attribution already licensed by the original authors.
-3. Explain changes before merging, credit contributors, document the review process and accept constructive disagreement.
-4. Local-first by default. Optional external services are clearly identified, opt-in and may charge independently. No automatic upload of recordings or dictation.
-5. Keep the project's independence clear. No impersonation or attacks on upstream maintainers.
-6. No promise of a production release before the code, licensing, privacy and migration are qualified.
-
-Apache-2.0 is permissive: this is a commitment of our community project, not a restriction imposed on every downstream fork.
+1. Keep official ScribWave distributions free of charge and local dictation available without a mandatory paid key or subscription.
+2. Preserve the historical authors’ attribution and permissions. Adopt [GPL-3.0-only](LICENSING.md) for the maintained derivative and future contributions when the audit closes. Contributors retain their copyright.
+3. Explain substantial changes, credit contributors, document review decisions and welcome constructive disagreement.
+4. Keep local processing the default. Make optional external services clear and opt-in. They may charge independently.
+5. Identify independent builds accurately. The name and official logo stand for the project’s own releases. Acknowledge ScribWave as the source of a fork and make its independent status clear. See the [name and logo policy](LICENSING.md).
+6. Qualify licensing, privacy, migration and the distribution process before offering a production release.

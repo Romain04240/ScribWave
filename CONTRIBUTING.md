@@ -1,15 +1,38 @@
 # Contributing to ScribWave
 
-Welcome. This is an independent, community-driven continuation of a previously open-source application. We value respectful collaboration and will preserve the original authorship and licenses.
+ScribWave is an independent, local-first community project. Describe substantial
+changes in an issue before starting. Open a focused pull request with tests or
+reproducible verification steps. Use fictitious text and audio examples,
+preserve accessibility and English and French localization, and keep
+optional cloud services explicit.
 
-The repository is being prepared for public development. Before distributing an application, the independent identity, update and signing configuration, privacy defaults, dependency licenses and reproducible build will be qualified.
+The public source preview currently uses [Apache-2.0](LICENSE). Romain
+approved [a transition to GPL-3.0-only](docs/community/LICENSING.md) for the
+maintained derivative and future contributions. While the transition is
+under review, the maintainers will confirm the applicable terms before
+merging changes. After activation, submit new work under GPL-3.0-only and
+report the source and license of any work you include. By submitting work
+for inclusion, confirm that you have the right to contribute it under the
+stated terms. You retain your copyright. Keep existing copyright and
+attribution notices.
 
-Once development opens, please:
+Use the ScribWave name to identify the original project accurately. Follow the
+[community commitments](docs/community/COMMUNITY.md) and avoid implying that
+the project endorses an independent build.
 
-1. Describe the problem or idea in an issue before a substantial change.
-2. Share a small, focused pull request with a reproducible test or clear verification steps. Use fictitious dictation and document examples, never personal recordings, credentials or sensitive clipboard data.
-3. Maintain local-first behavior and make optional cloud services explicit. Preserve accessibility, English and French localization.
-4. Keep copyright and attribution notices. Submit your own work under the project's Apache-2.0 terms unless separately agreed.
-5. Treat other contributors and upstream maintainers with courtesy. We are here to build and maintain a usable free application together.
+## Contribuer en français
 
-Thank you for helping make dictation accessible to more people.
+Décrivez les changements importants dans un ticket avant de les développer.
+Proposez une PR ciblée, avec des tests ou des étapes de vérification
+reproductibles. Utilisez des données fictives, préservez l’accessibilité et
+les interfaces française et anglaise, et rendez explicite le recours aux
+services externes facultatifs.
+
+L’aperçu public reste sous [Apache-2.0](LICENSE). La
+[transition vers GPL-3.0-only](docs/community/LICENSING.md) a été approuvée
+pour le dérivé maintenu et les nouvelles contributions. Pendant la revue,
+les responsables du projet confirmeront les conditions avant fusion. Après
+activation, proposez vos nouveaux travaux sous GPL-3.0-only et indiquez la
+source et la licence du matériel que vous intégrez. Confirmez que vous avez
+le droit de le proposer sous ces conditions. Vous conservez vos droits
+d’auteur. Préservez les mentions de copyright et d’attribution existantes.
