@@ -21,7 +21,8 @@ if [[ "$configuration" == release && -n "$source_changes" ]]; then
 fi
 scratch="${SCRIBWAVE_BUILD_DIR:-$PWD/.build}"
 mkdir -p "$scratch"
-scratch="$(cd "$scratch" && pwd -P)"
+# SwiftPM's build database keys paths by spelling. Keep the path used by swift test.
+scratch="$(cd "$scratch" && pwd -L)"
 unset BUILD_ALL
 export LC_ALL=C
 export COPYFILE_DISABLE=1
