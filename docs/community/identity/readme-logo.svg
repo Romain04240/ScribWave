@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100" role="img" aria-labelledby="title desc">
+  <title id="title">ScribWave icon</title>
+  <desc id="desc">An open speech bubble and mint waveform ending in an amber writing line, on a navy rounded tile with transparent corners.</desc>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#132e4f"/>
+      <stop offset="1" stop-color="#061124"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
+      <stop stop-color="#4df7c2"/>
+      <stop offset=".66" stop-color="#4df7c2"/>
+      <stop offset=".94" stop-color="#ffd699"/>
+      <stop offset="1" stop-color="#ffd699"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="22.5" fill="url(#tile)"/>
+  <path d="M82 40C72 10 22 12 18 47Q16 59 26 69L22 81 36 75C54 85 74 76 81 62 M29 51h7l6-13 7 23 6-18 6 8h18"
+        fill="none" stroke="url(#mark)" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

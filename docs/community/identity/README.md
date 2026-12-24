@@ -20,6 +20,15 @@ to the public records on GitHub when selected.
 | Updates | Sparkle 2.10 kept dormant. No upstream feed or key, no public ScribWave key or active feed. Release/signing commands fail closed. |
 | Attribution | Original LICENSE, historical archive, original attribution and bundled dependency licenses preserved. New [NOTICE](../../../NOTICE) accompanies the bundle. |
 
+## Repository artwork
+
+The English and French repository covers use [readme-banner.png](readme-banner.png),
+exported from the original [static SVG](readme-banner.svg). The separate
+[logo PNG](readme-logo.png) comes from [readme-logo.svg](readme-logo.svg).
+Both reuse the geometry and colors of ScribWave’s native mark and have
+transparent rounded corners. The SVGs contain no external assets or scripts.
+The app icon and release packaging remain separate.
+
 ## Credit sources
 
 [ContributorCredits.swift](../../../Sources/BetterWispr/Features/About/ContributorCredits.swift)
