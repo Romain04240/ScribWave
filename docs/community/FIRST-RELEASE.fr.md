@@ -1,12 +1,11 @@
 # Qualification de la première version
 
-Point de départ `ba5cb66` sur `dev/scribwave`. Le bon candidat sera le commit
-qui portera la version et passera la qualification. Le ZIP privé de
-`2373b81` a servi à un essai physique. Romain a vérifié l’import avec bilan
-et obtenu une transcription. L’app a signalé que le texte était copié et que
-le collage automatique était indisponible. L’insertion dans TextEdit,
-l’interruption AirPods et les changements postérieurs à ce ZIP restent à
-qualifier sur le nouveau paquet.
+Le candidat privé `9615f2f` embarque Sparkle 2.11.1 et conserve les
+mises à jour désactivées. Les huit essais Sparkle isolés ont réussi avec
+les binaires officiels. Le collage réel a été constaté sur des builds
+antérieurs. Le retour WhatsApp sur le correctif `b3d7204` et le clic natif
+du menu restent à confirmer. Ces résultats ne qualifient pas encore un ZIP
+signé pour la distribution.
 
 ## Version et canal
 
@@ -130,7 +129,7 @@ qualifie pas la génération des nouveaux.
 Le responsable prépare le reçu JSON ci-dessous hors dépôt après lecture
 du rapport `ScribWave.package-contents.json`, des résultats de test, de
 l’essai physique et de l’archive de sources. Renseigner le commit exact
-et les deux empreintes SHA-256. Les trois validations passent à `true`
+et les empreintes SHA-256 des pièces contrôlées. Les trois validations passent à `true`
 uniquement après les contrôles correspondants.
 
 ```json
@@ -138,6 +137,7 @@ uniquement après les contrôles correspondants.
   "sourceCommit": "<commit complet du build qualifié>",
   "packagingReportSHA256": "<SHA-256 du rapport JSON produit par le packager>",
   "correspondingSourceSHA256": "<SHA-256 de l’archive des sources correspondantes>",
+  "signedChannelSHA256": "<valeur retournée par le contrôle du flux initial signé>",
   "targetedTestsPassed": false,
   "desktopQualificationPassed": false,
   "correspondingSourceReviewed": false
@@ -166,11 +166,15 @@ le commit aux empreintes avant et après cette opération, puis entre
 dans l’inventaire. Le préflight refuse un reçu absent, un build debug,
 un reçu d’un autre commit ou un bundle de diffusion contenant un chemin
 privé. Il valide les paramètres de signature sans consulter le trousseau
-ni Apple.
+ni Apple. Avec `--signed-channel`, il vérifie aussi la signature du flux
+et son empreinte dans le bundle et le reçu. Un préflight privé reste
+possible avec un paquet inactif, sans ce paramètre ni empreinte de canal
+dans le JSON. La signature Apple exige un candidat avec canal vérifié.
 
 ```sh
 bash scripts/release.sh --preflight \
   --app "$scribwave_candidate_app" \
+  --signed-channel "$scribwave_signed_initial_feed" \
   --packaging-report "$scribwave_package_report" \
   --qualification "$scribwave_review_json" \
   --corresponding-source "$scribwave_corresponding_source"
@@ -187,60 +191,87 @@ et comparaison des inventaires. Le résultat privé contient l’archive,
 les sources correspondantes, les deux inventaires, le reçu de contrôle
 et les empreintes. La publication GitHub reste une action séparée.
 
-## Sparkle
+## Canal Sparkle de la première bêta
 
-Le paquet privé conserve `ScribWaveUpdatesEnabled=false`. La première
-publication exige la qualification du canal signé. Le pipeline de
-distribution actuel refuse encore les paquets dont Sparkle est activé.
+`Resources/ReleaseUpdates.plist` contient uniquement l’URL stable
+`https://raw.githubusercontent.com/Romain04240/ScribWave/main/updates/beta/appcast.xml`
+et la clé publique ScribWave. Les builds ordinaires restent inactifs et
+n’embarquent ni URL ni clé. Le profil de diffusion exige Sparkle 2.11.1,
+une signature pour le flux, l’identifiant signé du bundle et la
+vérification de l’archive avant extraction. Les contrôles périodiques
+sont activés sur ce profil. L’installation reste à l’initiative de
+l’utilisateur, y compris à la fermeture de l’app. Les paquets
+d’installation et la télémétrie sont désactivés.
 
-Le flux bêta prévu est
-`https://raw.githubusercontent.com/Romain04240/ScribWave/main/updates/beta/appcast.xml`.
-Les archives et les éventuelles notes hébergées utilisent des URL de tag
-et leurs signatures. Vérifier l’archive officielle de Sparkle 2.11.1 ou
-plus récente avant de modifier le verrou ou le manifeste du paquet.
-Les réglages exigent l’identifiant de bundle dans le flux signé, le
-contrôle avant extraction, le refus des paquets d’installation et une
-installation décidée par l’utilisateur. Le délai d’expiration des erreurs
-de signature reste à zéro.
+### Reprise locale après autorisation
 
-Sur deux builds croissants dans un environnement isolé, vérifier
-l’installation après validation explicite. Quitter sans choisir
-d’installer doit conserver le build courant. Vérifier également le refus
-du flux ou de l’archive altérés, d’une autre identité, d’une offre déjà
-installée et le comportement hors ligne. Conserver les preuves natives et
-les empreintes du flux, des archives et des sources correspondantes.
-[Configuration native](identity/README.md#enabling-updates-later) ·
-[Documentation Sparkle](https://sparkle-project.org/documentation/).
-
-## Ordre de reprise
-
-1. Sur un Mac stable sous 10 de charge, avec au moins 160 Gio libres et
-   plus de 5 % de quota, réutiliser le cache existant. Lancer d’abord la
-   qualification ciblée du rollback, de la navigation et du contour.
+1. Depuis une session interactive et avec l’accord de Romain, signer une
+   copie hors dépôt du flux vide préparé, avec le compte Trousseau
+   `fr.blancconseil.scribwave` et le `sign_update` officiel de Sparkle
+   2.11.1. Le modèle local est
+   `build/prerelease/production-updater-preparation/appcast-initial-to-sign.xml`.
+   Copier ce modèle vers `$scribwave_signed_initial_feed` avant signature.
+   Romain pourra autoriser **cet outil pour cette entrée** dans
+   l’invite macOS si elle apparaît. Le dernier essai a expiré, sans invite
+   observée ni signature validée. Si le blocage persiste, revenir au
+   diagnostic local avec Romain. Conserver la clé privée dans le Trousseau,
+   avec une sauvegarde chiffrée dont la restauration reste à vérifier.
+   Le flux initial sans offre est une preuve locale et reste hors GitHub.
+2. Vérifier le flux avec OpenSSL 3 ou plus récent sur le `PATH`. Le
+   vérificateur contrôle les octets signés, la clé publique, l’identifiant
+   du bundle et le lien Atom `rel="self"` vers l’URL stable. Conserver son
+   JSON distinct du reçu de qualification Apple. Une fois le contrôle
+   obtenu, compiler depuis le commit exact avec un cache de qualification,
+   en un seul job sur le Mac partagé, mémoire normale, disque ≥ 160 Gio,
+   réserve de quota de 5 %.
 
    ```sh
-   swift test --force-resolved-versions --scratch-path "$scribwave_scratch" \
-     --arch arm64 -j 2 --no-parallel \
-     --filter 'OnboardingImportRollbackTests|previewAndCancellationLeaveBothFilesUntouched|appEntryPointUpdatesAndRestoresItsLiveState|workspaceImportSheetFitsTwoWindowSizesWithSyntheticSources|ScribWaveVisualTests'
+   "$scribwave_sign_update" --account fr.blancconseil.scribwave "$scribwave_signed_initial_feed"
+   python3 scripts/release_updates.py "$scribwave_signed_initial_feed" > "$scribwave_channel_proof"
+   SCRIBWAVE_SIGNED_UPDATE_CHANNEL="$scribwave_signed_initial_feed" \
+     SCRIBWAVE_BUILD_DIR="$scribwave_scratch" SCRIBWAVE_BUILD_JOBS=1 \
+     nice -n 10 bash scripts/build-app.sh release arm64
    ```
 
-2. Rendre les captures EN depuis les fixtures du test
-   `renderNativeScreensWithFixtures` avec ce même code. Le test ciblé
-   `renderNativeCreditsWithFixtures` rend la vraie page À propos des
-   configurations claire et sombre. Le README renvoie aux
-   [crédits complets](CREDITS.md). Exécuter le parcours
-   isolé FR/EN et le scénario AirPods et TextEdit. Vérifier une insertion
-   unique, la restauration du presse-papiers et les chemins en cas de refus
-   d’autorisation. Tester la restauration après Suivant sur la fixture.
-   [Scénario de dictée](PREVIEW-QUALIFICATION.fr.md) ·
-   [Parcours d’intégration](INTEGRATION-CHECK.md).
-3. Fermer les points Corresponding Source et produire le paquet `release`
-   arm64 du commit versionné dans le cadre approuvé. Qualifier ensuite le ZIP
-   notarisation/distribution et réaliser la vérification finale de l’archive
-   avec ses sources. Faire valider séparément la configuration Sparkle
-   avant toute activation.
+3. Conserver les huit preuves Sparkle isolées avec les binaires officiels.
+   Qualifier les différences du nouveau candidat, le menu natif en
+   fixture, le retour WhatsApp attendu et l’essai de distribution réel
+   nécessaire à `desktopQualificationPassed`. Vérifier les sources
+   correspondantes du commit de compilation, puis exécuter le préflight
+   et la notarisation autorisée. La capture anglaise des crédits provient
+   de la vue native de `04af453`, conservée dans le code actuel.
 
-Le Mac avait 123 Gio libres et une charge de 100 pour dix cœurs au début du
-contrôle. Les tests du garde-fou release, la validation FR/EN et le contrôle
-du plist ont réussi. La compilation, la notarisation et le test de
-distribution restent à effectuer.
+### PR, tag, ZIP, puis flux
+
+1. Soumettre le commit de build et les changements revus via la
+   [PR #4](https://github.com/Romain04240/ScribWave/pull/4). Préserver ce
+   commit dans l’historique de `main` en choisissant une fusion qui le
+   conserve. Pointer `v0.1.0-beta.1` vers le **SHA complet du build
+   qualifié**, puis vérifier le commit résolu par le tag. Vérifier que
+   le SHA de l’archive des sources correspondantes et les SHA du paquet
+   signé restent ceux du reçu.
+2. Après revue de Nils et Romain, préparer la préversion GitHub de ce
+   tag avec le ZIP Apple signé, notarisé et agrafé, l’archive des sources
+   correspondantes, les avis requis et les sommes SHA-256. Vérifier
+   l’adresse stable `releases/download/<tag>/<asset>` et la somme du ZIP
+   téléchargé depuis l’asset publié. GitHub peut omettre une bêta de
+   `releases/latest`.
+3. Faire signer le ZIP final par la clé Sparkle et inscrire sa signature
+   et sa taille dans l’unique offre du premier appcast. Renseigner le
+   numéro de build, la version, le lien Atom, l’identifiant de bundle,
+   les notes intégrées et l’URL exacte de l’asset du tag. Signer
+   l’appcast. Avant toute PR du flux, vérifier sa signature, celle du ZIP
+   et leurs métadonnées avec la commande ci-dessous. Conserver ce reçu
+   avec le tag et le ZIP. Après revue et fusion de l’appcast sous
+   `updates/beta/appcast.xml`, télécharger le flux depuis l’URL stable
+   et comparer son SHA au reçu. Le test par deux builds croissants reste
+   la preuve d’installation du mécanisme, distincte de la validation
+   d’une première offre qui porte le même numéro que l’app publiée.
+
+   ```sh
+   python3 scripts/release_updates.py "$scribwave_final_feed" \
+     --archive "$scribwave_notarized_zip" --tag v0.1.0-beta.1 > "$scribwave_final_channel_proof"
+   ```
+
+[Configuration native](identity/README.md#release-update-profile) ·
+[Documentation Sparkle](https://sparkle-project.org/documentation/).

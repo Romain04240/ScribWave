@@ -88,7 +88,7 @@ with tempfile.TemporaryDirectory() as folder:
                 "targetedTestsPassed": True, "desktopQualificationPassed": True, "correspondingSourceReviewed": True}
     approval.write_text(json.dumps(reviewed))
     args = SimpleNamespace(app=app, packaging_report=report, qualification=approval,
-                           corresponding_source=source, output_dir=root / "signed")
+                           corresponding_source=source, output_dir=root / "signed", signed_channel=None)
     with patch.object(release, "run", side_effect=[SimpleNamespace(stdout=revision.encode()),
                                                   SimpleNamespace(stdout=b"")]):
         assert release.check_approval(args, inventory) == reviewed

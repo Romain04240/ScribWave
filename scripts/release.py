@@ -14,6 +14,7 @@ import tempfile
 from pathlib import Path
 
 import packaging
+import release_updates
 
 ROOT = packaging.ROOT
 BUNDLE_ID = "fr.blancconseil.scribwave"
@@ -72,7 +73,7 @@ def read_plist(file):
         return plistlib.load(stream)
 
 
-def check_bundle(app):
+def check_bundle(app, signed_channel=None, require_updates=False):
     if app.name != "ScribWave.app" or app.is_symlink():
         raise ReleaseError("The candidate must be a ScribWave.app directory.")
     info = read_plist(app / "Contents/Info.plist")
@@ -87,11 +88,13 @@ def check_bundle(app):
             or not isinstance(build, str) or not re.fullmatch(r"[1-9][0-9]*", build)
             or int(build) < 2 or build != source_info.get("CFBundleVersion")):
         raise ReleaseError("The bundle must match the versioned release checkout and use a build above 1.")
-    if (any(info.get(key) is not False for key in ("ScribWaveUpdatesEnabled", "SUEnableAutomaticChecks",
-                                                   "SUAutomaticallyUpdate", "SUAllowsAutomaticUpdates",
-                                                   "SUAllowsPackageUpdates"))
-            or any(key in info for key in ("SUFeedURL", "SUPublicEDKey", "SUPublicDSAKeyFile"))):
-        raise ReleaseError("This release pipeline requires inactive Sparkle updates.")
+    release_updates.check_info(info, enabled=signed_channel is not None)
+    if require_updates and signed_channel is None:
+        raise ReleaseError("Distribution requires an effective signed ScribWave update channel.")
+    if signed_channel is not None:
+        expected = release_updates.activation_settings(signed_channel)
+        if any(info.get(key) != value for key, value in expected.items()):
+            raise ReleaseError("The candidate does not match the verified signed channel.")
     for bundle, revision, bundle_id, executable in (
         (SPARKLE, "B", "org.sparkle-project.Sparkle", "Sparkle"),
         (LLAMA, "A", "org.ggml.llama", "llama"),
@@ -102,6 +105,9 @@ def check_bundle(app):
         nested = read_plist(root / revision / "Resources/Info.plist")
         if nested.get("CFBundleIdentifier") != bundle_id or nested.get("CFBundleExecutable") != executable:
             raise ReleaseError("Unexpected framework bundle identity.")
+        if (signed_channel is not None and bundle == SPARKLE
+                and nested.get("CFBundleShortVersionString") != "2.11.1"):
+            raise ReleaseError("Distribution requires the qualified Sparkle 2.11.1 framework.")
     nested = read_plist(app / UPDATER / "Contents/Info.plist")
     if nested.get("CFBundleIdentifier") != TARGETS[1][1] or nested.get("CFBundleExecutable") != "Updater":
         raise ReleaseError("Unexpected Sparkle Updater bundle identity.")
@@ -133,6 +139,9 @@ def check_approval(args, before):
         "desktopQualificationPassed": True,
         "correspondingSourceReviewed": True,
     }
+    if args.signed_channel is not None:
+        info = read_plist(args.app / "Contents/Info.plist")
+        reviewed["signedChannelSHA256"] = info["ScribWaveSignedChannelSHA256"]
     if not isinstance(approval, dict) or any(
         type(approval.get(key)) is not type(value) or approval[key] != value
         for key, value in reviewed.items()
@@ -257,6 +266,7 @@ def main():
     modes.add_argument("--preflight", action="store_true")
     modes.add_argument("--sign-and-notarize", action="store_true")
     parser.add_argument("--app", type=Path, required=True)
+    parser.add_argument("--signed-channel", type=Path, help="signed initial appcast for the exact beta channel")
     parser.add_argument("--packaging-report", type=Path, required=True)
     parser.add_argument("--qualification", type=Path, required=True)
     parser.add_argument("--corresponding-source", type=Path, required=True)
@@ -266,7 +276,7 @@ def main():
         parser.error("--output-dir is required for signing and forbidden for preflight.")
     try:
         name, team, profile = signing_config()
-        version, build = check_bundle(args.app)
+        version, build = check_bundle(args.app, args.signed_channel, require_updates=args.sign_and_notarize)
         if read_plist(ROOT / "Resources/ScribWave.entitlements") != APP_ENTITLEMENTS:
             raise ReleaseError("App entitlements differ from the approved list.")
         manifest = json.loads(packaging.MANIFEST.read_text())
@@ -279,7 +289,7 @@ def main():
             sign_and_notarize(args, manifest, before, reviewed, version, build, name, team, profile)
             print("Private signed and notarized release staged.")
         return 0
-    except ReleaseError as error:
+    except (ReleaseError, release_updates.UpdateError) as error:
         print(error, file=sys.stderr)
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError, plistlib.InvalidFileException):
         print("Release inputs or package inventory failed validation. No release output was finalized.", file=sys.stderr)

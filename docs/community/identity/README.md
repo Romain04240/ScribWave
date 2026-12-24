@@ -17,7 +17,7 @@ to the public records on GitHub when selected.
 | Keyboard shortcuts | Carbon signature `SCRW`, dictation default Control–Command–Return and formatting default Control–Command–F8. Custom choices remain available, and the optional microphone remap continues to guard against existing keyboard mappings. |
 | URL schemes | No custom scheme registered. The separately named `scribwave` MCP integration is over standard input/output and remains opt-in. |
 | Privacy | An inert application telemetry bridge, off defaults, no manifest endpoint or key. Explicit integrations continue to work through their selected third-party endpoints. |
-| Updates | Sparkle 2.10 kept dormant. No upstream feed or key, no public ScribWave key or active feed. Release/signing commands fail closed. |
+| Updates | Sparkle 2.11.1 remains dormant in standard builds. An independently signed channel is required for the distribution profile. |
 | Attribution | Original LICENSE, historical archive, original attribution and bundled dependency licenses preserved. New [NOTICE](../../../NOTICE) accompanies the bundle. |
 
 ## Repository artwork
@@ -43,17 +43,18 @@ co-author bots are excluded. Historical credits may include public work
 outside the pinned source tree, such as #135–138. No integration or current
 participation is inferred from those credits.
 
-## Enabling updates later
+## Release update profile
 
-Keep `ScribWaveUpdatesEnabled` false until the official package for Sparkle
-2.11.1 or newer has been verified and the ScribWave production feed and key
-have been approved. The beta feed is
+Standard builds keep `ScribWaveUpdatesEnabled` false. The release profile
+uses Sparkle 2.11.1 and requires an offline signature check of the initial
+channel using only the ScribWave public key. The beta feed is
 `https://raw.githubusercontent.com/Romain04240/ScribWave/main/updates/beta/appcast.xml`.
 The app requires that feed, its ScribWave EdDSA public key, a signed feed
 bound to the app’s bundle identifier and archive verification before
 extraction. Signing failures never expire. Installer packages and automatic
 installation are disabled. A status-menu action reviews an authenticated
 update in Sparkle, where installation requires a user choice.
+[First release procedure](../FIRST-RELEASE.fr.md#canal-sparkle-de-la-première-bêta) ·
 [Official Sparkle settings](https://sparkle-project.org/documentation/customization/).
 
 ## Verify before distribution

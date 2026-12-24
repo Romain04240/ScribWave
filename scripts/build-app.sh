@@ -19,6 +19,14 @@ if [[ "$configuration" == release && -n "$source_changes" ]]; then
     echo 'A release build requires a clean checkout.' >&2
     exit 1
 fi
+signed_channel="${SCRIBWAVE_SIGNED_UPDATE_CHANNEL:-}"
+if [[ -n "$signed_channel" ]]; then
+    if [[ "$configuration" != release ]]; then
+        echo 'A signed update channel is accepted only for clean release builds.' >&2
+        exit 1
+    fi
+    python3 scripts/release_updates.py "$signed_channel" >/dev/null
+fi
 scratch="${SCRIBWAVE_BUILD_DIR:-$PWD/.build}"
 mkdir -p "$scratch"
 # SwiftPM's build database keys paths by spelling. Keep the path used by swift test.
@@ -47,6 +55,9 @@ trap cleanup EXIT
 mkdir -p "$staged_app/Contents/MacOS" "$staged_app/Contents/Resources" "$staged_app/Contents/Frameworks"
 cp "$binary_dir/ScribWave" "$staged_app/Contents/MacOS/ScribWave"
 cp Resources/Info.plist "$staged_app/Contents/Info.plist"
+if [[ -n "$signed_channel" ]]; then
+    python3 scripts/release_updates.py "$signed_channel" --configure-info "$staged_app/Contents/Info.plist"
+fi
 version="$(tr -d '[:space:]' < VERSION)"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" "$staged_app/Contents/Info.plist"
 iconset="$stage/AppIcon.iconset"
