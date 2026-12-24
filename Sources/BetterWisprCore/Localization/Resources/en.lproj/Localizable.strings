@@ -1344,3 +1344,8 @@
 "There is no import backup for the current workspace." = "There is no import backup for the current workspace.";
 "The import backup could not be verified." = "The import backup could not be verified.";
 "Finish the current dictation and save any pending text before importing or restoring." = "Finish the current dictation and save any pending text before importing or restoring.";
+
+/* Microphone permission actions */
+"Requesting Microphone Access…" = "Requesting Microphone Access…";
+"Open Microphone Settings" = "Open Microphone Settings";
+"Microphone Access Restricted" = "Microphone Access Restricted";

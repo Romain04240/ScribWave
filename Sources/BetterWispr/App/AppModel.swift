@@ -187,7 +187,7 @@ final class AppModel {
             if phase.isBusy != oldValue.isBusy {
                 scheduleIdleUnload()
                 if !phase.isBusy {
-                    if microphoneKeyShortcutRetryPending, capturingRecorder == nil {
+                    if (microphoneKeyShortcutRetryPending || accessibilityShortcutRefreshPending), capturingRecorder == nil {
                         registerShortcut()
                     } else {
                         syncShiftShortcut()
@@ -263,8 +263,11 @@ final class AppModel {
     var phraseBoosterInstalled = false
     var speakerDetectionInstalled = false
     var speakerDetectionQueued = false
-    var microphoneGranted = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
-    var accessibilityGranted = AXIsProcessTrusted()
+    var microphoneGranted: Bool { microphonePermissionStatus == .granted }
+    private(set) var microphonePermissionStatus: MicrophoneAuthorization.Status
+    private(set) var microphoneRequestPending = false
+    private(set) var accessibilityGranted: Bool
+    private(set) var accessibilityPromptRequested = false
     var calendarGranted = CalendarEvents.isAuthorized
     var calendarAccounts: [CalendarAccount] = []
     var shownCalendarEvents: [CalendarEvent] = []
@@ -282,7 +285,8 @@ final class AppModel {
     @ObservationIgnored private var telemetryBaseline: AppSettings?
     @ObservationIgnored private let store: LocalStore
     @ObservationIgnored private let failedDictationStore: FailedDictationStore
-    @ObservationIgnored private let recorder = AudioRecorder()
+    @ObservationIgnored private let recorder: AudioRecorder
+    @ObservationIgnored private let permissions: AppPermissions
     @ObservationIgnored private let startsServices: Bool
     @ObservationIgnored private let translateDictation: (String, String, AppSettings) async throws -> String
     @ObservationIgnored private let correctionWatcher = CorrectionWatcher()
@@ -295,6 +299,7 @@ final class AppModel {
     private(set) var microphoneKeyError: String?
     @ObservationIgnored private var microphoneKeyWaitingForLock = false
     @ObservationIgnored private var microphoneKeyShortcutRetryPending = false
+    @ObservationIgnored private var accessibilityShortcutRefreshPending = false
     @ObservationIgnored private let cancelShortcut = GlobalShortcut(id: 2)
     @ObservationIgnored private let customCancelShortcut = GlobalShortcut(id: 3)
     @ObservationIgnored private let selectedTextShortcut = GlobalShortcut(id: 4)
@@ -364,8 +369,13 @@ final class AppModel {
          microphoneKeyRemap: MicrophoneKeyRemap? = nil,
          globalShortcut: any DictationHotKey = GlobalShortcut(),
          makeReplacementShortcut: @escaping () -> any DictationHotKey = { GlobalShortcut(id: 6) },
-         translateDictation: @escaping (String, String, AppSettings) async throws -> String = DictationTranslator.translate) {
+         translateDictation: @escaping (String, String, AppSettings) async throws -> String = DictationTranslator.translate,
+         permissions: AppPermissions = .system) {
         self.store = store
+        self.permissions = permissions
+        microphonePermissionStatus = permissions.microphone.status
+        accessibilityGranted = permissions.isAccessibilityGranted()
+        recorder = AudioRecorder(microphoneAuthorization: permissions.microphone)
         self.globalShortcut = globalShortcut
         self.makeReplacementShortcut = makeReplacementShortcut
         self.microphoneKeyRemap = microphoneKeyRemap ?? MicrophoneKeyRemap(directory: store.directory)
@@ -506,6 +516,7 @@ final class AppModel {
     func registerShortcut() {
         let retriesMicrophoneKeyShortcut = microphoneKeyShortcutRetryPending
         microphoneKeyShortcutRetryPending = false
+        accessibilityShortcutRefreshPending = false
         if let shortcut = settings.selectedTextShortcut { try? selectedTextShortcut.register(shortcut) }
         try? formatShortcut.register(settings.formatShortcut)
         do {
@@ -536,7 +547,7 @@ final class AppModel {
     func endKeyCapture(_ recorder: UUID) {
         guard capturingRecorder == recorder else { return }
         capturingRecorder = nil
-        if microphoneKeyShortcutRetryPending, isBusy { return }
+        if (microphoneKeyShortcutRetryPending || accessibilityShortcutRefreshPending), isBusy { return }
         registerShortcut()
     }
 
@@ -893,7 +904,7 @@ final class AppModel {
         selectedTextCleanup = Task { [weak self] in
             guard let self, let outcome = await self.selectedTextOutcome(), !Task.isCancelled else { return }
             self.selectedTextCleanup = nil
-            ToastWindow.shared.show(outcome.toast(allowingAccessibility: self.requestAccessibility))
+            ToastWindow.shared.show(outcome.toast(accessibilityActionTitle: self.accessibilityActionTitle, allowingAccessibility: self.requestAccessibility))
         }
     }
 
@@ -1086,7 +1097,7 @@ final class AppModel {
                     self.writingMode = modes.match(url: url, app: app.bundleIdentifier)?.mode
                     self.dictationContext = self.captureContext(for: self.settings.applying(self.writingMode))
                 }
-                self.microphoneGranted = true
+                self.microphonePermissionStatus = self.permissions.microphone.status
                 self.recordingTranslationLanguage = self.nextTranslationLanguage.take()
                 self.suppressesVoiceTranslation = false
                 self.phase = .recording
@@ -1108,6 +1119,7 @@ final class AppModel {
                 }
             } catch {
                 guard self.generation == token else { return }
+                self.microphonePermissionStatus = self.permissions.microphone.status
                 self.recorder.cancel()
                 self.endLivePreview()
                 (self.provider as? APISpeechProvider)?.discardLiveUpload()
@@ -2652,22 +2664,52 @@ final class AppModel {
         } catch { statusMessage = L10n.tr("Export failed: %@", String(error.localizedDescription)) }
     }
 
+    var microphoneActionTitle: String {
+        if microphoneRequestPending { return L10n.tr("Requesting Microphone Access…") }
+        switch microphonePermissionStatus {
+        case .denied: return L10n.tr("Open Microphone Settings")
+        case .restricted: return L10n.tr("Microphone Access Restricted")
+        case .undetermined, .granted: return L10n.tr("Allow Microphone")
+        }
+    }
+
+    var microphoneActionDisabled: Bool {
+        microphoneRequestPending || microphonePermissionStatus == .restricted
+    }
+
+    var accessibilityActionTitle: String {
+        accessibilityPromptRequested ? L10n.tr("Open Accessibility Settings") : L10n.tr("Allow Accessibility")
+    }
+
     func requestMicrophone() {
-        Task {
-            microphoneGranted = await AVCaptureDevice.requestAccess(for: .audio)
-            if !microphoneGranted {
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
+        guard !microphoneRequestPending else { return }
+        microphonePermissionStatus = permissions.microphone.status
+        switch microphonePermissionStatus {
+        case .granted, .restricted: return
+        case .denied: permissions.openSettings(.microphone)
+        case .undetermined:
+            microphoneRequestPending = true
+            Task {
+                _ = await permissions.microphone.authorize()
+                microphonePermissionStatus = permissions.microphone.status
+                microphoneRequestPending = false
             }
         }
     }
 
     func requestAccessibility() {
-        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-        accessibilityGranted = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+        refreshAccessibilityPermission()
+        guard !accessibilityGranted else { return }
+        if accessibilityPromptRequested {
+            openAccessibilitySettings()
+        } else {
+            accessibilityPromptRequested = true
+            permissions.promptForAccessibility()
+        }
     }
 
     func openAccessibilitySettings() {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+        permissions.openSettings(.accessibility)
     }
 
     /// Turning the integration on asks for Calendar access; a denial turns it back off and opens Privacy settings.
@@ -2705,10 +2747,17 @@ final class AppModel {
 
     func refreshPermissions() {
         refreshCalendars()
-        microphoneGranted = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        microphonePermissionStatus = permissions.microphone.status
+        refreshAccessibilityPermission()
+    }
+
+    private func refreshAccessibilityPermission() {
         let previouslyGranted = accessibilityGranted
-        accessibilityGranted = AXIsProcessTrusted()
-        if previouslyGranted != accessibilityGranted, settings.shortcut.isModifierOnly || settings.formatShortcut.isModifierOnly, !isBusy { registerShortcut() }
+        accessibilityGranted = permissions.isAccessibilityGranted()
+        guard startsServices, previouslyGranted != accessibilityGranted,
+              settings.shortcut.isModifierOnly || settings.formatShortcut.isModifierOnly else { return }
+        accessibilityShortcutRefreshPending = true
+        if !isBusy, capturingRecorder == nil { registerShortcut() }
     }
 
     private func refreshCalendars() {

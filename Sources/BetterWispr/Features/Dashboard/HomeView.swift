@@ -211,7 +211,8 @@ private struct DictationPanel: View {
             } else if working {
                 ProgressView().controlSize(.small).padding(.horizontal, 12)
             } else if !model.microphoneGranted {
-                ProminentButton(title: L10n.tr("Allow Microphone"), symbol: "mic.fill", tint: .accentColor, action: model.requestMicrophone)
+                ProminentButton(title: model.microphoneActionTitle, symbol: "mic.fill", tint: .accentColor, action: model.requestMicrophone)
+                    .disabled(model.microphoneActionDisabled)
             } else if modelMissing {
                 ProminentButton(title: L10n.tr("Get Model"), symbol: "arrow.down.circle.fill", tint: .accentColor) { model.selectedPage = .models }
             } else {
@@ -403,13 +404,13 @@ private struct SetupTiles: View {
             ) { model.selectedPage = .models },
             SetupTile(
                 symbol: "mic", title: L10n.tr("Microphone"), value: microphoneName,
-                detail: model.microphoneGranted ? (model.settings.microphone == nil ? L10n.tr("Follows Sound settings") : L10n.tr("Chosen in Settings")) : L10n.tr("Access needed"),
+                detail: model.microphoneGranted ? (model.settings.microphone == nil ? L10n.tr("Follows Sound settings") : L10n.tr("Chosen in Settings")) : model.microphoneActionTitle,
                 ready: model.microphoneGranted
             ) { model.microphoneGranted ? (model.selectedPage = .settings) : model.requestMicrophone() },
             SetupTile(
                 symbol: "doc.on.clipboard", title: L10n.tr("Delivery"),
                 value: model.settings.autoPaste && model.accessibilityGranted ? L10n.tr("Pastes into apps") : L10n.tr("Copies to clipboard"),
-                detail: model.accessibilityGranted ? L10n.tr("Accessibility allowed") : L10n.tr("Allow Accessibility to paste"),
+                detail: model.accessibilityGranted ? L10n.tr("Accessibility allowed") : model.accessibilityActionTitle,
                 ready: model.accessibilityGranted
             ) { model.accessibilityGranted ? (model.selectedPage = .settings) : model.requestAccessibility() },
         ]

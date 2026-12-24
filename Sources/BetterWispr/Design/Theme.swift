@@ -170,6 +170,8 @@ struct PermissionRow: View {
     let title: String
     let detail: String
     let granted: Bool
+    var actionTitle = L10n.tr("Allow…")
+    var requestDisabled = false
     let action: () -> Void
 
     var body: some View {
@@ -182,7 +184,8 @@ struct PermissionRow: View {
                 }
                 .foregroundStyle(.secondary)
             } else {
-                Button(L10n.tr("Allow…"), action: action)
+                Button(actionTitle, action: action)
+                    .disabled(requestDisabled)
             }
         } label: {
             Text(title)

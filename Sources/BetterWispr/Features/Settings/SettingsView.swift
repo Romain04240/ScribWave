@@ -375,9 +375,14 @@ struct SettingsView: View {
                 ConnectedAppsSection(model: model)
 
                 SettingsSection(L10n.tr("Permissions")) {
-                    PermissionStatusRow(title: L10n.tr("Microphone"), caption: L10n.tr("Needed to hear your voice."), granted: model.microphoneGranted, action: model.requestMicrophone)
+                    PermissionStatusRow(title: L10n.tr("Microphone"), caption: L10n.tr("Needed to hear your voice."),
+                                        granted: model.microphoneGranted, actionTitle: model.microphoneActionTitle,
+                                        requestDisabled: model.microphoneActionDisabled, action: model.requestMicrophone)
                     RowDivider()
-                    PermissionStatusRow(title: L10n.tr("Accessibility"), caption: L10n.tr("Needed for automatic paste, modifier-key shortcuts and cleaning up selected text."), granted: model.accessibilityGranted, action: model.requestAccessibility, openSettings: model.openAccessibilitySettings)
+                    PermissionStatusRow(title: L10n.tr("Accessibility"), caption: L10n.tr("Needed for automatic paste, modifier-key shortcuts and cleaning up selected text."),
+                                        granted: model.accessibilityGranted, actionTitle: model.accessibilityActionTitle,
+                                        openSettings: model.accessibilityGranted || !model.accessibilityPromptRequested ? model.openAccessibilitySettings : nil,
+                                        action: model.requestAccessibility)
                     RowDivider()
                     PermissionStatusRow(title: L10n.tr("Calendar"), caption: L10n.tr("Optional. Turns on Use Calendar for meeting notes."), granted: model.calendarGranted) { model.useCalendar(true) }
                 } footer: {
@@ -929,8 +934,10 @@ struct PermissionStatusRow: View {
     let title: String
     let caption: String
     let granted: Bool
-    let action: () -> Void
+    var actionTitle = L10n.tr("Allow…")
+    var requestDisabled = false
     var openSettings: (() -> Void)? = nil
+    let action: () -> Void
 
     var body: some View {
         SettingRow(title, caption: caption) {
@@ -942,7 +949,8 @@ struct PermissionStatusRow: View {
                         .symbolRenderingMode(.multicolor)
                         .transition(.opacity)
                 } else {
-                    Button(L10n.tr("Allow…"), action: action)
+                    Button(actionTitle, action: action)
+                        .disabled(requestDisabled)
                         .transition(.opacity)
                 }
                 if let openSettings {

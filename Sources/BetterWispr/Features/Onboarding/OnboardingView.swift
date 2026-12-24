@@ -141,8 +141,11 @@ struct OnboardingView: View {
 
     private var permissions: some View {
         Form {
-            PermissionRow(title: L10n.tr("Microphone"), detail: L10n.tr("Required to dictate."), granted: model.microphoneGranted, action: model.requestMicrophone)
-            PermissionRow(title: L10n.tr("Paste into apps"), detail: L10n.tr("Optional. Without it, text is copied to your clipboard."), granted: model.accessibilityGranted, action: model.requestAccessibility)
+            PermissionRow(title: L10n.tr("Microphone"), detail: L10n.tr("Required to dictate."),
+                          granted: model.microphoneGranted, actionTitle: model.microphoneActionTitle,
+                          requestDisabled: model.microphoneActionDisabled, action: model.requestMicrophone)
+            PermissionRow(title: L10n.tr("Paste into apps"), detail: L10n.tr("Optional. Without it, text is copied to your clipboard."),
+                          granted: model.accessibilityGranted, actionTitle: model.accessibilityActionTitle, action: model.requestAccessibility)
         }
         .formStyle(.grouped)
         .scrollDisabled(true)

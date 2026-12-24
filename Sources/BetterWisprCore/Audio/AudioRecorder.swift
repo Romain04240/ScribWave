@@ -71,7 +71,11 @@ public final class AudioRecorder {
     private var restartedSilentInput = false
     private var mainThreadLag: TimeInterval = 0
 
-    public init() {}
+    private let microphoneAuthorization: MicrophoneAuthorization
+
+    public init(microphoneAuthorization: MicrophoneAuthorization = .system) {
+        self.microphoneAuthorization = microphoneAuthorization
+    }
 
     /// `onSamples` receives 16 kHz mono copies of each buffer on the capture worker; the recorded file is unchanged.
     public func start(onSamples: (@Sendable ([Float]) -> Void)? = nil) async throws {
@@ -80,12 +84,7 @@ public final class AudioRecorder {
         defer { starting = false }
         let id = UUID()
         recordingID = id
-        let allowed: Bool
-        switch AVCaptureDevice.authorizationStatus(for: .audio) {
-        case .authorized: allowed = true
-        case .notDetermined: allowed = await AVCaptureDevice.requestAccess(for: .audio)
-        default: allowed = false
-        }
+        let allowed = await microphoneAuthorization.authorize()
         try Task.checkCancellation()
         guard recordingID == id else { throw CancellationError() }
         guard allowed else { throw AudioRecordingError.permissionDenied }

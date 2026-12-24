@@ -1344,3 +1344,8 @@
 "There is no import backup for the current workspace." = "Il n’existe aucune sauvegarde d’import pour l’état actuel de cet espace de données.";
 "The import backup could not be verified." = "La sauvegarde d’import n’a pas pu être vérifiée.";
 "Finish the current dictation and save any pending text before importing or restoring." = "Terminez la dictée en cours et enregistrez le texte en attente avant d’importer ou de restaurer.";
+
+/* Microphone permission actions */
+"Requesting Microphone Access…" = "Demande d’accès au microphone…";
+"Open Microphone Settings" = "Ouvrir les réglages du microphone";
+"Microphone Access Restricted" = "Accès au microphone restreint";

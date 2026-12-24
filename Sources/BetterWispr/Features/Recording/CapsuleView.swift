@@ -296,7 +296,7 @@ struct CapsuleView: View {
                 .buttonStyle(CapsuleCardButtonStyle())
                 .foregroundStyle(.white)
             } else if failure.needsAccessibility {
-                Button(L10n.tr("Allow Accessibility")) {
+                Button(model.accessibilityActionTitle) {
                     model.requestAccessibility()
                     model.dismissCard()
                 }

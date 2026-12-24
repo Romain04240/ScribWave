@@ -28,13 +28,14 @@ enum SelectedTextCleanupOutcome: Equatable {
         return selected.replacingCharacters(in: first.lowerBound..<last.upperBound, with: edited)
     }
 
-    func toast(allowingAccessibility allow: @escaping @MainActor () -> Void) -> Toast {
+    func toast(accessibilityActionTitle: String = L10n.tr("Allow Accessibility"),
+               allowingAccessibility allow: @escaping @MainActor () -> Void) -> Toast {
         switch self {
         case .busy:
             Toast(title: L10n.tr("Finish dictating first"), message: L10n.tr("Then press the shortcut again."), systemImage: "waveform", isError: true)
         case .needsAccessibility:
             Toast(title: L10n.tr("Allow Accessibility"), message: L10n.tr("ScribWave needs it to read and replace the selected text."), systemImage: "lock.shield",
-                  isError: true, action: Toast.Action(title: L10n.tr("Allow"), perform: allow))
+                  isError: true, action: Toast.Action(title: accessibilityActionTitle, perform: allow))
         case .noOtherApp:
             Toast(title: L10n.tr("Select text in another app"), message: L10n.tr("Then press the shortcut to clean it up."), systemImage: "text.cursor", isError: true)
         case .secureInput:

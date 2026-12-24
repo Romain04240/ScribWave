@@ -11,7 +11,7 @@
   <a href="https://github.com/Romain04240/ScribWave/discussions/1">Discussion d’accueil</a>
 </p>
 
-> **Aperçu du code source.** L’identité indépendante de ScribWave est dans le code. La migration locale est en préparation. L’application macOS et son installeur restent à valider. Conservez votre application de dictée actuelle pendant les essais.
+> **Aperçu du code source.** L’identité indépendante de ScribWave est dans le code. La branche de développement contient un import local qui doit être validé sur macOS avant d’intégrer l’aperçu public. L’application macOS et son installeur restent à valider. Conservez votre application de dictée actuelle pendant les essais.
 
 ## Explorer le projet
 
@@ -19,7 +19,7 @@
 | --- | --- |
 | **Dictée** | Modèles locaux, capsule d’enregistrement compacte et insertion du texte dans l’application active avec l’autorisation de macOS. Les services distants sont facultatifs et doivent être choisis explicitement. |
 | **Vocabulaire et historique** | Vocabulaire personnel, corrections apprises, dictées enregistrées et traduction à la demande. |
-| **Migration en préparation** | Un import local et sélectif depuis BetterWispr est prévu. Il sera proposé après la validation du parcours d’import et de restauration. |
+| **Migration en préparation** | L’import local et sélectif depuis BetterWispr est en cours de qualification sur la branche de développement. Le parcours d’import et de restauration doit être validé avant son intégration à l’aperçu public. |
 
 Le projet vise à garder la dictée locale accessible sans clé payante ni abonnement. La distribution officielle restera gratuite. [Confidentialité et services facultatifs](PRIVACY.md#confidentialité).
 

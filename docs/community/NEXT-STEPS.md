@@ -84,14 +84,10 @@ empreintes des fichiers source avant et après. La validation réelle revient
 
 ## 3. Autorisations macOS
 
-Identifier avec un compte de test l’effet de l’ancienne identité
-`org.betterwispr.app.test-pr-113`, du remplacement d’un build ad hoc et du
-nouvel identifiant ScribWave. Vérifier séparément microphone, Accessibilité et
-Enregistrement de l’écran et de l’audio système, ainsi que le comportement
-après redémarrage et remplacement d’un build d’identité stable. Expliquer les
-autorisations nécessaires au moment d’utiliser la fonction concernée. Un
-nouveau bundle peut entraîner une première demande. Ne pas réinitialiser
-les autorisations existantes.
+La [fiche des autorisations macOS](MACOS-PERMISSIONS.md) consigne le constat
+sur l’ancien bundle, les règles ajoutées pour le microphone et l’Accessibilité,
+et les essais à mener dans un compte séparé. L’identité de signature et la
+conservation des autorisations entre deux builds restent à valider.
 
 ## 4. Parité fonctionnelle et amélioration
 

@@ -12,7 +12,7 @@
   <a href="https://github.com/Romain04240/ScribWave/discussions/1">Community discussion</a>
 </p>
 
-> **Source preview.** ScribWave’s independent identity is in the source. Local migration is in preparation. The macOS app and installer still need validation. Keep your existing dictation app while ScribWave is being tested.
+> **Source preview.** ScribWave’s independent identity is in the source. The development branch contains a local migration workflow that still needs macOS qualification before reaching the public preview. The macOS app and installer still need validation. Keep your existing dictation app while ScribWave is being tested.
 
 ## Explore the source
 
@@ -20,7 +20,7 @@
 | --- | --- |
 | **Dictation** | On-device speech models, a compact recording capsule, and text insertion into the active app with macOS permission. Optional remote providers require explicit selection. |
 | **Vocabulary and history** | Personal vocabulary, learned corrections, saved dictations and on-demand translation. |
-| **Migration in preparation** | A selective local import from BetterWispr is planned. It will be available after the import and restore workflow is qualified. |
+| **Migration in preparation** | Selective local import from BetterWispr is implemented on the development branch. The public preview awaits validation of the import and restore workflow. |
 
 The project aims to keep local dictation usable without a paid key or subscription. The official distribution will be free of charge. [Privacy and optional services](PRIVACY.md).
 
