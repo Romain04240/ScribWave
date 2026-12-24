@@ -8,6 +8,7 @@ enum SelectedTextCleanupOutcome: Equatable {
     case leftAsIs(model: String)
     case alreadyClean
     case copied
+    case pasteUnconfirmed(String)
     case replaced(in: String)
     case failed(String)
 
@@ -29,7 +30,8 @@ enum SelectedTextCleanupOutcome: Equatable {
     }
 
     func toast(accessibilityActionTitle: String = L10n.tr("Allow Accessibility"),
-               allowingAccessibility allow: @escaping @MainActor () -> Void) -> Toast {
+               allowingAccessibility allow: @escaping @MainActor () -> Void,
+               copyRecovery: @escaping @MainActor (String) -> Void = { _ in }) -> Toast {
         switch self {
         case .busy:
             Toast(title: L10n.tr("Finish dictating first"), message: L10n.tr("Then press the shortcut again."), systemImage: "waveform", isError: true)
@@ -54,6 +56,11 @@ enum SelectedTextCleanupOutcome: Equatable {
             Toast(title: L10n.tr("Already clean"), message: L10n.tr("The cleanup provider found nothing to change."), systemImage: "checkmark")
         case .copied:
             Toast(title: L10n.tr("Copied, not pasted"), message: L10n.tr("The app or selection changed. Paste the cleaned text with ⌘V."), systemImage: "doc.on.clipboard")
+        case .pasteUnconfirmed(let text):
+            Toast(title: L10n.tr("Paste not confirmed"),
+                  message: L10n.tr("Check the target app before pasting again."),
+                  systemImage: "text.cursor", isError: true,
+                  action: Toast.Action(title: L10n.tr("Copy"), perform: { copyRecovery(text) }))
         case .replaced(let app):
             Toast(title: L10n.tr("Cleaned up"), message: L10n.tr("Replaced the selection in %@.", String(app)), systemImage: "wand.and.stars")
         case .failed(let reason):

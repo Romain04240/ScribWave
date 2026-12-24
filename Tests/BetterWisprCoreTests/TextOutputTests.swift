@@ -19,15 +19,15 @@ import Testing
     let pasteboard = NSPasteboard.withUniqueName()
     defer { pasteboard.releaseGlobally() }
     pasteboard.setString("Before dictation", forType: .string)
-    let original = FocusedAppIntegration.clipboardItems(pasteboard, pending: nil)
+    let original = try #require(FocusedAppIntegration.clipboardItems(pasteboard, pending: nil))
     pasteboard.clearContents()
     pasteboard.setString("First dictation", forType: .string)
     let pending = (items: original, changeCount: pasteboard.changeCount)
-    #expect(FocusedAppIntegration.clipboardItems(pasteboard, pending: pending).first?.string(forType: .string) == "Before dictation")
+    #expect(FocusedAppIntegration.clipboardItems(pasteboard, pending: pending)?.first?.string(forType: .string) == "Before dictation")
 
     pasteboard.clearContents()
     pasteboard.setString("Copied by the user", forType: .string)
-    let next = FocusedAppIntegration.clipboardItems(pasteboard, pending: pending)
+    let next = try #require(FocusedAppIntegration.clipboardItems(pasteboard, pending: pending))
     #expect(next.first?.string(forType: .string) == "Copied by the user")
 }
 
@@ -35,13 +35,13 @@ import Testing
 @Test func clipboardSnapshotKeepsRichRepresentationsAndAnEmptyClipboard() throws {
     let pasteboard = NSPasteboard.withUniqueName()
     defer { pasteboard.releaseGlobally() }
-    #expect(FocusedAppIntegration.clipboardItems(pasteboard, pending: nil).isEmpty)
+    #expect(FocusedAppIntegration.clipboardItems(pasteboard, pending: nil)?.isEmpty == true)
     let item = NSPasteboardItem()
     item.setString("Hello", forType: .string)
     let rich = Data("{\\rtf1 Hello}".utf8)
     item.setData(rich, forType: .rtf)
     pasteboard.writeObjects([item])
-    let snapshot = FocusedAppIntegration.clipboardItems(pasteboard, pending: nil)
+    let snapshot = try #require(FocusedAppIntegration.clipboardItems(pasteboard, pending: nil))
     pasteboard.clearContents()
     #expect(snapshot.first?.string(forType: .string) == "Hello")
     #expect(snapshot.first?.data(forType: .rtf) == rich)

@@ -16,19 +16,80 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
 }
 
 @MainActor
-@Test func dictationManualPasteClearsTemporaryMarkerOnlyForItsOwnCopy() throws {
+@Test func restoringTemporaryPastePreservesOriginalAndNewerCopies() throws {
     let pasteboard = NSPasteboard.withUniqueName()
     defer { pasteboard.releaseGlobally() }
     let integration = FocusedAppIntegration(keepsCopy: false)
+    try ClipboardIntegration.write("Original copy", to: pasteboard)
+    let original = try #require(FocusedAppIntegration.clipboardItems(pasteboard, pending: nil))
+
     _ = try integration.stageClipboard("ScribWave test", on: pasteboard, isScreenSharing: false)
     let stagedChange = pasteboard.changeCount
-    try FocusedAppIntegration.retainClipboard("ScribWave test", on: pasteboard, ifUnchanged: stagedChange)
-    #expect(pasteboard.string(forType: .string) == "ScribWave test")
-    #expect(pasteboard.types?.contains(ClipboardIntegration.transientType) == false)
+    FocusedAppIntegration.restoreClipboard(pasteboard, items: original, ifUnchanged: stagedChange)
+    #expect(pasteboard.string(forType: .string) == "Original copy")
 
+    _ = try integration.stageClipboard("Second dictation", on: pasteboard, isScreenSharing: false)
+    let secondChange = pasteboard.changeCount
     try ClipboardIntegration.write("New test copy", to: pasteboard)
     let newerChange = pasteboard.changeCount
-    try FocusedAppIntegration.retainClipboard("ScribWave test", on: pasteboard, ifUnchanged: stagedChange)
+    FocusedAppIntegration.restoreClipboard(pasteboard, items: original, ifUnchanged: secondChange)
     #expect(pasteboard.changeCount == newerChange)
     #expect(pasteboard.string(forType: .string) == "New test copy")
+}
+
+@MainActor
+@Test func pasteConfirmationReadsOnlyTheInsertedRangeInANativeTestEditor() async throws {
+    _ = NSApplication.shared
+    let editor = NSTextView(frame: NSRect(x: 0, y: 0, width: 400, height: 100))
+    editor.string = "Brouillon : texte à remplacer."
+    let original = (editor.string as NSString).range(of: "texte à remplacer.")
+    editor.setSelectedRange(original)
+    let originalLength = editor.string.utf16.count
+    let dictation = "Bonjour ScribWave 🌊."
+    var readRange: CFRange?
+    let confirmed = try await FocusedAppIntegration.waitForPaste(
+        dictation, replacing: CFRange(location: original.location, length: original.length),
+        previousCharacterCount: originalLength, characterCount: { editor.string.utf16.count }, stillCurrent: { true },
+        selection: { CFRange(location: editor.selectedRange().location, length: editor.selectedRange().length) },
+        insertedText: { range in
+            readRange = range
+            let value = editor.string as NSString
+            return value.substring(with: NSRange(location: range.location, length: range.length))
+        },
+        wait: { editor.insertText(dictation, replacementRange: editor.selectedRange()) }
+    )
+    #expect(confirmed)
+    #expect(readRange?.location == original.location)
+    #expect(readRange?.length == dictation.utf16.count)
+    #expect(editor.string == "Brouillon : " + dictation)
+}
+
+@MainActor
+@Test func pasteConfirmationTimesOutWithoutEvidenceAndRejectsStaleText() async throws {
+    var attempts = 0
+    let timedOut = try await FocusedAppIntegration.waitForPaste(
+        "ScribWave", replacing: CFRange(location: 0, length: 0), stillCurrent: { true },
+        selection: { nil }, insertedText: { _ in Issue.record("No supported editor range"); return nil },
+        wait: { attempts += 1 }
+    )
+    #expect(!timedOut)
+    #expect(attempts == 10)
+    let stale = try await FocusedAppIntegration.waitForPaste(
+        "ScribWave", replacing: CFRange(location: 0, length: 0),
+        previousCharacterCount: 9, characterCount: { 9 }, stillCurrent: { true },
+        selection: { CFRange(location: 9, length: 0) }, insertedText: { _ in "ScribWave" },
+        wait: {}
+    )
+    #expect(!stale)
+}
+
+@MainActor
+@Test func pasteConfirmationDoesNotReadAnEditorAfterFocusOrClipboardChanges() async throws {
+    let confirmed = try await FocusedAppIntegration.waitForPaste(
+        "ScribWave", replacing: CFRange(location: 0, length: 0), stillCurrent: { false },
+        selection: { Issue.record("The target is no longer current"); return nil },
+        insertedText: { _ in Issue.record("The target is no longer current"); return nil },
+        wait: {}
+    )
+    #expect(!confirmed)
 }

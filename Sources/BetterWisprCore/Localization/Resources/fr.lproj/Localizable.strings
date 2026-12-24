@@ -1418,3 +1418,7 @@
 "Keeping the capsule dark over light backgrounds on macOS 26" = "Maintien de la capsule sombre sur fond clair sous macOS 26";
 "Optional global shortcut to cancel dictation" = "Raccourci global facultatif pour annuler la dictée";
 "Turkish in the spoken-language picker" = "Ajout du turc au sélecteur de langue parlée";
+"Paste not confirmed" = "Collage non confirmé";
+"Check the target app before pasting again." = "Vérifiez l’application cible avant de coller à nouveau.";
+"Check the target app before pasting again. You can copy your dictation here." = "Vérifiez l’application cible avant de coller à nouveau. Vous pouvez copier votre dictée ici.";
+"Allow Accessibility for automatic paste, or copy your dictation." = "Autorisez l’accessibilité pour le collage automatique, ou copiez votre dictée.";

@@ -73,6 +73,7 @@ struct DictationFailure: Equatable {
     var message: String
     var needsAccessibility = false
     var clipboardText: String?
+    var clipboardContainsText = true
     var symbol: String {
         if needsAccessibility { return "lock.shield" }
         if self == .noSpeech { return "waveform.slash" }
@@ -87,6 +88,13 @@ struct DictationFailure: Equatable {
         DictationFailure(title: L10n.tr("Automatic paste unavailable"),
                          message: L10n.tr("Allow Accessibility for automatic paste, or paste now with ⌘V."),
                          needsAccessibility: true, clipboardText: text)
+    }
+
+    static func pasteUnconfirmed(_ text: String, needsAccessibility: Bool) -> DictationFailure {
+        DictationFailure(title: L10n.tr("Paste not confirmed"),
+                         message: needsAccessibility ? L10n.tr("Allow Accessibility for automatic paste, or copy your dictation.") :
+                            L10n.tr("Check the target app before pasting again. You can copy your dictation here."),
+                         needsAccessibility: needsAccessibility, clipboardText: text, clipboardContainsText: false)
     }
 }
 
@@ -909,7 +917,7 @@ final class AppModel {
         selectedTextCleanup = Task { [weak self] in
             guard let self, let outcome = await self.selectedTextOutcome(), !Task.isCancelled else { return }
             self.selectedTextCleanup = nil
-            ToastWindow.shared.show(outcome.toast(accessibilityActionTitle: self.accessibilityActionTitle, allowingAccessibility: self.requestAccessibility))
+            ToastWindow.shared.show(outcome.toast(accessibilityActionTitle: self.accessibilityActionTitle, allowingAccessibility: self.requestAccessibility, copyRecovery: { self.copyText($0) }))
         }
     }
 
@@ -940,6 +948,7 @@ final class AppModel {
             switch try await FocusedAppIntegration(keepsCopy: false, expectedFocus: selection?.element).deliver(replacement, to: app) {
             case .pasted(let name): return .replaced(in: name)
             case .copied, .copiedForManualPaste: return .copied
+            case .pasteUnconfirmed: return .pasteUnconfirmed(replacement)
             }
         } catch {
             return .failed(error.localizedDescription)
@@ -1491,10 +1500,25 @@ final class AppModel {
                     guard self.generation == token else { return }
                     self.phase = .transcribing
                 }
-                let result = approved ? try await integration?.deliver(delivered, to: recording.target) : OutputResult.copied
-                Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "DictationTiming").notice("Dictation delivered: sinceStop=\(String(describing: recording.stoppedAt.duration(to: .now)), privacy: .public)")
+                let result: OutputResult?
+                do {
+                    result = approved ? try await integration?.deliver(delivered, to: recording.target) : .copied
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    result = .pasteUnconfirmed
+                }
+                let outcome = switch result {
+                case .pasted: "confirmed"
+                case .pasteUnconfirmed: "unconfirmed"
+                case .copiedForManualPaste, .copied: "copied"
+                case nil: "noAutomaticOutput"
+                }
+                Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "DictationTiming").notice("Dictation output: outcome=\(outcome, privacy: .public) sinceStop=\(String(describing: recording.stoppedAt.duration(to: .now)), privacy: .public)")
                 guard self.generation == token else { return }
-                if result == .copiedForManualPaste && !AXIsProcessTrusted() { self.fail(.pasteBlocked(delivered)) }
+                if result == .pasteUnconfirmed {
+                    self.fail(.pasteUnconfirmed(delivered, needsAccessibility: !AXIsProcessTrusted()))
+                } else if result == .copiedForManualPaste && !AXIsProcessTrusted() { self.fail(.pasteBlocked(delivered)) }
                 else if result == .copiedForManualPaste {
                     self.statusMessage = ""
                     self.present(.unpasted(output), for: Self.unpastedCardSeconds)
@@ -1521,7 +1545,7 @@ final class AppModel {
                         }
                     case .copied: self.present(.completed(L10n.tr("Copied to clipboard")), for: 1.6)
                     case nil: self.present(.completed(L10n.tr("Transcript ready")), for: 1.6)
-                    case .copiedForManualPaste: break
+                    case .copiedForManualPaste, .pasteUnconfirmed: break
                     }
                 }
                 if let persistenceWarning { self.statusMessage = L10n.tr("History could not be saved: %@", String(persistenceWarning)) }
@@ -2251,9 +2275,18 @@ final class AppModel {
     func copyLatestTranscript() { copyText(partialTranscript) }
 
     func copyText(_ text: String) {
+        copyText(text, dismissCardAfterCopy: false)
+    }
+
+    func copyText(_ text: String, dismissCardAfterCopy: Bool) {
+        let currentCard = phase
         Task {
-            do { ToastWindow.shared.show(Toast(try await ClipboardIntegration().deliver(text, to: nil))) }
-            catch { ToastWindow.shared.show(Toast(failure: L10n.tr("Couldn’t copy"), error)) }
+            do {
+                ToastWindow.shared.show(Toast(try await ClipboardIntegration().deliver(text, to: nil)))
+                if dismissCardAfterCopy, phase == currentCard { dismissCard() }
+            } catch {
+                ToastWindow.shared.show(Toast(failure: L10n.tr("Couldn’t copy"), error))
+            }
         }
     }
 
@@ -2866,7 +2899,11 @@ final class AppModel {
         }
         Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "Dictation").error("Dictation failed: \(failure.title, privacy: .public) \(failure.message, privacy: .public)")
         statusMessage = failure.message
-        present(.failed(failure), for: 6)
+        if failure.clipboardText != nil && !failure.clipboardContainsText {
+            phase = .failed(failure)
+        } else {
+            present(.failed(failure), for: 6)
+        }
         playFeedback(.attention)
     }
 

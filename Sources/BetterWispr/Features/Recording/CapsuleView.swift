@@ -71,7 +71,7 @@ struct CapsuleView: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hover.target)
         .onChange(of: failure) {
             guard let failure else { return }
-            let status = failure.clipboardText == nil ? "" : L10n.tr("Text copied") + ". "
+            let status = (failure.clipboardText == nil || !failure.clipboardContainsText) ? "" : L10n.tr("Text copied") + ". "
             AccessibilityNotification.Announcement("\(status)\(failure.title). \(failure.message)").post()
         }
         .onChange(of: meetingPrompt) {
@@ -145,7 +145,8 @@ struct CapsuleView: View {
     private var surface: some View {
         VStack(spacing: 0) {
             if let failure, let text = failure.clipboardText {
-                unpastedCard(text, permissionGuidance: failure.message)
+                unpastedCard(text, guidance: failure.message, needsAccessibility: failure.needsAccessibility,
+                             clipboardContainsText: failure.clipboardContainsText)
                     .transition(swap)
             } else if let failure {
                 failureCard(failure)
@@ -321,22 +322,24 @@ struct CapsuleView: View {
         .frame(width: cardWidth, alignment: .leading)
     }
 
-    private func unpastedCard(_ text: String, permissionGuidance: String? = nil) -> some View {
+    private func unpastedCard(_ text: String, guidance: String? = nil, needsAccessibility: Bool = false,
+                              clipboardContainsText: Bool = true) -> some View {
         ClipboardResultCard(
             text: text,
-            guidance: permissionGuidance,
+            guidance: guidance,
             permissionActionTitle: model.accessibilityActionTitle,
             previewLines: isSide ? 4 : 2,
             copyAgain: {
-                model.copyText(text)
-                model.dismissCard()
+                model.copyText(text, dismissCardAfterCopy: true)
             },
             openAccessibility: {
                 model.requestAccessibility()
                 model.dismissCard()
             },
             dismiss: model.dismissCard,
-            stopMeeting: permissionGuidance != nil && isMeetingCapturing ? model.meetings.stop : nil
+            stopMeeting: needsAccessibility && isMeetingCapturing ? model.meetings.stop : nil,
+            clipboardContainsText: clipboardContainsText,
+            showsAccessibility: needsAccessibility
         )
         .frame(width: isSide ? cardWidth : 312, alignment: .leading)
     }
@@ -1147,15 +1150,17 @@ struct ClipboardResultCard: View {
     let openAccessibility: @MainActor () -> Void
     let dismiss: @MainActor () -> Void
     var stopMeeting: (@MainActor () -> Void)?
+    var clipboardContainsText = true
+    var showsAccessibility: Bool?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 6) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Label(L10n.tr("Text copied"), systemImage: "doc.on.clipboard")
+                    Label(clipboardContainsText ? L10n.tr("Text copied") : L10n.tr("Transcript ready"), systemImage: "doc.on.clipboard")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(ScribWavePalette.mint)
-                    Text(L10n.tr("Automatic paste unavailable"))
+                    Text(clipboardContainsText ? L10n.tr("Automatic paste unavailable") : L10n.tr("Paste not confirmed"))
                         .font(.system(.headline, design: .rounded))
                         .accessibilityAddTraits(.isHeader)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1206,14 +1211,14 @@ struct ClipboardResultCard: View {
     }
 
     @ViewBuilder private var actions: some View {
-        if guidance != nil {
+        if showsAccessibility ?? (guidance != nil) {
             Button(action: openAccessibility) {
                 Text(permissionActionTitle).fixedSize(horizontal: false, vertical: true)
             }
             .buttonStyle(ScribWavePrimaryButtonStyle())
         }
         Button(action: copyAgain) {
-            Label(L10n.tr("Copy again"), systemImage: "doc.on.doc")
+            Label(clipboardContainsText ? L10n.tr("Copy again") : L10n.tr("Copy"), systemImage: "doc.on.doc")
                 .frame(minHeight: 24)
         }
         .buttonStyle(.bordered)
