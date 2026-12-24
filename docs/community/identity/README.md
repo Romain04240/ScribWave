@@ -57,8 +57,9 @@ When load is stable and disk space still exceeds 160 GB, use a fresh scratch
 directory, for example:
 
 ```sh
-SCRIBWAVE_BUILD_DIR="$PWD/.build-scribwave-identity" bash scripts/build-app.sh debug arm64
-swift test -j 2 --scratch-path "$PWD/.build-scribwave-identity" --arch arm64 --filter 'Localization|Shortcut|Telemetry|MCPServer'
+scribwave_scratch="$(mktemp -d "${TMPDIR:-/tmp}/scribwave-build.XXXXXX")"
+SCRIBWAVE_BUILD_DIR="$scribwave_scratch" bash scripts/build-app.sh debug arm64
+swift test -j 2 --scratch-path "$scribwave_scratch" --arch arm64 --filter 'Localization|Shortcut|Telemetry|MCPServer'
 ```
 
 1. Check the resulting app metadata, SwiftPM resources, licenses and icon at
