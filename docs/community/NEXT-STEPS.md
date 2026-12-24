@@ -35,10 +35,15 @@ l’aperçu, dans la limite de 64 Mio. ScribWave vérifie ensuite que son propre
 espace est toujours dans l’état affiché. Une sauvegarde privée dans
 l’espace de ScribWave contient les octets exacts du fichier précédent ou
 l’indication qu’il était absent. La restauration vérifie l’intégrité de
-cette sauvegarde et l’empreinte du résultat de l’import. Elle refuse une
-restauration dès qu’une écriture a changé le fichier ScribWave. La rétention
-déjà configurée est préservée et bloque la catégorie Historique si elle
-supprimerait immédiatement des dictées de l’import.
+cette sauvegarde et l’empreinte du fichier courant. Suivant, Retour et
+Terminer n’écrivent que la progression de l’accueil. Si une sauvegarde
+correspond exactement au fichier courant et si l’état en mémoire concorde,
+ScribWave la relie au nouveau fichier en conservant cette progression
+dans l’état à restaurer. Une modification indépendante ne réactive pas
+la sauvegarde. Après un changement d’étape, si le fichier était absent
+avant l’import, la restauration conserve un espace vide avec les réglages
+par défaut et la progression enregistrée. La rétention configurée est préservée et bloque la catégorie
+Historique si elle supprimerait immédiatement des dictées de l’import.
 
 Le build et les tests d’intégration macOS restent à vérifier sur un
 compte isolé avec cette suite ciblée et des données fictives.

@@ -28,9 +28,12 @@ fichiers et réglages du compte habituel hors de l’essai.
    doit permettre de revoir les comptes par catégorie.
    Vérifier la correction « scrive ouève » → « ScribWave » et l’entrée
    française « Le carnet de test est prêt. ». Refaire l’aperçu et vérifier
-   l’absence d’ajouts. Restaurer avant toute autre modification de l’espace
-   de travail et vérifier le retour à l’état initial. Comparer le SHA-256 du
-   fichier source avant et après.
+   l’absence d’ajouts. Depuis l’accueil, cliquer sur « Suivant » et vérifier
+   que « Bilan de l’import et restauration… » reste accessible à la
+   nouvelle étape et que la restauration conserve cette étape. L’essayer
+   avant toute autre
+   modification de l’espace de travail. Comparer le SHA-256 du fichier
+   source avant et après.
 3. **Collage.** Avec TextEdit au premier plan, copier le texte témoin
    `TÉMOIN-01`. Activer le collage automatique et désactiver la copie
    permanente. Dicter « Le carnet bleu est sur la table ». Vérifier un

@@ -23,8 +23,10 @@ macOS version. Keep your regular account's files and settings out of the test.
    Open “Import report and restore…” to verify the counts by category.
    Check the correction “scrive ouève” → “ScribWave” and the French entry
    “Le carnet de test est prêt.” Preview the same file again and verify that
-   there are zero additions. Restore before making any other workspace
-   change and verify the original state. Compare the source SHA-256 before
+   there are zero additions. Advance onboarding and verify “Import report
+   and restore…” still opens at the new stage and that restoring keeps that
+   stage. Restore before
+   making any other workspace change. Compare the source SHA-256 before
    and after.
 3. **Paste.** With TextEdit in front, copy the sentinel text `SENTINEL-01`.
    Enable automatic paste and disable keeping a clipboard copy. Dictate

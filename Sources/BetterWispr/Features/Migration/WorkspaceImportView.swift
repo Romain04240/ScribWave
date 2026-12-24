@@ -6,12 +6,15 @@ import UniformTypeIdentifiers
 
 struct WorkspaceImportButton: View {
     let model: AppModel
+    @Binding var result: WorkspaceImportResult?
+    var showsImportAction = true
     @State private var showsImport = false
-    @State private var result: WorkspaceImportResult?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Button(L10n.tr("Import from BetterWispr…")) { showsImport = true }
+            if showsImportAction {
+                Button(L10n.tr("Import from BetterWispr…")) { showsImport = true }
+            }
             if let result {
                 Label(result.title, systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.secondary)
@@ -197,7 +200,7 @@ struct WorkspaceImportView: View {
                             .font(.callout).foregroundStyle(.secondary)
                     }
                 }
-                Text(L10n.tr("A verified backup is available to restore the workspace until it changes."))
+                Text(L10n.tr("You can restore this import after continuing setup. New dictations, vocabulary edits or changes to other settings can make the backup unavailable."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

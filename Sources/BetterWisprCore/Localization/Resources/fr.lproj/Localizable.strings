@@ -1369,3 +1369,7 @@
 "Allow microphone access to try dictation." = "Autorisez le microphone pour essayer la dictée.";
 "Choose a speech model…" = "Choisir un modèle de dictée…";
 "Finish without trying" = "Terminer sans essayer";
+
+/* Onboarding import rollback */
+"Could not save onboarding progress" = "Impossible d’enregistrer la progression de l’accueil";
+"You can restore this import after continuing setup. New dictations, vocabulary edits or changes to other settings can make the backup unavailable." = "Vous pouvez annuler cet import après avoir poursuivi la configuration. Une nouvelle dictée ou une modification du vocabulaire ou des autres réglages peut rendre la sauvegarde indisponible.";

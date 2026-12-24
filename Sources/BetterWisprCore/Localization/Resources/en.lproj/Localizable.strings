@@ -1369,3 +1369,7 @@
 "Allow microphone access to try dictation." = "Allow microphone access to try dictation.";
 "Choose a speech model…" = "Choose a speech model…";
 "Finish without trying" = "Finish without trying";
+
+/* Onboarding import rollback */
+"Could not save onboarding progress" = "Could not save onboarding progress";
+"You can restore this import after continuing setup. New dictations, vocabulary edits or changes to other settings can make the backup unavailable." = "You can restore this import after continuing setup. New dictations, vocabulary edits or changes to other settings can make the backup unavailable.";

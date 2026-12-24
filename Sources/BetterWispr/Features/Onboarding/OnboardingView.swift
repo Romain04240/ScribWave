@@ -52,6 +52,8 @@ struct OnboardingView: View {
     @State private var step: OnboardingStep
     @State private var forward = true
     @State private var appleSpeechAvailable = false
+    @State private var progressError: String?
+    @State private var workspaceImportResult: WorkspaceImportResult?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(model: AppModel) {
@@ -80,6 +82,12 @@ struct OnboardingView: View {
             bottomBar
         }
         .modifier(ThemedPage())
+        .alert(L10n.tr("Could not save onboarding progress"),
+               isPresented: Binding(get: { progressError != nil }, set: { if !$0 { progressError = nil } })) {
+            Button(L10n.tr("OK"), role: .cancel) { progressError = nil }
+        } message: {
+            Text(progressError ?? "")
+        }
         .task {
             appleSpeechAvailable = model.appleSpeechAvailable
             while !Task.isCancelled {
@@ -113,6 +121,9 @@ struct OnboardingView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             content
+            if step != .welcome, workspaceImportResult != nil {
+                WorkspaceImportButton(model: model, result: $workspaceImportResult, showsImportAction: false)
+            }
         }
         .frame(maxWidth: 520)
         .padding(.horizontal, 40)
@@ -149,7 +160,7 @@ struct OnboardingView: View {
             Label(L10n.tr("Built-in models keep your audio on this Mac"), systemImage: "lock.fill")
             Label(L10n.tr("Add names and terms in Vocabulary"), systemImage: "character.book.closed")
             Label(L10n.tr("ScribWave does not send usage telemetry."), systemImage: "lock.shield")
-            WorkspaceImportButton(model: model)
+            WorkspaceImportButton(model: model, result: $workspaceImportResult)
         }
         .font(.body)
         .foregroundStyle(.secondary)
@@ -357,13 +368,13 @@ struct OnboardingView: View {
     private var navigationButtons: some View {
         HStack(spacing: 12) {
             if step == .welcome {
-                Button(L10n.tr("Skip"), action: model.finishOnboarding)
+                Button(L10n.tr("Skip"), action: finish)
             } else {
                 Button(L10n.tr("Back")) { go(to: OnboardingStep(rawValue: step.rawValue - 1)) }
             }
             Spacer()
             if step == .practice {
-                Button(practiceReadiness == .ready ? L10n.tr("Done") : L10n.tr("Finish without trying"), action: model.finishOnboarding)
+                Button(practiceReadiness == .ready ? L10n.tr("Done") : L10n.tr("Finish without trying"), action: finish)
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
             } else {
@@ -390,11 +401,20 @@ struct OnboardingView: View {
 
     private func go(to target: OnboardingStep?) {
         guard let target else { return }
+        do {
+            try model.setOnboardingStep(target.rawValue)
+        } catch {
+            progressError = error.localizedDescription
+            return
+        }
         forward = target.rawValue > step.rawValue
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45)) { step = target }
-        model.settings.onboardingStep = target.rawValue
-        model.saveSettings()
         model.telemetry.record(.onboardingStepReached(target.rawValue))
+    }
+
+    private func finish() {
+        do { try model.finishOnboarding() }
+        catch { progressError = error.localizedDescription }
     }
 }
 

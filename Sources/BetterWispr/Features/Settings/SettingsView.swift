@@ -6,6 +6,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Bindable var model: AppModel
+    @State private var workspaceImportResult: WorkspaceImportResult?
     @State private var permissionCheck = 0
     @State private var terminals: [ScriptableTerminal] = []
     @State private var pendingRetention: HistoryRetention?
@@ -356,7 +357,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 10) {
                 ProjectWindowButton(.contributors)
                 ProjectWindowButton(.history)
-                WorkspaceImportButton(model: model)
+                WorkspaceImportButton(model: model, result: $workspaceImportResult)
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)

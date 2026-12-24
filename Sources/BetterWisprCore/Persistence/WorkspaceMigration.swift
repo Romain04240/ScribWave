@@ -133,25 +133,46 @@ public struct WorkspaceMigration: Sendable {
         }
         let bytes = try LocalStore.encode(merge.state)
         guard bytes.count <= Self.workspaceLimit else { throw WorkspaceMigrationError.fileTooLarge }
-        let receipt = Backup(workspace: preview.destinationBytes, result: bytes)
-        let backup = try JSONEncoder().encode(receipt)
         let changed: Void? = try WorkspaceDirectory.open(store.directory, create: true, locked: true) { directory in
             try directory.requireLocalVolume()
             try Task.checkCancellation()
             try verifyDestination(directory, expected: preview.destinationBytes)
-            let backupName = Self.backupName(for: bytes)
-            _ = try directory.read(backupName, limit: Self.backupLimit)
-            try directory.replace(backupName, with: backup)
-            let verified = try backupBytes(in: directory, name: backupName)
-            guard verified == backup, try Self.decodeBackup(verified, result: bytes) == receipt else {
-                throw WorkspaceMigrationError.backupInvalid
-            }
+            try writeBackup(in: directory, previous: preview.destinationBytes, result: bytes)
             try directory.replace(Self.filename, with: bytes) {
                 try checkBeforeWriting(directory, expected: preview.destinationBytes)
             }
         }
         guard changed != nil else { throw WorkspaceMigrationError.invalidLocation }
         return merge.state
+    }
+
+    /// Saves only onboarding progress. Reassociate a verified backup only when
+    /// the exact result of the import is still on disk and matches the live state.
+    public func saveOnboardingProgress(step: Int, completedVersion: Int, live: SavedState) throws {
+        let progress = OnboardingProgress(step: step, completedVersion: completedVersion)
+        let changed: Void? = try WorkspaceDirectory.open(store.directory, create: true, locked: true) { directory in
+            try directory.requireLocalVolume()
+            try Task.checkCancellation()
+            let current = try directory.read(Self.filename, limit: Self.workspaceLimit)
+            let persisted = try current.map(LocalStore.decode) ?? live
+            let updated = try progress.updating(current, decoded: persisted)
+            guard let updated, updated != current else { return }
+
+            if let current, let backup = try directory.read(Self.backupName(for: current), limit: Self.backupLimit) {
+                guard persisted == live else { throw WorkspaceMigrationError.destinationChanged }
+                let receipt = try Self.decodeBackup(backup, result: current)
+                let previous = try receipt.workspace.map(LocalStore.decode) ?? SavedState()
+                let updatedPrevious = try progress.updating(receipt.workspace, decoded: previous)
+                try writeBackup(in: directory, previous: updatedPrevious, result: updated)
+            } else if directory.containsRegularFile(Self.backupName(for: updated)) {
+                // A progress save must never reactivate an older receipt.
+                throw WorkspaceMigrationError.destinationChanged
+            }
+            try directory.replace(Self.filename, with: updated) {
+                try checkBeforeWriting(directory, expected: current)
+            }
+        }
+        guard changed != nil else { throw WorkspaceMigrationError.invalidLocation }
     }
 
     public func restorePreview() throws -> WorkspaceRestorePreview? {
@@ -207,6 +228,49 @@ public struct WorkspaceMigration: Sendable {
     private func backupBytes(in directory: WorkspaceDirectory, name: String) throws -> Data {
         guard let bytes = try directory.read(name, limit: Self.backupLimit) else { throw WorkspaceMigrationError.noBackup }
         return bytes
+    }
+
+    private func writeBackup(in directory: WorkspaceDirectory, previous: Data?, result: Data) throws {
+        let name = Self.backupName(for: result)
+        let receipt = Backup(workspace: previous, result: result)
+        let bytes = try JSONEncoder().encode(receipt)
+        guard bytes.count <= Self.backupLimit else { throw WorkspaceMigrationError.fileTooLarge }
+        _ = try directory.read(name, limit: Self.backupLimit)
+        try directory.replace(name, with: bytes)
+        let verified = try backupBytes(in: directory, name: name)
+        guard bytes == verified, try Self.decodeBackup(verified, result: result) == receipt else {
+            throw WorkspaceMigrationError.backupInvalid
+        }
+    }
+
+    private struct OnboardingProgress {
+        let step: Int
+        let completedVersion: Int
+
+        func updating(_ original: Data?, decoded: SavedState) throws -> Data? {
+            guard decoded.settings.onboardingStep != step
+                || decoded.settings.completedOnboardingVersion != completedVersion else { return original }
+            var expected = decoded
+            expected.settings.onboardingStep = step
+            expected.settings.completedOnboardingVersion = completedVersion
+            let updated: Data
+            if let original {
+                // Preserve fields unknown to this version alongside the restored data.
+                guard var workspace = try JSONSerialization.jsonObject(with: original) as? [String: Any],
+                      var settings = workspace["settings"] as? [String: Any] else {
+                    throw WorkspaceMigrationError.invalidWorkspace
+                }
+                settings["onboardingStep"] = step
+                settings["completedOnboardingVersion"] = completedVersion
+                workspace["settings"] = settings
+                updated = try JSONSerialization.data(withJSONObject: workspace, options: [.sortedKeys, .prettyPrinted])
+            } else {
+                updated = try LocalStore.encode(expected)
+            }
+            guard updated.count <= WorkspaceMigration.workspaceLimit else { throw WorkspaceMigrationError.fileTooLarge }
+            guard try LocalStore.decode(updated) == expected else { throw WorkspaceMigrationError.destinationChanged }
+            return updated
+        }
     }
 
     private static func backupName(for result: Data) -> String {

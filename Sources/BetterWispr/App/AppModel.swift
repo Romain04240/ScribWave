@@ -2444,10 +2444,22 @@ final class AppModel {
         }
     }
 
-    func finishOnboarding() {
-        settings.completedOnboardingVersion = Self.onboardingVersion
-        settings.onboardingStep = 0
-        saveSettings()
+    func finishOnboarding() throws {
+        try saveOnboardingProgress(step: 0, completedVersion: Self.onboardingVersion)
+    }
+
+    func setOnboardingStep(_ step: Int) throws {
+        try saveOnboardingProgress(step: step, completedVersion: settings.completedOnboardingVersion)
+    }
+
+    private func saveOnboardingProgress(step: Int, completedVersion: Int) throws {
+        try checkMigrationAvailability()
+        try WorkspaceMigration(store: store).saveOnboardingProgress(step: step, completedVersion: completedVersion,
+                                                                  live: migrationState)
+        settings.onboardingStep = step
+        settings.completedOnboardingVersion = completedVersion
+        reportTelemetrySettings()
+        onPresentationChange?()
     }
 
     func showOnboarding() {

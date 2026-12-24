@@ -228,6 +228,155 @@ struct WorkspaceMigrationTests {
     }
 }
 
+@Suite("Onboarding progress and import rollback")
+struct OnboardingImportRollbackTests {
+    @Test(arguments: [false, true])
+    @MainActor func appCanRestoreAfterAdvancingOnboarding(initiallySaved: Bool) async throws {
+        let fixture = try MigrationFixture()
+        defer { fixture.remove() }
+        let sourceHash = SHA256.hash(data: try fixture.writeSource())
+        var previous = SavedState()
+        if initiallySaved {
+            previous.settings.autoPaste = false
+            previous.history = [Transcript(createdAt: .now, text: "Existing text", rawText: "Existing text",
+                                           duration: 1, modelName: "Synthetic", language: "en")]
+            try fixture.store.save(previous)
+            var json = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: fixture.store.stateURL)) as? [String: Any])
+            json["futureWorkspaceField"] = ["must survive"]
+            try JSONSerialization.data(withJSONObject: json).write(to: fixture.store.stateURL)
+        }
+        let permissions = AppPermissions(microphone: MicrophoneAuthorization(readStatus: { .denied }, prompt: { false }),
+                                         isAccessibilityGranted: { false }, promptForAccessibility: {}, openSettings: { _ in })
+        let model = AppModel(store: fixture.store, startsServices: false, permissions: permissions)
+        let preview = try await model.previewWorkspaceImport(file: fixture.source)
+        #expect(preview.counts[.history]?.added == 1)
+        #expect(preview.counts[.vocabulary]?.added == 1)
+        #expect(try model.importWorkspace(preview, categories: [.history, .vocabulary, .preferences]))
+        #expect(model.history.contains(fixture.transcript))
+        #expect(model.settings.language == "fr")
+        let oldRestore = try #require(try model.workspaceRestorePreview())
+
+        try model.setOnboardingStep(OnboardingStep.permissions.rawValue)
+        #expect(model.settings.onboardingStep == OnboardingStep.permissions.rawValue)
+        #expect(try fixture.store.load().settings.onboardingStep == OnboardingStep.permissions.rawValue)
+        #expect(throws: WorkspaceMigrationError.destinationChanged) { try model.restoreWorkspace(oldRestore) }
+        #expect(model.history.contains(fixture.transcript))
+        let currentRestore = try #require(try model.workspaceRestorePreview())
+        try model.restoreWorkspace(currentRestore)
+        previous.settings.onboardingStep = OnboardingStep.permissions.rawValue
+
+        #expect(try fixture.store.load() == previous)
+        #expect(model.history == previous.history)
+        #expect(model.vocabulary == previous.vocabulary)
+        #expect(model.settings.language == previous.settings.language)
+        #expect(model.settings.onboardingStep == previous.settings.onboardingStep)
+        if initiallySaved {
+            let restored = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: fixture.store.stateURL)) as? [String: Any])
+            #expect(restored["futureWorkspaceField"] as? [String] == ["must survive"])
+        }
+        #expect(SHA256.hash(data: try Data(contentsOf: fixture.source)) == sourceHash)
+    }
+
+    @Test @MainActor func finishingOnboardingKeepsTheImportRestorable() async throws {
+        let fixture = try MigrationFixture()
+        defer { fixture.remove() }
+        try fixture.writeSource()
+        let permissions = AppPermissions(microphone: MicrophoneAuthorization(readStatus: { .denied }, prompt: { false }),
+                                         isAccessibilityGranted: { false }, promptForAccessibility: {}, openSettings: { _ in })
+        let model = AppModel(store: fixture.store, startsServices: false, permissions: permissions)
+        let preview = try await model.previewWorkspaceImport(file: fixture.source)
+        #expect(try model.importWorkspace(preview, categories: [.history]))
+        try model.setOnboardingStep(OnboardingStep.model.rawValue)
+        try model.finishOnboarding()
+        #expect(!model.needsOnboarding)
+        let restore = try #require(try model.workspaceRestorePreview())
+        try model.restoreWorkspace(restore)
+        #expect(model.history.isEmpty)
+        #expect(!model.needsOnboarding)
+        #expect(try fixture.store.load().settings.completedOnboardingVersion == AppModel.onboardingVersion)
+    }
+
+    @Test func independentChangesDoNotGainAnImportBackupAfterContinuing() throws {
+        let fixture = try MigrationFixture()
+        defer { fixture.remove() }
+        let source = try fixture.writeSource()
+        let migration = fixture.migration
+        let initial = SavedState()
+        let preview = try migration.preview(file: fixture.source, live: initial)
+        let imported = try #require(try migration.apply(preview, categories: [.history, .vocabulary], live: initial))
+        let originalRestore = try #require(try migration.restorePreview())
+
+        var changed = imported
+        changed.history[0].text = "New edit"
+        changed.vocabulary = [.init(phrase: "New phrase", replacement: "New correction")]
+        changed.settings.autoPaste = false
+        #expect(throws: WorkspaceMigrationError.destinationChanged) {
+            try migration.saveOnboardingProgress(step: 2, completedVersion: 0, live: changed)
+        }
+        #expect(try fixture.store.load() == imported)
+        #expect(try migration.restorePreview() != nil)
+        try fixture.store.save(changed)
+        try migration.saveOnboardingProgress(step: 2, completedVersion: 0, live: imported)
+        changed.settings.onboardingStep = 2
+        #expect(try fixture.store.load() == changed)
+        #expect(try migration.restorePreview() == nil)
+        #expect(throws: WorkspaceMigrationError.destinationChanged) { try migration.restore(originalRestore) }
+        #expect(try Data(contentsOf: fixture.source) == source)
+    }
+
+    @Test func navigationRefusesAConcurrentIndependentWrite() throws {
+        let fixture = try MigrationFixture()
+        defer { fixture.remove() }
+        let source = try fixture.writeSource()
+        let initial = SavedState()
+        let migration = fixture.migration
+        let preview = try migration.preview(file: fixture.source, live: initial)
+        let imported = try #require(try migration.apply(preview, categories: [.history], live: initial))
+        let restore = try #require(try migration.restorePreview())
+        var edited = imported
+        edited.history[0].text = "Written during the save"
+        let editedBytes = try LocalStore.encode(edited)
+        let destination = fixture.store.stateURL
+        let interrupted = WorkspaceMigration(store: fixture.store, beforeWrite: {
+            // Simulates a writer outside ScribWave's shared directory lock.
+            try editedBytes.write(to: destination, options: .atomic)
+        })
+        #expect(throws: WorkspaceMigrationError.destinationChanged) {
+            try interrupted.saveOnboardingProgress(step: 1, completedVersion: 0, live: imported)
+        }
+        #expect(try Data(contentsOf: destination) == editedBytes)
+        #expect(try migration.restorePreview() == nil)
+        #expect(throws: WorkspaceMigrationError.destinationChanged) { try migration.restore(restore) }
+        #expect(try Data(contentsOf: fixture.source) == source)
+    }
+
+    @Test func navigationCannotReactivateAnOlderReceipt() throws {
+        let fixture = try MigrationFixture()
+        defer { fixture.remove() }
+        let source = try fixture.writeSource()
+        let migration = fixture.migration
+        let initial = SavedState()
+        let preview = try migration.preview(file: fixture.source, live: initial)
+        let imported = try #require(try migration.apply(preview, categories: [.history], live: initial))
+        try migration.saveOnboardingProgress(step: 2, completedVersion: 0, live: imported)
+        let atStepTwo = try fixture.store.load()
+        #expect(try migration.restorePreview() != nil)
+
+        var altered = try Data(contentsOf: fixture.store.stateURL)
+        altered.append(0x0a)
+        try altered.write(to: fixture.store.stateURL, options: .atomic)
+        #expect(try migration.restorePreview() == nil)
+        try migration.saveOnboardingProgress(step: 1, completedVersion: 0, live: atStepTwo)
+        let atStepOne = try fixture.store.load()
+        #expect(throws: WorkspaceMigrationError.destinationChanged) {
+            try migration.saveOnboardingProgress(step: 2, completedVersion: 0, live: atStepOne)
+        }
+        #expect(try fixture.store.load() == atStepOne)
+        #expect(try migration.restorePreview() == nil)
+        #expect(try Data(contentsOf: fixture.source) == source)
+    }
+}
+
 @Suite("Metadata-only workspace discovery")
 struct WorkspaceSourceDiscoveryTests {
     @Test func emptyAndUndocumentedFoldersDoNotYieldCandidates() throws {
