@@ -941,7 +941,7 @@ struct PermissionStatusRow: View {
     let granted: Bool
     var actionTitle = L10n.tr("Allow…")
     var requestDisabled = false
-    var openSettings: (() -> Void)? = nil
+    var openSettings: (@MainActor () -> Void)? = nil
     let action: () -> Void
 
     var body: some View {
