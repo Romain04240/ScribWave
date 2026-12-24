@@ -315,7 +315,6 @@ final class MeetingChunkWriter: @unchecked Sendable {
     private let speaker: Speaker
     private let format: AVAudioFormat
     private let policy: ChunkPolicy
-    private let microphoneAuthorization: MicrophoneAuthorization
     private let threshold: Float
     private var file: AVAudioFile?
     private var url: URL?
