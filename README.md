@@ -33,3 +33,5 @@ Reproducible bugs, accessibility feedback, translations and focused pull request
 ScribWave is an independent continuation of the public BetterWispr source at [`9e7ce8ef`](https://github.com/opennookorg/betterwispr/commit/9e7ce8ef71428796128b757c610fd10c89f89540), including Romain’s [PR #113](https://github.com/opennookorg/betterwispr/pull/113). We thank original author Kartik Labhshetwar and the historical contributors. Their attribution, license terms and Git history are preserved. [Provenance](docs/community/PROVENANCE.md) · [Attribution](NOTICE).
 
 The maintained native source is **GPL-3.0-only** from this source cutover. Earlier Apache-2.0 grants, third-party terms and contributor copyrights are preserved. The binary distribution audit remains open. [Source license and scope](COPYRIGHT.md) · [Historical Apache license](LICENSES/Apache-2.0.txt) · [Binary distribution audit](docs/community/LICENSE-AUDIT.md).
+
+To prevent accidental changes, the main branch is protected: updates go through a pull request, and deletion or force-push is blocked. This does not change the license, access to the project, or anyone’s ability to propose contributions.
