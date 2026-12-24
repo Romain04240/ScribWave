@@ -90,11 +90,18 @@ struct DictationFailure: Equatable {
                          needsAccessibility: true, clipboardText: text)
     }
 
-    static func pasteUnconfirmed(_ text: String, needsAccessibility: Bool) -> DictationFailure {
-        DictationFailure(title: L10n.tr("Paste not confirmed"),
-                         message: needsAccessibility ? L10n.tr("Allow Accessibility for automatic paste, or copy your dictation.") :
-                            L10n.tr("Check the target app before pasting again. You can copy your dictation here."),
-                         needsAccessibility: needsAccessibility, clipboardText: text, clipboardContainsText: false)
+    static func pasteRecovery(_ text: String, commandPosted: Bool, needsAccessibility: Bool) -> DictationFailure {
+        let message: String
+        if commandPosted {
+            message = L10n.tr("Check the target app before pasting again. You can copy your dictation here.")
+        } else if needsAccessibility {
+            message = L10n.tr("Allow Accessibility for automatic paste, or copy your dictation.")
+        } else {
+            message = L10n.tr("No paste shortcut was issued. Copy your dictation to paste it manually.")
+        }
+        return DictationFailure(title: commandPosted ? L10n.tr("Paste shortcut issued") : L10n.tr("Automatic paste unavailable"),
+                                message: message, needsAccessibility: needsAccessibility,
+                                clipboardText: text, clipboardContainsText: false)
     }
 }
 
@@ -948,6 +955,7 @@ final class AppModel {
             switch try await FocusedAppIntegration(keepsCopy: false, expectedFocus: selection?.element).deliver(replacement, to: app) {
             case .pasted(let name): return .replaced(in: name)
             case .copied, .copiedForManualPaste: return .copied
+            case .pasteNotAttempted: return .pasteNotAttempted(replacement)
             case .pasteUnconfirmed: return .pasteUnconfirmed(replacement)
             }
         } catch {
@@ -1506,18 +1514,21 @@ final class AppModel {
                 } catch is CancellationError {
                     throw CancellationError()
                 } catch {
-                    result = .pasteUnconfirmed
+                    result = .pasteNotAttempted
                 }
                 let outcome = switch result {
                 case .pasted: "confirmed"
-                case .pasteUnconfirmed: "unconfirmed"
+                case .pasteNotAttempted: "notAttempted"
+                case .pasteUnconfirmed: "postedUnverified"
                 case .copiedForManualPaste, .copied: "copied"
                 case nil: "noAutomaticOutput"
                 }
                 Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "DictationTiming").notice("Dictation output: outcome=\(outcome, privacy: .public) sinceStop=\(String(describing: recording.stoppedAt.duration(to: .now)), privacy: .public)")
                 guard self.generation == token else { return }
-                if result == .pasteUnconfirmed {
-                    self.fail(.pasteUnconfirmed(delivered, needsAccessibility: !AXIsProcessTrusted()))
+                if result == .pasteUnconfirmed || result == .pasteNotAttempted {
+                    let commandPosted = result == .pasteUnconfirmed
+                    self.fail(.pasteRecovery(delivered, commandPosted: commandPosted, needsAccessibility: !AXIsProcessTrusted()),
+                              reportsFailure: !commandPosted)
                 } else if result == .copiedForManualPaste && !AXIsProcessTrusted() { self.fail(.pasteBlocked(delivered)) }
                 else if result == .copiedForManualPaste {
                     self.statusMessage = ""
@@ -1545,7 +1556,7 @@ final class AppModel {
                         }
                     case .copied: self.present(.completed(L10n.tr("Copied to clipboard")), for: 1.6)
                     case nil: self.present(.completed(L10n.tr("Transcript ready")), for: 1.6)
-                    case .copiedForManualPaste, .pasteUnconfirmed: break
+                    case .copiedForManualPaste, .pasteNotAttempted, .pasteUnconfirmed: break
                     }
                 }
                 if let persistenceWarning { self.statusMessage = L10n.tr("History could not be saved: %@", String(persistenceWarning)) }
@@ -2890,21 +2901,23 @@ final class AppModel {
         fail(failure)
     }
 
-    private func fail(_ failure: DictationFailure) {
+    private func fail(_ failure: DictationFailure, reportsFailure: Bool = true) {
         var failure = failure
         if continuesIn != nil {
             // This dictation took over the send from the one before, which stays pasted.
             failure.message += L10n.tr(" Your earlier dictation was pasted but not sent.")
             continuesIn = nil
         }
-        Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "Dictation").error("Dictation failed: \(failure.title, privacy: .public) \(failure.message, privacy: .public)")
+        if reportsFailure {
+            Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "Dictation").error("Dictation failed: \(failure.title, privacy: .public) \(failure.message, privacy: .public)")
+        }
         statusMessage = failure.message
         if failure.clipboardText != nil && !failure.clipboardContainsText {
             phase = .failed(failure)
         } else {
             present(.failed(failure), for: 6)
         }
-        playFeedback(.attention)
+        if reportsFailure { playFeedback(.attention) }
     }
 
     func playFeedback(_ cue: DictationSound) {

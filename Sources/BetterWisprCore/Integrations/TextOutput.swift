@@ -2,10 +2,12 @@
 import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
+import OSLog
 
 public enum OutputResult: Sendable, Equatable {
     case copied
     case copiedForManualPaste
+    case pasteNotAttempted
     case pasteUnconfirmed
     case pasted(into: String)
 }
@@ -44,28 +46,38 @@ public struct FocusedAppIntegration: TextOutputIntegration {
         self.keepsCopy = keepsCopy
         self.expectedFocus = expectedFocus
     }
+    private static let logger = Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "PasteDelivery")
+
     public func deliver(_ text: String, to target: NSRunningApplication?) async throws -> OutputResult {
         try Task.checkCancellation()
         // Never steal focus or paste into an app the user switched to while decoding.
         guard let target, !target.isTerminated,
               target.processIdentifier != ProcessInfo.processInfo.processIdentifier,
-              NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier,
-              AXIsProcessTrusted(), !IsSecureEventInputEnabled() else {
-            return try await manualPasteFallback(text)
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier else {
+            return try await manualPasteFallback(text, reason: "frontmost")
         }
-        let field = Self.focusedElement(in: target)
-        guard Self.focusMatches(expectedFocus, current: field), field?.isSecureField != true else {
-            return try await manualPasteFallback(text)
+        guard AXIsProcessTrusted() else { return try await manualPasteFallback(text, reason: "accessibility") }
+        guard !IsSecureEventInputEnabled() else { return try await manualPasteFallback(text, reason: "secureInput") }
+        guard let expectedFocus, let field = Self.focusedElement(in: target),
+              Self.focusMatches(expectedFocus, current: field), !field.isSecureField else {
+            return try await manualPasteFallback(text, reason: "focus")
         }
-        if let field { AXUIElementSetMessagingTimeout(field, 0.1) }
-        let selection = field?.selectedTextRange
+        AXUIElementSetMessagingTimeout(field, 0.1)
+        let selection = field.selectedTextRange
         let previousCharacterCount = Self.characterCount(field)
         let pasteboard = NSPasteboard.general
         let originalChange = pasteboard.changeCount
         guard let previousItems = keepsCopy ? [] : Self.clipboardItems(pasteboard, pending: Self.pendingRestore),
-              pasteboard.changeCount == originalChange else { return .pasteUnconfirmed }
+              pasteboard.changeCount == originalChange else { return Self.notAttempted("clipboardSnapshot") }
+        if let reason = Self.pasteBlock(in: target, field: field) { return Self.notAttempted(reason) }
+        guard pasteboard.changeCount == originalChange else { return Self.notAttempted("clipboardChangedBeforeStaging") }
         let isScreenSharing = target.bundleIdentifier == Self.screenSharing
-        _ = try stageClipboard(text, on: pasteboard, isScreenSharing: isScreenSharing)
+        do {
+            _ = try stageClipboard(text, on: pasteboard, isScreenSharing: isScreenSharing)
+        } catch {
+            Self.logger.notice("Paste command skipped: clipboardWrite")
+            throw error
+        }
         let ourChange = pasteboard.changeCount
         Self.pendingRestore = keepsCopy ? nil : (previousItems, ourChange)
         defer {
@@ -75,20 +87,31 @@ public struct FocusedAppIntegration: TextOutputIntegration {
             }
         }
         let stillCurrent = {
-            !Task.isCancelled && pasteboard.changeCount == ourChange
-                && NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier
-                && Self.focusMatches(field, current: Self.focusedElement(in: target))
+            !Task.isCancelled && Self.pasteBlock(in: target, field: field) == nil
+                && pasteboard.changeCount == ourChange
         }
-        if isScreenSharing, !(await Self.sendClipboard(through: target, while: stillCurrent)) { return .pasteUnconfirmed }
+        if isScreenSharing, !(await Self.sendClipboard(through: target, while: stillCurrent)) {
+            return Self.notAttempted("remoteClipboard")
+        }
         try Task.checkCancellation()
-        guard stillCurrent(), let events = Self.pasteKeystroke() else { return .pasteUnconfirmed }
+        guard let events = Self.pasteKeystroke() else { return Self.notAttempted("eventCreation") }
+        if let selection, let current = field.selectedTextRange,
+           current.location != selection.location || current.length != selection.length {
+            return Self.notAttempted("selectionChangedBeforePosting")
+        }
+        if let reason = Self.pasteBlock(in: target, field: field) { return Self.notAttempted(reason) }
+        try Task.checkCancellation()
+        guard pasteboard.changeCount == ourChange else { return Self.notAttempted("clipboardChangedBeforePosting") }
+        // Process-directed delivery keeps the command away from a newly active app.
+        // Never issue a second paste if the recipient's response cannot be observed.
         for event in events { event.postToPid(target.processIdentifier) }
+        Self.logger.notice("Paste command posted: route=process")
 
-        let verified = try await Self.waitForPaste(text, replacing: selection, previousCharacterCount: previousCharacterCount,
-                                                  characterCount: { Self.characterCount(field) }, stillCurrent: stillCurrent) {
-            field?.selectedTextRange
+        let evidence = try await Self.waitForPaste(text, replacing: selection, previousCharacterCount: previousCharacterCount,
+                                                   characterCount: { Self.characterCount(field) }, stillCurrent: stillCurrent) {
+            field.selectedTextRange
         } insertedText: { range in
-            guard let field, !field.isSecureField, !IsSecureEventInputEnabled() else { return nil }
+            guard !field.isSecureField, !IsSecureEventInputEnabled() else { return nil }
             var range = range
             guard let parameter = AXValueCreate(.cfRange, &range) else { return nil }
             var value: CFTypeRef?
@@ -97,33 +120,64 @@ public struct FocusedAppIntegration: TextOutputIntegration {
             ) == .success else { return nil }
             return value as? String
         }
-        return verified ? .pasted(into: target.localizedName ?? L10n.tr("your app")) : .pasteUnconfirmed
+        Self.logger.notice("Paste verification: evidence=\(evidence.rawValue, privacy: .public)")
+        return evidence == .confirmed ? .pasted(into: target.localizedName ?? L10n.tr("your app")) : .pasteUnconfirmed
     }
 
-    private func manualPasteFallback(_ text: String) async throws -> OutputResult {
-        guard keepsCopy else { return .pasteUnconfirmed }
+    private static func notAttempted(_ reason: String) -> OutputResult {
+        logger.notice("Paste command skipped: reason=\(reason, privacy: .public)")
+        return .pasteNotAttempted
+    }
+
+    private func manualPasteFallback(_ text: String, reason: String) async throws -> OutputResult {
+        let result = Self.notAttempted(reason)
+        guard keepsCopy else { return result }
         _ = try await ClipboardIntegration().deliver(text, to: nil)
         return .copiedForManualPaste
+    }
+
+    private static func pasteBlock(in target: NSRunningApplication, field: AXUIElement) -> String? {
+        guard AXIsProcessTrusted() else { return "accessibility" }
+        guard !IsSecureEventInputEnabled() else { return "secureInput" }
+        guard focusMatches(field, current: focusedElement(in: target)), !field.isSecureField else { return "focus" }
+        guard !target.isTerminated,
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier else { return "frontmost" }
+        return nil
+    }
+
+    enum PasteEvidence: String {
+        case confirmed, contextChanged, selectionUnavailable, selectionNotAtInsertionEnd, characterCountMismatch
+        case insertedRangeUnavailable, insertedRangeMismatch
     }
 
     /// Confirm only the inserted range, never reading or storing the entire draft.
     static func waitForPaste(_ text: String, replacing original: CFRange?, previousCharacterCount: Int? = nil,
                              characterCount: () -> Int? = { nil }, stillCurrent: () -> Bool,
                              selection: () -> CFRange?, insertedText: (CFRange) -> String?,
-                             wait: () async throws -> Void = { try await Task.sleep(for: .milliseconds(75)) }) async throws -> Bool {
+                             wait: () async throws -> Void = { try await Task.sleep(for: .milliseconds(75)) }) async throws -> PasteEvidence {
         let length = text.utf16.count
+        var evidence = PasteEvidence.selectionUnavailable
         for _ in 0..<10 {
             try await wait()
-            guard stillCurrent() else { return false }
+            guard stillCurrent() else { return .contextChanged }
             guard let original, original.location >= 0, original.length >= 0, original.location <= Int.max - length,
-                  length > 0, let caret = selection(), caret.length == 0,
-                  caret.location == original.location + length else { continue }
+                  length > 0, let caret = selection() else { continue }
+            evidence = .selectionNotAtInsertionEnd
+            guard caret.length == 0, caret.location == original.location + length else { continue }
             if let previousCharacterCount, previousCharacterCount >= 0,
                let current = characterCount(), current >= 0,
-               current - previousCharacterCount != length - original.length { continue }
-            if insertedText(CFRange(location: original.location, length: length)) == text { return true }
+               current - previousCharacterCount != length - original.length {
+                evidence = .characterCountMismatch
+                continue
+            }
+            guard let inserted = insertedText(CFRange(location: original.location, length: length)) else {
+                evidence = .insertedRangeUnavailable
+                continue
+            }
+            if inserted == text { return .confirmed }
+            evidence = .insertedRangeMismatch
         }
-        return false
+        return evidence
     }
 
     private static func characterCount(_ field: AXUIElement?) -> Int? {

@@ -58,7 +58,7 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
         },
         wait: { editor.insertText(dictation, replacementRange: editor.selectedRange()) }
     )
-    #expect(confirmed)
+    #expect(confirmed == .confirmed)
     #expect(readRange?.location == original.location)
     #expect(readRange?.length == dictation.utf16.count)
     #expect(editor.string == "Brouillon : " + dictation)
@@ -72,7 +72,7 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
         selection: { nil }, insertedText: { _ in Issue.record("No supported editor range"); return nil },
         wait: { attempts += 1 }
     )
-    #expect(!timedOut)
+    #expect(timedOut == .selectionUnavailable)
     #expect(attempts == 10)
     let stale = try await FocusedAppIntegration.waitForPaste(
         "ScribWave", replacing: CFRange(location: 0, length: 0),
@@ -80,7 +80,7 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
         selection: { CFRange(location: 9, length: 0) }, insertedText: { _ in "ScribWave" },
         wait: {}
     )
-    #expect(!stale)
+    #expect(stale == .characterCountMismatch)
 }
 
 @MainActor
@@ -91,5 +91,15 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
         insertedText: { _ in Issue.record("The target is no longer current"); return nil },
         wait: {}
     )
-    #expect(!confirmed)
+    #expect(confirmed == .contextChanged)
+}
+
+@MainActor
+@Test func expectedCaretWithUnreadableInsertedRangeDoesNotConfirmPaste() async throws {
+    let evidence = try await FocusedAppIntegration.waitForPaste(
+        "ScribWave", replacing: CFRange(location: 0, length: 0), stillCurrent: { true },
+        selection: { CFRange(location: 9, length: 0) }, insertedText: { _ in nil },
+        wait: {}
+    )
+    #expect(evidence == .insertedRangeUnavailable)
 }

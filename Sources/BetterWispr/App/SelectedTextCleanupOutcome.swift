@@ -8,6 +8,7 @@ enum SelectedTextCleanupOutcome: Equatable {
     case leftAsIs(model: String)
     case alreadyClean
     case copied
+    case pasteNotAttempted(String)
     case pasteUnconfirmed(String)
     case replaced(in: String)
     case failed(String)
@@ -56,10 +57,15 @@ enum SelectedTextCleanupOutcome: Equatable {
             Toast(title: L10n.tr("Already clean"), message: L10n.tr("The cleanup provider found nothing to change."), systemImage: "checkmark")
         case .copied:
             Toast(title: L10n.tr("Copied, not pasted"), message: L10n.tr("The app or selection changed. Paste the cleaned text with ⌘V."), systemImage: "doc.on.clipboard")
-        case .pasteUnconfirmed(let text):
-            Toast(title: L10n.tr("Paste not confirmed"),
-                  message: L10n.tr("Check the target app before pasting again."),
+        case .pasteNotAttempted(let text):
+            Toast(title: L10n.tr("Automatic paste unavailable"),
+                  message: L10n.tr("No paste shortcut was issued."),
                   systemImage: "text.cursor", isError: true,
+                  action: Toast.Action(title: L10n.tr("Copy"), perform: { copyRecovery(text) }))
+        case .pasteUnconfirmed(let text):
+            Toast(title: L10n.tr("Paste shortcut issued"),
+                  message: L10n.tr("Check the target app before pasting again."),
+                  systemImage: "text.cursor",
                   action: Toast.Action(title: L10n.tr("Copy"), perform: { copyRecovery(text) }))
         case .replaced(let app):
             Toast(title: L10n.tr("Cleaned up"), message: L10n.tr("Replaced the selection in %@.", String(app)), systemImage: "wand.and.stars")

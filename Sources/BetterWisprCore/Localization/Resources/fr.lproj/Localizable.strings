@@ -1429,3 +1429,6 @@
 "Review ScribWave %@ update…" = "Consulter la mise à jour ScribWave %@…";
 "ScribWave %@ is available." = "ScribWave %@ est disponible.";
 "Review update" = "Consulter la mise à jour";
+"Paste shortcut issued" = "Raccourci de collage émis";
+"No paste shortcut was issued." = "Aucun raccourci de collage n’a été émis.";
+"No paste shortcut was issued. Copy your dictation to paste it manually." = "Aucun raccourci de collage n’a été émis. Copiez votre dictée pour la coller manuellement.";

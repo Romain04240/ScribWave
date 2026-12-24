@@ -146,7 +146,7 @@ struct CapsuleView: View {
         VStack(spacing: 0) {
             if let failure, let text = failure.clipboardText {
                 unpastedCard(text, guidance: failure.message, needsAccessibility: failure.needsAccessibility,
-                             clipboardContainsText: failure.clipboardContainsText)
+                             clipboardContainsText: failure.clipboardContainsText, title: failure.title)
                     .transition(swap)
             } else if let failure {
                 failureCard(failure)
@@ -323,7 +323,7 @@ struct CapsuleView: View {
     }
 
     private func unpastedCard(_ text: String, guidance: String? = nil, needsAccessibility: Bool = false,
-                              clipboardContainsText: Bool = true) -> some View {
+                              clipboardContainsText: Bool = true, title: String? = nil) -> some View {
         ClipboardResultCard(
             text: text,
             guidance: guidance,
@@ -339,7 +339,8 @@ struct CapsuleView: View {
             dismiss: model.dismissCard,
             stopMeeting: needsAccessibility && isMeetingCapturing ? model.meetings.stop : nil,
             clipboardContainsText: clipboardContainsText,
-            showsAccessibility: needsAccessibility
+            showsAccessibility: needsAccessibility,
+            title: title
         )
         .frame(width: isSide ? cardWidth : 312, alignment: .leading)
     }
@@ -1152,6 +1153,7 @@ struct ClipboardResultCard: View {
     var stopMeeting: (@MainActor () -> Void)?
     var clipboardContainsText = true
     var showsAccessibility: Bool?
+    var title: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -1160,7 +1162,7 @@ struct ClipboardResultCard: View {
                     Label(clipboardContainsText ? L10n.tr("Text copied") : L10n.tr("Transcript ready"), systemImage: "doc.on.clipboard")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(ScribWavePalette.mint)
-                    Text(clipboardContainsText ? L10n.tr("Automatic paste unavailable") : L10n.tr("Paste not confirmed"))
+                    Text(title ?? L10n.tr("Automatic paste unavailable"))
                         .font(.system(.headline, design: .rounded))
                         .accessibilityAddTraits(.isHeader)
                         .fixedSize(horizontal: false, vertical: true)

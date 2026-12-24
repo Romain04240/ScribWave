@@ -1429,3 +1429,6 @@
 "Review ScribWave %@ update…" = "Review ScribWave %@ update…";
 "ScribWave %@ is available." = "ScribWave %@ is available.";
 "Review update" = "Review update";
+"Paste shortcut issued" = "Paste shortcut issued";
+"No paste shortcut was issued." = "No paste shortcut was issued.";
+"No paste shortcut was issued. Copy your dictation to paste it manually." = "No paste shortcut was issued. Copy your dictation to paste it manually.";
