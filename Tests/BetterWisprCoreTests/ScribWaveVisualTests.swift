@@ -55,9 +55,9 @@ struct ScribWaveVisualTests {
     func actionRowWrapsAtNarrowWidths(language: String) {
         let locale = Locale(identifier: language)
         let label = ScribWaveActionLabel(
-            title: L10n.localized("Contributors", locale: locale),
-            detail: L10n.localized("Meet the people who contributed to BetterWispr and ScribWave.", locale: locale),
-            symbol: "person.2")
+            title: L10n.localized("Import from BetterWispr…", locale: locale),
+            detail: L10n.localized("Bring over history, vocabulary and compatible settings.", locale: locale),
+            symbol: "tray.and.arrow.down")
         let host = NSHostingController(rootView: label)
         let wide = host.sizeThatFits(in: .init(width: 560, height: 250))
         let narrow = host.sizeThatFits(in: .init(width: 240, height: 250))
@@ -108,7 +108,7 @@ struct ScribWaveVisualTests {
                 let size = CGSize(width: width, height: 520)
                 let suffix = "\(name)-\(Int(width))"
                 try export("project-settings-\(suffix)", size: size, scheme: appearance, to: output) {
-                    ScribWaveProjectSettings(model: model, workspaceImportResult: .constant(nil))
+                    WorkspaceImportButton(model: model, result: .constant(nil), detailed: true)
                         .padding(22)
                 }
                 try export("migration-\(suffix)", size: size, scheme: appearance, to: output) {

@@ -17,29 +17,14 @@ enum ProjectWindow: String {
 
 struct ProjectWindowButton: View {
     let window: ProjectWindow
-    let detailed: Bool
     @Environment(\.openWindow) private var openWindow
 
-    init(_ window: ProjectWindow, detailed: Bool = false) {
+    init(_ window: ProjectWindow) {
         self.window = window
-        self.detailed = detailed
     }
 
     var body: some View {
-        if detailed {
-            Button(action: open) {
-                ScribWaveActionLabel(
-                    title: window.title,
-                    detail: window == .contributors
-                        ? L10n.tr("Meet the people who contributed to BetterWispr and ScribWave.")
-                        : L10n.tr("Read ScribWave release notes and the BetterWispr archive."),
-                    symbol: window == .contributors ? "person.2" : "clock.arrow.circlepath"
-                )
-            }
-            .buttonStyle(ScribWaveActionButtonStyle())
-        } else {
-            Button(window.title, action: open)
-        }
+        Button(window.title, action: open)
     }
 
     private func open() {

@@ -1375,8 +1375,6 @@
 "You can restore this import after continuing setup. New dictations, vocabulary edits or changes to other settings can make the backup unavailable." = "Vous pouvez annuler cet import après avoir poursuivi la configuration. Une nouvelle dictée ou une modification du vocabulaire ou des autres réglages peut rendre la sauvegarde indisponible.";
 
 /* ScribWave interface */
-"Meet the people who contributed to BetterWispr and ScribWave." = "Découvrez les personnes qui ont contribué à BetterWispr et ScribWave.";
-"Read ScribWave release notes and the BetterWispr archive." = "Consultez les nouveautés de ScribWave et les archives de BetterWispr.";
 "Bring over history, vocabulary and compatible settings." = "Importez l’historique, le vocabulaire et les réglages compatibles.";
 "Close" = "Fermer";
 "Dictation" = "Dictée";

@@ -33,7 +33,7 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                ScribWaveProjectSettings(model: model, workspaceImportResult: $workspaceImportResult)
+                WorkspaceImportButton(model: model, result: $workspaceImportResult, detailed: true)
 
                 SettingsSection(L10n.tr("Appearance")) {
                     SettingRow(L10n.tr("Theme")) {
@@ -837,26 +837,6 @@ struct MicrophonePicker<Label: View>: View {
         } label: {
             label
         }
-    }
-}
-
-struct ScribWaveProjectSettings: View {
-    let model: AppModel
-    @Binding var workspaceImportResult: WorkspaceImportResult?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ScribWaveWordmark(size: 28)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 2)
-            ProjectWindowButton(.contributors, detailed: true)
-            ProjectWindowButton(.history, detailed: true)
-            WorkspaceImportButton(model: model, result: $workspaceImportResult, detailed: true)
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(ScribWavePanel())
     }
 }
 
