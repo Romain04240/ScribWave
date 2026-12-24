@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import AppKit
 import BetterWisprCore
 import Carbon
@@ -44,7 +45,7 @@ final class GlobalShortcut: DictationHotKey {
     var onRelease: (() -> Void)?
 
     init(id: UInt32 = 1) {
-        identifier = EventHotKeyID(signature: 0x42575350, id: id)
+        identifier = EventHotKeyID(signature: ScribWaveIdentity.carbonShortcutSignature, id: id)
     }
 
     isolated deinit {
@@ -96,7 +97,7 @@ final class GlobalShortcut: DictationHotKey {
         var hotKey: EventHotKeyRef?
         let status = RegisterEventHotKey(keyCode, modifiers.rawValue, identifier, GetApplicationEventTarget(), 0, &hotKey)
         guard status == noErr, let hotKey else {
-            Logger(subsystem: "org.betterwispr.app", category: "GlobalShortcut").error("Hot key registration failed: id=\(self.identifier.id) keyCode=\(keyCode) modifiers=\(modifiers.symbols, privacy: .public) status=\(status)")
+            Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "GlobalShortcut").error("Hot key registration failed: id=\(self.identifier.id) keyCode=\(keyCode) modifiers=\(modifiers.symbols, privacy: .public) status=\(status)")
             return false
         }
         hotKeys.append(hotKey)
@@ -253,7 +254,7 @@ enum ShortcutError: LocalizedError {
         case .unavailable(let shortcut): L10n.tr("%@ is used by another app.", String(shortcut.displayName))
         case .accessibilityRequired: L10n.tr("Allow Accessibility in Settings to use a modifier key by itself.")
         case .monitorUnavailable: L10n.tr("Couldn’t listen for the modifier key. Try choosing the shortcut again.")
-        case .alreadyAssigned(let shortcut): L10n.tr("%@ is already BetterWispr’s other shortcut.", String(shortcut.displayName))
+        case .alreadyAssigned(let shortcut): L10n.tr("%@ is already ScribWave’s other shortcut.", String(shortcut.displayName))
         case .needsKey: L10n.tr("This shortcut needs a key, not a modifier alone.")
         case .cancelsDictation: L10n.tr("Esc cancels a dictation, so this shortcut can’t use it.")
         }

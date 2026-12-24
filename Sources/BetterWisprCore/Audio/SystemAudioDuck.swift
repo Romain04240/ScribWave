@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import CoreAudio
 import Foundation
 import os
@@ -52,7 +53,7 @@ final class SystemAudioDuckTap: DuckingTap {
     private var starting = false
     private var rebuildOnStart = false
     private var outputListener: AudioObjectPropertyListenerBlock?
-    private let queue = DispatchQueue(label: "org.betterwispr.music-duck", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "\(ScribWaveIdentity.bundleIdentifier).music-duck", qos: .userInitiated)
     private let gainState = OSAllocatedUnfairLock(initialState: GainState())
 
     private struct GainState: Sendable {
@@ -77,14 +78,14 @@ final class SystemAudioDuckTap: DuckingTap {
         let outputFormat = try Self.streamFormat(outputID, scope: kAudioDevicePropertyScopeOutput, step: L10n.tr("read the output audio format"))
         try Self.requireFloat32PCM(outputFormat, step: L10n.tr("read the output audio format"))
         let description = CATapDescription(stereoGlobalTapButExcludeProcesses: SystemAudioTap.ownProcess().map { [$0] } ?? [])
-        description.name = "BetterWispr Music Mode Tap"
+        description.name = "ScribWave Music Mode Tap"
         description.isPrivate = true
         description.muteBehavior = .mutedWhenTapped
         try Self.check(AudioHardwareCreateProcessTap(description, &tapID), tapID, L10n.tr("create the system audio tap"))
         do {
             let aggregate: [String: Any] = [
-                kAudioAggregateDeviceNameKey: "BetterWispr Music Mode Audio",
-                kAudioAggregateDeviceUIDKey: "org.betterwispr.music-duck.\(UUID().uuidString)",
+                kAudioAggregateDeviceNameKey: "ScribWave Music Mode Audio",
+                kAudioAggregateDeviceUIDKey: "\(ScribWaveIdentity.bundleIdentifier).music-duck.\(UUID().uuidString)",
                 kAudioAggregateDeviceIsPrivateKey: true,
                 kAudioAggregateDeviceMainSubDeviceKey: outputUID,
                 kAudioAggregateDeviceClockDeviceKey: outputUID,

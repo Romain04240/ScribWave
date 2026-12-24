@@ -1,5 +1,6 @@
 #!/bin/bash
+# Modified for ScribWave. See NOTICE.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-scripts/build-app.sh "${1:-debug}"
-open ".build/${1:-debug}/BetterWispr.app"
+app="$(bash scripts/build-app.sh "${1:-debug}" | tail -1)"
+open "$app"

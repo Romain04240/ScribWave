@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import AVFoundation
 import Foundation
 
@@ -411,7 +412,7 @@ public final class APISpeechProvider: SpeechProvider {
             fields.append(("response_format", "json"))
             if let language { fields.append(("language", language)) }
         }
-        let boundary = "BetterWispr-\(UUID().uuidString)"
+        let boundary = "ScribWave-\(UUID().uuidString)"
         var body = Data()
         for (name, value) in fields {
             body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n".utf8))

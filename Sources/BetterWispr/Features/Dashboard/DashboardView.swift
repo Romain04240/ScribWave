@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import BetterWisprCore
 import SwiftUI
 
@@ -69,7 +70,8 @@ struct DashboardView: View {
                     Text(L10n.tr("Version %@", String(AboutView.version)))
                         .textSelection(.enabled)
                     Text("·").accessibilityHidden(true)
-                    Link(L10n.tr("What’s new"), destination: AboutView.changelog)
+                    ProjectWindowButton(.history)
+                        .buttonStyle(.link)
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)

@@ -144,7 +144,7 @@ import Testing
     model.changeFormatShortcut(f15)
     model.changeSelectedTextShortcut(f14)
     model.changeFormatShortcut(f14)
-    #expect(model.settings.formatShortcut == .fnControl)
+    #expect(model.settings.formatShortcut == .scribWaveFormatDefault)
 
     model.changeFormatShortcut(f16)
     #expect(model.settings.formatShortcut == f16)

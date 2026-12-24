@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 @preconcurrency import AVFoundation
 import AudioToolbox
 import Foundation
@@ -75,7 +76,7 @@ final class MicrophoneInput {
                 try await preparation!.value
                 started = true
                 guard !subscribers.isEmpty else { hardware.stop(); throw CancellationError() }
-                Logger(subsystem: "org.betterwispr.app", category: "MicrophoneCapture").notice("Attached to shared input: subscribers=\(self.subscribers.count)")
+                Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "MicrophoneCapture").notice("Attached to shared input: subscribers=\(self.subscribers.count)")
             } catch {
                 stopped = true
                 throw error
@@ -133,7 +134,7 @@ private final class AudioQueueMicrophone: @unchecked Sendable {
     let deviceID: AudioDeviceID
     let format: AVAudioFormat
     private var queue: AudioQueueRef?
-    private let worker = DispatchQueue(label: "org.betterwispr.microphone", qos: .userInitiated)
+    private let worker = DispatchQueue(label: "\(ScribWaveIdentity.bundleIdentifier).microphone", qos: .userInitiated)
     private let delivery = Delivery()
 
     init(choice: AudioInputDevice?) throws {
@@ -206,7 +207,7 @@ private final class AudioQueueMicrophone: @unchecked Sendable {
         guard status == noErr else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
     }
 
-    private nonisolated static let logger = Logger(subsystem: "org.betterwispr.app", category: "MicrophoneCapture")
+    private nonisolated static let logger = Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "MicrophoneCapture")
 
     /// Unchecked because a lock guards the stop and error flags, while metering flags belong to the capture worker.
     private final class Delivery: @unchecked Sendable {

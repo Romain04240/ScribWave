@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import AppKit
 import FluidAudio
 import Foundation
@@ -49,14 +50,14 @@ public final class ParakeetProvider: SpeechProvider {
     public static func isInstalled(_ model: SpeechModel, modelsDirectory: URL = WhisperKitProvider.defaultModelsDirectory) -> Bool {
         guard let source = source(for: model) else { return false }
         let folder = folder(for: model, modelsDirectory: modelsDirectory)
-        return FileManager.default.fileExists(atPath: folder.appending(path: ".betterwispr-installed").path)
+        return FileManager.default.fileExists(atPath: folder.appending(path: ".scribwave-installed").path)
             && AsrModels.modelsExist(at: folder, version: source.version)
     }
 
     public nonisolated static var phraseBoosterDirectory: URL { CtcModels.defaultCacheDirectory(for: .ctc110m) }
 
     public nonisolated static func isPhraseBoosterInstalled(at directory: URL = phraseBoosterDirectory) -> Bool {
-        FileManager.default.fileExists(atPath: directory.appending(path: ".betterwispr-installed").path)
+        FileManager.default.fileExists(atPath: directory.appending(path: ".scribwave-installed").path)
             && CtcModels.modelsExist(at: directory)
     }
 
@@ -156,7 +157,7 @@ public final class ParakeetProvider: SpeechProvider {
         try await asr.loadModels(models)
         try Task.checkCancellation()
         if download {
-            try Data(model.modelName.utf8).write(to: folder.appending(path: ".betterwispr-installed"), options: .atomic)
+            try Data(model.modelName.utf8).write(to: folder.appending(path: ".scribwave-installed"), options: .atomic)
         }
         await loadPhraseBoosterIfInstalled()
         manager = asr
@@ -206,7 +207,7 @@ public final class ParakeetProvider: SpeechProvider {
         _ = try await CtcModels.loadDirect(from: directory)
         _ = try await CtcTokenizer.load(from: directory)
         try Task.checkCancellation()
-        try Data(directory.lastPathComponent.utf8).write(to: directory.appending(path: ".betterwispr-installed"), options: .atomic)
+        try Data(directory.lastPathComponent.utf8).write(to: directory.appending(path: ".scribwave-installed"), options: .atomic)
     }
 
     private func loadPhraseBoosterIfInstalled() async {

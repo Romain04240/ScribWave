@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified for ScribWave. See NOTICE.
 """Validate, scaffold or package the native .lproj localizations, which are the only language registry."""
 
 import argparse
@@ -14,7 +15,7 @@ from pathlib import Path
 
 CORE = Path("Sources/BetterWisprCore/Localization/Resources")
 PERMISSIONS = Path("Resources")
-CORE_BUNDLE = "BetterWispr_BetterWisprCore.bundle"
+CORE_BUNDLE = "ScribWave_BetterWisprCore.bundle"
 LANGUAGE = re.compile(r"[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?")
 FORMAT = re.compile(
     r"%(?:(?P<position>[1-9][0-9]*)\$)?(?:(?P<plural>\#@\w+@)|[-+ #0']*"

@@ -446,7 +446,7 @@ func cohereRejectsMissingAssetsWithoutDownloading(_ model: SpeechModel) async th
         try Data().write(to: folder.appending(path: file))
     }
     #expect(!CohereProvider.isInstalled(model, modelsDirectory: directory))
-    try Data().write(to: folder.appending(path: ".betterwispr-installed"))
+    try Data().write(to: folder.appending(path: ".scribwave-installed"))
     #expect(CohereProvider.isInstalled(model, modelsDirectory: directory))
     #expect(cohereModels.filter { CohereProvider.isInstalled($0, modelsDirectory: directory) } == [model])
 }
@@ -530,7 +530,7 @@ func everyListedParakeetV3LanguageReachesTheDecoderAsAHint(_ id: String) throws 
     try Data("{}".utf8).write(to: directory.appending(path: "vocab.json"))
     #expect(!ParakeetProvider.isPhraseBoosterInstalled(at: directory))
 
-    try Data().write(to: directory.appending(path: ".betterwispr-installed"))
+    try Data().write(to: directory.appending(path: ".scribwave-installed"))
     #expect(ParakeetProvider.isPhraseBoosterInstalled(at: directory))
 
     try FileManager.default.removeItem(at: directory.appending(path: "vocab.json"))

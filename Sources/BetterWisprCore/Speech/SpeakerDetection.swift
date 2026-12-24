@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 @preconcurrency import AVFoundation
 import Foundation
 import SpeakerKit
@@ -21,12 +22,12 @@ public enum SpeakerDetection {
     }
 
     public static func isInstalled(at directory: URL = directory) -> Bool {
-        FileManager.default.fileExists(atPath: directory.appending(path: ".betterwispr-installed").path) && models.allSatisfy { model in
+        FileManager.default.fileExists(atPath: directory.appending(path: ".scribwave-installed").path) && models.allSatisfy { model in
             model.files.allSatisfy { FileManager.default.fileExists(atPath: model.info.modelURL(baseURL: directory).appending(path: "\($0).mlmodelc").path) }
         }
     }
 
-    /// Downloads and verifies the pinned models after an explicit installation action, then removes the FluidAudio speaker models they replace.
+    /// Downloads and verifies the pinned models after an explicit installation action.
     public static func install(progress: (@Sendable (Double) -> Void)? = nil) async throws {
         let base = WhisperKitProvider.defaultModelsDirectory
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
@@ -41,11 +42,7 @@ public enum SpeakerDetection {
         try Task.checkCancellation()
         _ = try await installedDiarizer(from: directory)
         try Task.checkCancellation()
-        try Data(revision.utf8).write(to: directory.appending(path: ".betterwispr-installed"), options: .atomic)
-        let legacy = URL.applicationSupportDirectory.appending(path: "FluidAudio/Models/speaker-diarization", directoryHint: .isDirectory)
-        if FileManager.default.fileExists(atPath: legacy.appending(path: ".betterwispr-installed").path) {
-            try? FileManager.default.removeItem(at: legacy)
-        }
+        try Data(revision.utf8).write(to: directory.appending(path: ".scribwave-installed"), options: .atomic)
     }
 
     static func installedDiarizer(from directory: URL) async throws -> SpeakerKitDiarizer {
@@ -293,7 +290,7 @@ public actor SpeakerRecording {
     private static let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
 
     public init() throws {
-        url = FileManager.default.temporaryDirectory.appending(path: "betterwispr-meeting-voices-\(UUID().uuidString).caf")
+        url = FileManager.default.temporaryDirectory.appending(path: "\(ScribWaveIdentity.temporaryPrefix)meeting-voices-\(UUID().uuidString).caf")
         file = try AVAudioFile(forWriting: url, settings: Self.format.settings, commonFormat: .pcmFormatFloat32, interleaved: false)
     }
 
@@ -332,7 +329,7 @@ public actor SpeakerRecording {
         }
         source.framePosition = first
         try source.read(into: buffer, frameCount: AVAudioFrameCount(last - first))
-        let piece = FileManager.default.temporaryDirectory.appending(path: "betterwispr-meeting-\(UUID().uuidString).caf")
+        let piece = FileManager.default.temporaryDirectory.appending(path: "\(ScribWaveIdentity.temporaryPrefix)meeting-\(UUID().uuidString).caf")
         do {
             try AVAudioFile(forWriting: piece, settings: Self.format.settings, commonFormat: .pcmFormatFloat32, interleaved: false).write(from: buffer)
         } catch {

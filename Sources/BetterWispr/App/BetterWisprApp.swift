@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import AppKit
 import BetterWisprCore
 import SwiftUI
@@ -6,7 +7,7 @@ struct BetterWisprApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        Window("BetterWispr", id: "dashboard") {
+        Window(ScribWaveIdentity.name, id: "dashboard") {
             ZStack {
                 if delegate.model.needsOnboarding {
                     OnboardingView(model: delegate.model)
@@ -28,8 +29,9 @@ struct BetterWisprApp: App {
         .commands {
             SidebarCommands()
             CommandGroup(after: .appInfo) {
-                Button(L10n.tr("Check for Updates…")) { delegate.model.updater.checkForUpdates() }
-                    .disabled(!delegate.model.updater.canCheckForUpdates)
+                ProjectUpdateButton(updater: delegate.model.updater)
+                ProjectWindowButton(.contributors)
+                ProjectWindowButton(.history)
             }
             CommandGroup(after: .saveItem) {
                 Button(L10n.tr("Export History…")) { delegate.model.exportHistory() }
@@ -47,11 +49,23 @@ struct BetterWisprApp: App {
                 WelcomeGuideButton(model: delegate.model)
             }
         }
+        Window(ProjectWindow.contributors.title, id: ProjectWindow.contributors.rawValue) {
+            ContributorsView()
+        }
+        .defaultSize(width: 560, height: 600)
+        .commandsRemoved()
+
+        Window(ProjectWindow.history.title, id: ProjectWindow.history.rawValue) {
+            ReleaseHistoryView(updater: delegate.model.updater)
+        }
+        .defaultSize(width: 640, height: 640)
+        .commandsRemoved()
+
         MenuBarExtra {
             MenuContents(model: delegate.model)
         } label: {
             Label {
-                Text("BetterWispr")
+                Text(ScribWaveIdentity.name)
             } icon: {
                 if delegate.model.phase == .recording {
                     Image(systemName: "mic.fill")
@@ -125,13 +139,14 @@ private struct MenuContents: View {
         }
         .keyboardShortcut(",")
         if let version = model.updater.pendingVersion {
-            Button(L10n.tr("Install BetterWispr %@…", String(version))) { model.updater.installUpdate() }
+            Button(L10n.tr("Install ScribWave %@…", String(version))) { model.updater.installUpdate() }
         } else {
-            Button(L10n.tr("Check for Updates…")) { model.updater.checkForUpdates() }
-                .disabled(!model.updater.canCheckForUpdates)
+            ProjectUpdateButton(updater: model.updater)
         }
+        ProjectWindowButton(.contributors)
+        ProjectWindowButton(.history)
         Divider()
-        Button(L10n.tr("Quit BetterWispr")) { NSApplication.shared.terminate(nil) }.keyboardShortcut("q")
+        Button(L10n.tr("Quit ScribWave")) { NSApplication.shared.terminate(nil) }.keyboardShortcut("q")
     }
 
     private var status: String {
@@ -141,7 +156,7 @@ private struct MenuContents: View {
         case .preparing: L10n.tr("Preparing…")
         case .asking: L10n.tr("Waiting for your answer…")
         case .translationFailed: L10n.tr("Couldn’t translate dictation")
-        case .idle, .failed, .unpasted, .cancelled, .completed, .sending: L10n.tr("BetterWispr: Ready")
+        case .idle, .failed, .unpasted, .cancelled, .completed, .sending: L10n.tr("ScribWave: Ready")
         }
     }
 
@@ -217,8 +232,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let alert = NSAlert()
             alert.alertStyle = .warning
             alert.messageText = L10n.tr("Couldn’t restore the microphone key")
-            alert.informativeText = L10n.tr("The microphone key may stay remapped after quitting. Keep BetterWispr open to retry in Settings.")
-            alert.addButton(withTitle: L10n.tr("Keep BetterWispr Open"))
+            alert.informativeText = L10n.tr("The microphone key may stay remapped after quitting. Keep ScribWave open to retry in Settings.")
+            alert.addButton(withTitle: L10n.tr("Keep ScribWave Open"))
             alert.addButton(withTitle: L10n.tr("Quit Anyway"))
             guard alert.runModal() == .alertSecondButtonReturn else { return .terminateCancel }
         }

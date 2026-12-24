@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import Foundation
 
 public struct KnownVoice: Codable, Equatable, Sendable {
@@ -18,7 +19,7 @@ public struct VoiceStore: Sendable {
     public let url: URL
 
     public init(url: URL? = nil) {
-        self.url = url ?? URL.applicationSupportDirectory.appendingPathComponent("BetterWispr/Voices.json")
+        self.url = url ?? ScribWaveIdentity.applicationSupport.appendingPathComponent("Voices.json")
     }
 
     private struct File: Codable {

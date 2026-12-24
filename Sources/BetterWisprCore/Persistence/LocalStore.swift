@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import Darwin
 import Foundation
 
@@ -15,7 +16,7 @@ public struct LocalStore: Sendable {
     public var stateURL: URL { directory.appendingPathComponent("workspace.json") }
 
     public init(directory: URL? = nil) {
-        self.init(directory: directory ?? URL.applicationSupportDirectory.appendingPathComponent("BetterWispr", isDirectory: true)) { url in
+        self.init(directory: directory ?? ScribWaveIdentity.applicationSupport) { url in
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         }
     }
@@ -55,7 +56,7 @@ public enum StoreError: LocalizedError {
     case unsupportedVersion(Int)
     public var errorDescription: String? {
         switch self {
-        case .unsupportedVersion(let version): L10n.tr("This workspace uses version %@. Update BetterWispr before opening it.", String(version))
+        case .unsupportedVersion(let version): L10n.tr("This workspace uses version %@. Update ScribWave before opening it.", String(version))
         }
     }
 }

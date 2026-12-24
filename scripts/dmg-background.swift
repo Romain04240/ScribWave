@@ -1,8 +1,9 @@
+// Modified for ScribWave. See NOTICE.
 import AppKit
 import SwiftUI
 
 let size = CGSize(width: 642, height: 406)
-let ink = Color(red: 0.078, green: 0.078, blue: 0.086)
+let ink = Color(red: 0.06, green: 0.15, blue: 0.25)
 
 struct Arrow: Shape {
     func path(in rect: CGRect) -> Path {
@@ -23,7 +24,7 @@ struct Arrow: Shape {
 struct Background: View {
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 0.973, green: 0.965, blue: 0.949), Color(red: 0.929, green: 0.918, blue: 0.894)],
+            LinearGradient(colors: [Color(red: 0.95, green: 0.99, blue: 0.98), Color(red: 0.84, green: 0.94, blue: 0.92)],
                            startPoint: .top, endPoint: .bottom)
             Canvas { context, canvas in
                 for x in stride(from: 9.0, to: canvas.width, by: 18) {

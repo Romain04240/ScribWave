@@ -19,7 +19,7 @@ This is an independent continuation, not an official release of BetterWispr. It 
 - A future expanded review capsule for correcting spelling and punctuation before pasting, plus transparent local learning from confirmed corrections.
 - Reliable audio capture, clear failure states and preservation of dictated text.
 
-These are goals; the historical code has not been rebranded, rebuilt or qualified as ScribWave yet. Do not install a build under this name until the independent identity, updates, permissions and privacy configuration are verified.
+The independent identity and native Contributors and What’s New windows are in development. Packaging, permissions and runtime behavior still require validation before a build can be distributed. See [privacy](PRIVACY.md) and the [verification checklist](docs/community/identity/README.md).
 
 ## Provenance and license
 
@@ -28,3 +28,5 @@ The starting tree is BetterWispr commit [`9e7ce8ef`](https://github.com/opennook
 ## Français
 
 ScribWave poursuit indépendamment la version libre de BetterWispr. L'application communautaire a vocation à rester gratuite, open source et locale par défaut. Aucun achat ni compte ne sera nécessaire pour la dictée locale. La reconnaissance des contributeurs et une gouvernance transparente sont au cœur du projet. Les éventuels services externes restent facultatifs et peuvent avoir leur propre coût. Le projet est en préparation : aucune nouvelle version distribuable n'est encore qualifiée.
+
+L’identité et les fenêtres **Contributeurs** et **Historique des mises à jour** sont en cours de validation. Voir la [provenance en français](docs/community/PROVENANCE.fr.md).

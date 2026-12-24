@@ -1,32 +1,36 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Modified for ScribWave. See NOTICE. -->
 <plist version="1.0">
 <dict>
-    <key>CFBundleIdentifier</key><string>org.betterwispr.app</string>
+    <key>CFBundleIdentifier</key><string>fr.blancconseil.scribwave</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
-    <key>CFBundleName</key><string>BetterWispr</string>
-    <key>CFBundleDisplayName</key><string>BetterWispr</string>
-    <key>CFBundleExecutable</key><string>BetterWispr</string>
+    <key>CFBundleName</key><string>ScribWave</string>
+    <key>CFBundleDisplayName</key><string>ScribWave</string>
+    <key>CFBundleExecutable</key><string>ScribWave</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleShortVersionString</key><string>0.0.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
-    <key>NSAppleEventsUsageDescription</key><string>BetterWispr pauses Music and Spotify, or lowers their volume, while you dictate, and asks Terminal and iTerm2 which tab is in front so Send to Claude presses Return only where Claude Code runs. Each is used only when you turn it on in Settings.</string>
-    <key>NSAudioCaptureUsageDescription</key><string>BetterWispr records the other side of a meeting when you start meeting notes, and lowers or mutes other apps while you dictate when Music mode or Mute other apps while dictating is on. Audio is processed on this Mac, sent to the API connection you select, or sent to ChatGPT when you select Codex subscription transcription. Temporary recordings are deleted afterwards.</string>
-    <key>NSCalendarsFullAccessUsageDescription</key><string>When you connect Calendar, BetterWispr shows your upcoming meetings and reads the event under way as you start meeting notes, to name the note and list who was invited. It reads the calendars already on this Mac and never changes them.</string>
-    <key>NSMicrophoneUsageDescription</key><string>BetterWispr records your microphone when you start dictation. Audio is processed on this Mac, sent to the API connection you select, or sent to ChatGPT when you select Codex subscription transcription. Temporary recordings are deleted afterwards.</string>
-    <key>NSSpeechRecognitionUsageDescription</key><string>BetterWispr uses Apple's on-device speech recognition only when you choose the Apple model. Cloud recognition is never enabled.</string>
+    <key>NSAppleEventsUsageDescription</key><string>ScribWave pauses Music and Spotify, or lowers their volume, while you dictate, and asks Terminal and iTerm2 which tab is in front so Send to Claude presses Return only where Claude Code runs. Each is used only when you turn it on in Settings.</string>
+    <key>NSAudioCaptureUsageDescription</key><string>ScribWave records the other side of a meeting when you start meeting notes, and lowers or mutes other apps while you dictate when Music mode or Mute other apps while dictating is on. Audio is processed on this Mac, sent to the API connection you select, or sent to ChatGPT when you select Codex subscription transcription. Temporary recordings are deleted afterwards.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key><string>When you connect Calendar, ScribWave shows your upcoming meetings and reads the event under way as you start meeting notes, to name the note and list who was invited. It reads the calendars already on this Mac and never changes them.</string>
+    <key>NSMicrophoneUsageDescription</key><string>ScribWave records your microphone when you start dictation. Audio is processed on this Mac, sent to the API connection you select, or sent to ChatGPT when you select Codex subscription transcription. Temporary recordings are deleted afterwards.</string>
+    <key>NSSpeechRecognitionUsageDescription</key><string>ScribWave uses Apple's on-device speech recognition only when you choose the Apple model. Cloud recognition is never enabled.</string>
     <key>NSAppTransportSecurity</key>
     <dict><key>NSAllowsLocalNetworking</key><true/></dict>
-    <!-- Anonymous usage telemetry to PostHog. Supply POSTHOG_API_KEY and POSTHOG_HOST in the
-         environment (or these two values); while both are empty the no-op transport is active and
-         nothing leaves the Mac. See PRIVACY.md and TelemetryConfiguration.swift. -->
-    <key>BetterWisprTelemetryEndpoint</key><string></string>
-    <key>BetterWisprTelemetryWriteKey</key><string></string>
-    <key>SUFeedURL</key><string>https://github.com/opennookorg/betterwispr/releases/latest/download/appcast.xml</string>
-    <key>SUPublicEDKey</key><string>QAcU47kj1MAVrne6SZCZ9c8XhIE0pOP/v3dCIEn+wH0=</string>
+    <!-- ScribWave distribution is disabled pending an approved public feed and EdDSA key. -->
+    <key>ScribWaveUpdatesEnabled</key><false/>
+    <key>SUEnableAutomaticChecks</key><false/>
+    <key>SUAutomaticallyUpdate</key><false/>
+    <key>SUAllowsAutomaticUpdates</key><false/>
+    <key>SUEnableSystemProfiling</key><false/>
+    <key>SUAllowsPackageUpdates</key><false/>
+    <key>SUVerifyUpdateBeforeExtraction</key><true/>
+    <key>SURequireSignedFeed</key><true/>
+    <key>SUSignedFeedFailureExpirationInterval</key><integer>0</integer>
 </dict>
 </plist>

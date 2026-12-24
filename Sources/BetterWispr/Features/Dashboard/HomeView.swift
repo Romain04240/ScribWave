@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import AppKit
 import BetterWisprCore
 import SwiftUI
@@ -182,7 +183,7 @@ private struct DictationPanel: View {
                     .foregroundStyle(.secondary)
             }
         } else if !model.microphoneGranted {
-            Text(L10n.tr("BetterWispr needs your microphone to hear you."))
+            Text(L10n.tr("ScribWave needs your microphone to hear you."))
                 .foregroundStyle(.secondary)
         } else if modelMissing {
             Text(L10n.tr("Download %@ once, then dictate offline.", String(model.selectedModel.localizedName)))

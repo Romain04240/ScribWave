@@ -65,7 +65,7 @@ class LocalizationToolsTests(unittest.TestCase):
     def fake_app(self, native_layout=False):
         app = self.workspace / 'Fixture.app'
         write_plist(app / 'Contents/Info.plist', self.info)
-        core = app / 'Contents/Resources/BetterWispr_BetterWisprCore.bundle'
+        core = app / 'Contents/Resources/ScribWave_BetterWisprCore.bundle'
         if native_layout:
             core = core / 'Contents/Resources'
         shutil.copytree(self.root / CORE, core)

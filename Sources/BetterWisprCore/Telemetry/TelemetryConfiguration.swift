@@ -1,19 +1,13 @@
+// Modified for ScribWave. See NOTICE.
 import Foundation
 
-/// Where telemetry goes, in one place, with no key in the repository.
-///
-/// Supply `POSTHOG_API_KEY` and `POSTHOG_HOST` in the app's environment at
-/// launch. The key and host fall back to the empty
-/// `BetterWisprTelemetryWriteKey` and `BetterWisprTelemetryEndpoint` values in
-/// `Resources/Info.plist`, so a build without both stays inert.
-/// `POSTHOG_GEOIP_DISABLE=false` allows PostHog to derive a location from the
-/// IP; by default `$geoip_disable` is true on every event.
+/// Configuration parser retained for historical transport tests.
 public struct TelemetryConfiguration: Equatable, Sendable {
-    public static let apiKeyEnvironmentKey = "POSTHOG_API_KEY"
-    public static let hostEnvironmentKey = "POSTHOG_HOST"
-    public static let geoipEnvironmentKey = "POSTHOG_GEOIP_DISABLE"
-    public static let writeKeyInfoKey = "BetterWisprTelemetryWriteKey"
-    public static let endpointInfoKey = "BetterWisprTelemetryEndpoint"
+    public static let apiKeyEnvironmentKey = "SCRIBWAVE_POSTHOG_API_KEY"
+    public static let hostEnvironmentKey = "SCRIBWAVE_POSTHOG_HOST"
+    public static let geoipEnvironmentKey = "SCRIBWAVE_POSTHOG_GEOIP_DISABLE"
+    public static let writeKeyInfoKey = "ScribWaveTelemetryWriteKey"
+    public static let endpointInfoKey = "ScribWaveTelemetryEndpoint"
 
     /// PostHog's ingest host, without `/batch/`; nil when none is set.
     public let host: URL?

@@ -62,13 +62,13 @@ import Testing
         return url
     }
     let day: TimeInterval = 24 * 3600
-    let abandoned = try file("betterwispr-\(UUID().uuidString).caf", age: day + 60)
+    let abandoned = try file("scribwave-\(UUID().uuidString).caf", age: day + 60)
     let kept = [
-        try file("betterwispr-\(UUID().uuidString).caf", age: day - 60),
-        try file("betterwispr-warm-up-noise.caf", age: day * 2),
-        try file("betterwispr-warm-up-\(UUID().uuidString).caf", age: day * 2),
-        try file("betterwispr-meeting-\(UUID().uuidString).caf", age: day * 2),
-        try file("betterwispr-\(UUID().uuidString).wav", age: day * 2),
+        try file("scribwave-\(UUID().uuidString).caf", age: day - 60),
+        try file("scribwave-warm-up-noise.caf", age: day * 2),
+        try file("scribwave-warm-up-\(UUID().uuidString).caf", age: day * 2),
+        try file("scribwave-meeting-\(UUID().uuidString).caf", age: day * 2),
+        try file("scribwave-\(UUID().uuidString).wav", age: day * 2),
     ]
 
     AudioRecorder.removeLeftovers(in: folder, now: now)

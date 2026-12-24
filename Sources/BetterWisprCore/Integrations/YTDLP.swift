@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import CryptoKit
 import Darwin
 import Foundation
@@ -38,10 +39,10 @@ public struct MediaLink: Equatable, Sendable {
 public enum YTDLP {
     static let release = URL(string: "https://github.com/yt-dlp/yt-dlp/releases/latest/download/")!
     static let asset = "yt-dlp_macos"
-    static let progressMark = "betterwispr-progress"
+    static let progressMark = "scribwave-progress"
 
     /// BetterWispr's own copy, installed only by an explicit action.
-    public static var installed: URL { URL.applicationSupportDirectory.appending(path: "BetterWispr/Tools/yt-dlp") }
+    public static var installed: URL { ScribWaveIdentity.applicationSupport.appending(path: "Tools/yt-dlp") }
 
     public static var executable: URL? {
         FileManager.default.isExecutableFile(atPath: installed.path) ? installed : find("yt-dlp")
@@ -119,7 +120,7 @@ public enum YTDLP {
                                    then use: (_ audio: URL, _ title: String) async throws -> T) async throws -> T {
         guard let executable else { throw YTDLPError.notInstalled }
         try Task.checkCancellation()
-        let directory = FileManager.default.temporaryDirectory.appending(path: "betterwispr-media-\(UUID().uuidString)")
+        let directory = FileManager.default.temporaryDirectory.appending(path: "\(ScribWaveIdentity.temporaryPrefix)media-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         defer { try? FileManager.default.removeItem(at: directory) }
         let outputURL = directory.appending(path: "output")

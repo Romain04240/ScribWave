@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import AppKit
 import BetterWisprCore
 import Carbon.HIToolbox
@@ -31,6 +32,11 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
+                SettingsSection(L10n.tr("ScribWave")) {
+                    ProjectWindowButton(.contributors)
+                    ProjectWindowButton(.history)
+                }
+
                 SettingsSection(L10n.tr("Appearance")) {
                     SettingRow(L10n.tr("Theme")) {
                         Picker(L10n.tr("Theme"), selection: setting(\.theme)) {
@@ -182,7 +188,7 @@ struct SettingsView: View {
                     if model.settings.sendToClaude {
                         ForEach(terminals, id: \.bundleID) { terminal in
                             RowDivider()
-                            SettingRow(terminal.name, caption: terminal.allowed ? L10n.tr("Allowed to tell BetterWispr which tab is in front.") : L10n.tr("BetterWispr asks %@ which tab is in front, to send only where Claude Code runs. Open %@ to allow it.", String(terminal.name), String(terminal.name))) {
+                            SettingRow(terminal.name, caption: terminal.allowed ? L10n.tr("Allowed to tell ScribWave which tab is in front.") : L10n.tr("ScribWave asks %@ which tab is in front, to send only where Claude Code runs. Open %@ to allow it.", String(terminal.name), String(terminal.name))) {
                                 if !terminal.allowed {
                                     Button(L10n.tr("Allow…")) { Task { await ClaudePrompt.requestTerminalPermission(); permissionCheck += 1 } }
                                         .disabled(!terminal.isOpen)
@@ -203,7 +209,7 @@ struct SettingsView: View {
                 SendKeysSection(model: model)
 
                 SettingsSection(L10n.tr("App")) {
-                    SettingToggle(L10n.tr("Show in Dock"), caption: L10n.tr("When off, use the menu bar to open BetterWispr. Your dictation shortcut still works."), isOn: setting(\.showInDock))
+                    SettingToggle(L10n.tr("Show in Dock"), caption: L10n.tr("When off, use the menu bar to open ScribWave. Your dictation shortcut still works."), isOn: setting(\.showInDock))
                     RowDivider()
                     SettingToggle(L10n.tr("Dictation sounds"), caption: L10n.tr("Soft cues when dictation starts listening, finishes, cancels or needs attention. Quiet during meeting capture."), isOn: setting(\.soundEffects))
                     if model.settings.soundEffects {
@@ -253,13 +259,13 @@ struct SettingsView: View {
                     RowDivider()
                     SettingToggle(L10n.tr("Pause music while dictating"), caption: model.settings.musicModeWhileDictating
                                       ? L10n.tr("Music mode replaces this. Turn it off to use it instead.")
-                                      : L10n.tr("Pauses Music and Spotify while you speak, then resumes them. On by default. macOS asks for permission for each of these apps that is open when BetterWispr starts or when you turn this on."), isOn: pauseMediaWhileDictating)
+                                      : L10n.tr("Pauses Music and Spotify while you speak, then resumes them. On by default. macOS asks for permission for each of these apps that is open when ScribWave starts or when you turn this on."), isOn: pauseMediaWhileDictating)
                         .disabled(model.settings.musicModeWhileDictating)
                     if #available(macOS 14.2, *) {
                         RowDivider()
                         SettingToggle(L10n.tr("Mute other apps while dictating"), caption: model.settings.musicModeWhileDictating
                                           ? L10n.tr("Music mode replaces this. Turn it off to use it instead.")
-                                          : L10n.tr("Silences other apps, such as a video in your browser, while you speak. Videos keep playing silently, and your volume and mute settings don’t change. Nothing is muted if meeting notes are recording, or if a browser or a known call app such as Zoom, Teams or FaceTime is using the microphone when you start. Any other call goes silent while you speak. On by default. macOS asks to use system audio the first time it mutes. Whether other apps come back on their own if BetterWispr crashes during a dictation hasn’t been tested."), isOn: muteOtherAppsWhileDictating)
+                                          : L10n.tr("Silences other apps, such as a video in your browser, while you speak. Videos keep playing silently, and your volume and mute settings don’t change. Nothing is muted if meeting notes are recording, or if a browser or a known call app such as Zoom, Teams or FaceTime is using the microphone when you start. Any other call goes silent while you speak. On by default. macOS asks to use system audio the first time it mutes. Whether other apps come back on their own if ScribWave crashes during a dictation hasn’t been tested."), isOn: muteOtherAppsWhileDictating)
                             .disabled(model.settings.musicModeWhileDictating)
                     }
                     RowDivider()
@@ -301,12 +307,12 @@ struct SettingsView: View {
                         }
                     }
                     RowDivider()
-                    SettingToggle(L10n.tr("Open at login"), caption: L10n.tr("Have BetterWispr ready when your Mac starts."), isOn: setting(\.launchAtLogin))
+                    SettingToggle(L10n.tr("Open at login"), caption: L10n.tr("Have ScribWave ready when your Mac starts."), isOn: setting(\.launchAtLogin))
                     RowDivider()
                     SettingToggle(L10n.tr("Save dictation history"), caption: model.settings.saveHistory ? L10n.tr("Keep text on this Mac so you can find and reuse it, and the audio of dictations that couldn’t be transcribed. Turning this off deletes that audio.") : L10n.tr("New dictations aren’t saved and no audio is kept. Dictations already saved stay, and Keep history deletes nothing while this is off."), isOn: setting(\.saveHistory))
                     if model.settings.saveHistory {
                         RowDivider()
-                        SettingRow(L10n.tr("Keep history"), caption: L10n.tr("Older dictations are deleted from this Mac when BetterWispr opens and after each dictation. Usage totals and Insights count only the dictations kept. Audio kept from failed dictations follows the same age limit.")) {
+                        SettingRow(L10n.tr("Keep history"), caption: L10n.tr("Older dictations are deleted from this Mac when ScribWave opens and after each dictation. Usage totals and Insights count only the dictations kept. Audio kept from failed dictations follows the same age limit.")) {
                             HStack(spacing: 8) {
                                 Picker(L10n.tr("Keep history"), selection: Binding(
                                     get: { model.settings.historyRetention },
@@ -378,9 +384,7 @@ struct SettingsView: View {
                 }
 
                 SettingsSection(L10n.tr("Privacy")) {
-                    SettingToggle(L10n.tr("Share anonymous usage data"), caption: L10n.tr("Counts, never content: app and macOS version, chip type, how long and how many words each dictation had, its speech model, whether formatting ran, whether transcription failed, models added or removed, when meeting notes start and stop, onboarding steps reached, and which settings you change, as the setting name and chosen option."), isOn: setting(\.telemetryEnabled))
-                } footer: {
-                    Text(L10n.tr("Never sent: recordings, transcripts, clipboard contents, window titles, file paths, meeting content, prompts or API keys. A random install ID in your Keychain stands in for an account and is replaced when you turn this off. Turning this off stops every send at once and deletes queued events; unsent events otherwise stay on this Mac, at most 500."))
+                    Text(L10n.tr("ScribWave does not send usage telemetry."))
                 }
 
                 SettingsSection(L10n.tr("Voice commands")) {
@@ -605,8 +609,8 @@ private struct ShortcutRecorder: View {
     private var placeholder: String { kind == .dictation ? "" : L10n.tr("Set Shortcut…") }
     private var defaultShortcut: DictationShortcut? {
         switch kind {
-        case .dictation: .optionSpace
-        case .format: .fnControl
+        case .dictation: .scribWaveDefault
+        case .format: .scribWaveFormatDefault
         case .cancel, .selectedText: nil
         }
     }
@@ -662,7 +666,7 @@ private struct ShortcutRecorder: View {
     @ViewBuilder private var microphoneKeyOption: some View {
         if kind == .dictation, shortcut == .f5 || model.microphoneKeyRecoveryNeeded {
             SettingToggle(L10n.tr("Use the internal keyboard’s microphone key"),
-                          caption: L10n.tr("Press the microphone key without Fn. Turning this off or quitting BetterWispr restores its Apple action."),
+                          caption: L10n.tr("Press the microphone key without Fn. Turning this off or quitting ScribWave restores its Apple action."),
                           isOn: Binding(get: { model.microphoneKeyOptionEnabled }, set: model.setMicrophoneKeyRemapped))
                 .disabled(model.isBusy || model.capturingRecorder != nil || model.microphoneKeyRecoveryNeeded)
             if model.microphoneKeyRecoveryNeeded {

@@ -378,12 +378,12 @@ import Testing
     #expect(transitions == [true, false, true, false])
 }
 
-@Test func savedSettingsWithoutAFormatShortcutGetFnControl() throws {
+@Test func savedSettingsWithoutAFormatShortcutUseScribWaveDefault() throws {
     let saved = try JSONEncoder().encode(AppSettings())
     var object = try #require(try JSONSerialization.jsonObject(with: saved) as? [String: Any])
     object.removeValue(forKey: "formatShortcut")
     let settings = try JSONDecoder().decode(AppSettings.self, from: JSONSerialization.data(withJSONObject: object))
-    #expect(settings.formatShortcut == .fnControl)
+    #expect(settings.formatShortcut == .scribWaveFormatDefault)
 }
 
 @Test @MainActor func cancelShortcutRefusesTheDictationShortcutAndAModifierAloneThenSavesAKeyAndClears() throws {
@@ -404,7 +404,7 @@ import Testing
     model.changeCancelShortcut(f19)
     #expect(model.settings.cancelShortcut == f19)
     model.changeShortcut(f19)
-    #expect(model.settings.shortcut == .optionSpace)
+    #expect(model.settings.shortcut == .scribWaveDefault)
     model.changeCancelShortcut(nil)
     #expect(model.settings.cancelShortcut == nil)
 }
@@ -443,7 +443,7 @@ import Testing
     model.changeShortcut(f18)
     model.suspendShortcut()
     model.changeCancelShortcut(f18)
-    #expect(model.settings.shortcut == .optionSpace)
+    #expect(model.settings.shortcut == .scribWaveDefault)
     #expect(model.settings.cancelShortcut == f17)
 
     model.registerShortcut()

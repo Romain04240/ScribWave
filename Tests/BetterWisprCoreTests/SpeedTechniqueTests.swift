@@ -70,7 +70,7 @@ import Testing
     let url = try WarmUpClip.url()
     #expect(try WarmUpClip.url() == url)
     // A cached clip of the older, quieter amplitude must not be reused.
-    #expect(url.lastPathComponent == "betterwispr-warm-up-noise.caf")
+    #expect(url.lastPathComponent == "scribwave-warm-up-noise.caf")
     let file = try AVAudioFile(forReading: url)
     #expect(file.processingFormat.sampleRate == 16_000)
     #expect(file.processingFormat.channelCount == 1)

@@ -1,0 +1,5 @@
+ScribWave
+Based on BetterWispr, copyright 2026 Kartik Labhshetwar.
+Historical source: https://github.com/opennookorg/betterwispr/commit/9e7ce8ef71428796128b757c610fd10c89f89540
+Licensed under the Apache License, Version 2.0. See LICENSE and the third-party notices in Resources/Licenses.
+ScribWave modifications include application identity, resource packaging, credits, release history, isolated storage and defaults, and release and telemetry configuration. See Git history for the files changed.

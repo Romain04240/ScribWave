@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 @preconcurrency import AVFoundation
 import CoreAudio
 import Foundation
@@ -16,7 +17,7 @@ final class SystemAudioTap {
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
-    private let queue = DispatchQueue(label: "org.betterwispr.meeting-tap", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "\(ScribWaveIdentity.bundleIdentifier).meeting-tap", qos: .userInitiated)
     private let muteBehavior: CATapMuteBehavior
 
     init(muteBehavior: CATapMuteBehavior = .unmuted) {
@@ -25,13 +26,13 @@ final class SystemAudioTap {
 
     func prepare() async throws -> AVAudioFormat {
         let description = CATapDescription(stereoGlobalTapButExcludeProcesses: Self.ownProcess().map { [$0] } ?? [])
-        description.name = "BetterWispr Meeting Tap"
+        description.name = "ScribWave Meeting Tap"
         description.isPrivate = true
         description.muteBehavior = muteBehavior
         try check(AudioHardwareCreateProcessTap(description, &tapID), tapID, L10n.tr("create the system audio tap"))
         let aggregate: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "BetterWispr Meeting Audio",
-            kAudioAggregateDeviceUIDKey: "org.betterwispr.meeting-tap.\(UUID().uuidString)",
+            kAudioAggregateDeviceNameKey: "ScribWave Meeting Audio",
+            kAudioAggregateDeviceUIDKey: "\(ScribWaveIdentity.bundleIdentifier).meeting-tap.\(UUID().uuidString)",
             kAudioAggregateDeviceIsPrivateKey: true,
             kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: description.uuid.uuidString, kAudioSubTapDriftCompensationKey: true]],
             kAudioAggregateDeviceTapAutoStartKey: true,

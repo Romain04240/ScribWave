@@ -1,13 +1,14 @@
 // swift-tools-version: 6.2
+// Modified for ScribWave. See NOTICE.
 import PackageDescription
 
 let package = Package(
-    name: "BetterWispr",
+    name: "ScribWave",
     defaultLocalization: "en",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "BetterWispr", targets: ["BetterWispr"]),
-        .executable(name: "BetterWisprCLI", targets: ["BetterWisprCLI"]),
+        .executable(name: "ScribWave", targets: ["BetterWispr"]),
+        .executable(name: "ScribWaveCLI", targets: ["BetterWisprCLI"]),
         .library(name: "BetterWisprCore", targets: ["BetterWisprCore"])
     ],
     dependencies: [
@@ -26,6 +27,7 @@ let package = Package(
         .executableTarget(
             name: "BetterWispr",
             dependencies: ["BetterWisprCore", .product(name: "Sparkle", package: "Sparkle")],
+            resources: [.copy("ProjectNotes")],
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
         .executableTarget(name: "BetterWisprCLI", dependencies: ["BetterWisprCore"]),

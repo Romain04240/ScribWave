@@ -1,6 +1,6 @@
 SHELL := /bin/bash -o pipefail
 
-APP_NAME     = BetterWispr
+APP_NAME     = ScribWave
 DERIVED_DIR  = .build
 APP_DEBUG    = $(DERIVED_DIR)/debug/$(APP_NAME).app
 APP_RELEASE  = $(DERIVED_DIR)/release/$(APP_NAME).app
@@ -8,7 +8,7 @@ VERSION     := $(shell tr -d '[:space:]' < VERSION)
 DMG_NAME     = $(APP_NAME)-$(VERSION).dmg
 DMG_DIR      = release
 MODEL       ?= parakeet-v3
-CLI          = $(DERIVED_DIR)/debug/BetterWisprCLI
+CLI          = $(DERIVED_DIR)/debug/ScribWaveCLI
 NO_NET       = sandbox-exec -p '(version 1) (allow default) (deny network*)'
 SAMPLES      = $(DERIVED_DIR)/samples
 
@@ -19,10 +19,10 @@ help: ## Show this help
 
 dev: test run ## Local testing: build, run all checks, then launch the debug app
 
-setup-notary: ## Save BetterWispr notarization credentials in Keychain (once)
+setup-notary: ## Report signing availability
 	@bash scripts/release.sh --setup-notary
 
-ship: ## Build, sign, notarize and staple separate Apple Silicon and Intel DMGs
+ship: ## Report release availability
 	@bash scripts/release.sh
 
 build: ## Debug app bundle
@@ -52,7 +52,7 @@ lint: ## Check for compiler warnings
 	@swift build 2>&1 | grep -E "warning:|error:" || echo "No warnings."
 
 offline-test: ## Download MODEL, then transcribe speech and silence with networking denied
-	@swift build --product BetterWisprCLI 2>&1 | tail -1
+	@swift build --product ScribWaveCLI 2>&1 | tail -1
 	@$(CLI) --download-model $(MODEL)
 	@mkdir -p $(SAMPLES)
 	@test -f $(SAMPLES)/jfk.wav || curl -fsSL https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav -o $(SAMPLES)/jfk.wav

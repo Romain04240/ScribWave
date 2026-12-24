@@ -1,5 +1,76 @@
-# Working identity
+# ScribWave identity and verification
 
-ScribWave was selected on 24 December 2026 for its international readability. Searches for the exact name did not show an existing GitHub repository or an identifiable competing product; this is preliminary, not trademark clearance. The name is not tied to a domain reservation. English is the primary language for the project documentation, with French provided as well.
+ScribWave was selected on 24 December 2026. The original project’s Go to
+GitHub and issue links now point to ScribWave. The former funding link and
+external changelog buttons have been removed. Historical credits link directly
+to the public records on GitHub when selected.
 
-The first icon concept is a deep navy tile, open speech bubble, green audio waveform evolving into a warm writing line. It is not integrated into a build. Final icon export, accessibility and small-size testing, app identifier and all distribution metadata remain pending approval.
+## Inventory
+
+| Surface | ScribWave development configuration |
+| --- | --- |
+| Identity | `ScribWave.app`, executable `ScribWave`, CLI product `ScribWaveCLI`, bundle identifier `fr.blancconseil.scribwave`. Internal Swift type and target names are retained for source compatibility. |
+| Artwork | [ScribWave icon concept](icon-concept.png) inspired the new navy/green/amber SwiftUI speech waveform. The shared vector draws the app icon, menu-bar template, About and onboarding branding. The DMG stages the same app icon and uses a new color palette. The microphone, stop and recording controls in the capsule are functional symbols. |
+| Local workspace | `~/Library/Application Support/ScribWave` for settings, transcription and meeting data, learned terms, failed audio, models, tools and sound overrides. No migration in this change. Removed the inherited cleanup of the shared FluidAudio speaker directory. |
+| Settings and permissions | macOS uses the new bundle identity for preferences, app permission descriptions and login items. Keychain services use `fr.blancconseil.scribwave.*`. |
+| Temporary material | `scribwave-` audio/shell prefixes used both when creating disposable files and when sweeping them. Model markers use `.scribwave-installed`. |
+| Keyboard shortcuts | Carbon signature `SCRW`, dictation default Control–Command–Return and formatting default Control–Command–F8. Custom choices remain available, and the optional microphone remap continues to guard against existing keyboard mappings. |
+| URL schemes | No custom scheme registered. The separately named `scribwave` MCP integration is over standard input/output and remains opt-in. |
+| Privacy | An inert application telemetry bridge, off defaults, no manifest endpoint or key. Explicit integrations continue to work through their selected third-party endpoints. |
+| Updates | Sparkle 2.10 kept dormant. No upstream feed or key, no public ScribWave key or active feed. Release/signing commands fail closed. |
+| Attribution | Original LICENSE, historical archive, original attribution and bundled dependency licenses preserved. New [NOTICE](../../../NOTICE) accompanies the bundle. |
+
+## Credit sources
+
+[ContributorCredits.swift](../../../Sources/BetterWispr/Features/About/ContributorCredits.swift)
+is the app’s source of truth. Each row links to a historical pull request
+or commit. The original author is verified against the initial commit
+`ac6e71e` and LICENSE. Where the archived commit used a display name or a
+team name, the public PR author login was preferred. Mike Lyons is credited
+as a co-author of `6b51601`, recorded in that public commit. Romain’s
+historical work includes #89 and #113, while the ScribWave section credits
+his role in this project via its repository. Automation identities and
+co-author bots are excluded. Historical credits may include public work
+outside the pinned source tree, such as #135–138. No integration or current
+participation is inferred from those credits.
+
+## Enabling updates later
+
+Keep `ScribWaveUpdatesEnabled` false until a public downloadable ScribWave
+release, its signed appcast and the approved ScribWave EdDSA public key are
+available. Bundle the exact feed URL
+`https://github.com/Romain04240/ScribWave/releases/latest/download/appcast.xml`
+and `SUPublicEDKey` before switching the flag. The app fixes the feed origin in
+code and requires signed feeds, signature verification before extracting
+archives, no signing-failure expiry and no installer-package updates.
+Generate the appcast with the approved Sparkle distribution as part of
+release preparation. Private repository access tokens belong outside the
+application. [Sparkle configuration](https://sparkle-project.org/documentation/customization/).
+
+## Verify before distribution
+
+The Mac’s load remained far above its ten logical CPUs, with more than
+160 GB free. Swift syntax parsing and checks with local fixtures are
+possible under these conditions. No app build or launch was performed.
+
+When load is stable and disk space still exceeds 160 GB, use a fresh scratch
+directory, for example:
+
+```sh
+SCRIBWAVE_BUILD_DIR="$PWD/.build-scribwave-identity" bash scripts/build-app.sh debug arm64
+swift test -j 2 --scratch-path "$PWD/.build-scribwave-identity" --arch arm64 --filter 'Localization|Shortcut|Telemetry|MCPServer'
+```
+
+1. Check the resulting app metadata, SwiftPM resources, licenses and icon at
+   menu-bar and Finder sizes. In an isolated macOS account, open both windows
+   from the app menu, menu bar, About and Settings with mouse and keyboard.
+   Repeat in English and French. Confirm Command–W closes each independently.
+2. With an empty synthetic workspace, confirm the unavailable update status,
+   no update request or telemetry traffic, and no access to a synthetic
+   sibling BetterWispr workspace. Verify shortcut registration and cancellation
+   with synthetic text. Do not use the live account to grant test permissions.
+3. Once ephemeral signing for an isolated test is authorized, use distinct
+   test feed/key material and synthetic releases. Verify that Sparkle accepts a
+   properly signed update and rejects unsigned or tampered appcasts, archives
+   or release notes. The release route remains inactive until Romain approves
+   the production public key, signing process and hosted appcast.

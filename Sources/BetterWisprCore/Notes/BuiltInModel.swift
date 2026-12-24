@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import CryptoKit
 import Foundation
 import WhisperKit
@@ -9,7 +10,7 @@ public enum BuiltInModel {
     static let revision = "f6d5376be1edb4d416d56da11e5397a961aca8ae"
     static let fileName = "Qwen3.5-2B-Q4_K_M.gguf"
     static let pinned = PinnedFile(byteCount: 1_280_835_840, sha256: "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223")
-    static let marker = ".betterwispr-installed"
+    static let marker = ".scribwave-installed"
 
     public static var directory: URL {
         WhisperKitProvider.defaultModelsDirectory.appending(path: "models/\(repo)", directoryHint: .isDirectory)

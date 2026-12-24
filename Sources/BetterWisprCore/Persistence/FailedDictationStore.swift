@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import Foundation
 
 /// A dictation whose audio was recorded but couldn't be transcribed, kept so it can be transcribed again.
@@ -19,8 +20,8 @@ public struct FailedDictationStore: Sendable {
     public let directory: URL
 
     public init(directory: URL? = nil) {
-        self.directory = directory ?? URL.applicationSupportDirectory
-            .appendingPathComponent("BetterWispr/Failed Dictations", isDirectory: true)
+        self.directory = directory ?? ScribWaveIdentity.applicationSupport
+            .appending(path: "Failed Dictations", directoryHint: .isDirectory)
     }
 
     /// Copies the recording in and returns where it was kept, then removes the oldest beyond the limits.

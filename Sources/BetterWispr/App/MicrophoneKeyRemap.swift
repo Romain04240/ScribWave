@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import BetterWisprCore
 import Darwin
 import Foundation
@@ -297,10 +298,10 @@ final class MicrophoneKeyRemap {
 
         var errorDescription: String? {
             switch self {
-            case .keyboard: L10n.tr("BetterWispr couldn’t identify a single supported internal keyboard.")
-            case .conflict: L10n.tr("Another keyboard mapping is active. BetterWispr left the keyboard settings alone.")
+            case .keyboard: L10n.tr("ScribWave couldn’t identify a single supported internal keyboard.")
+            case .conflict: L10n.tr("Another keyboard mapping is active. ScribWave left the keyboard settings alone.")
             case .write: L10n.tr("macOS couldn’t verify the microphone key change. Check Input Monitoring in System Settings.")
-            case .inUse: L10n.tr("Another BetterWispr process is using the microphone key.")
+            case .inUse: L10n.tr("Another ScribWave process is using the microphone key.")
             }
         }
     }

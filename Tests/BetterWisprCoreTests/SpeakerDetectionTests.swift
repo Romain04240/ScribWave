@@ -156,7 +156,7 @@ private func turn(_ voice: Int, _ start: Float, _ end: Float) -> SpeakerSegment 
     func add(_ model: String) throws {
         try FileManager.default.createDirectory(at: directory.appending(path: model), withIntermediateDirectories: true)
     }
-    let marker = directory.appending(path: ".betterwispr-installed")
+    let marker = directory.appending(path: ".scribwave-installed")
 
     try Data().write(to: marker)
     #expect(!SpeakerDetection.isInstalled(at: directory))

@@ -28,9 +28,9 @@ def inspect(app, root):
     assert permissions, 'English fallback permission descriptions are missing'
     assert {key: value for key, value in info.items() if key.endswith('UsageDescription')} == permissions
     resources = app / 'Contents/Resources'
-    core = resources / 'BetterWispr_BetterWisprCore.bundle'
+    core = resources / 'ScribWave_BetterWisprCore.bundle'
     assert core.is_dir(), 'The native Core localization bundle is missing'
-    assert not (app / 'Contents/MacOS/BetterWispr_BetterWisprCore.bundle').exists(), 'Duplicate Core resources'
+    assert not (app / 'Contents/MacOS/ScribWave_BetterWisprCore.bundle').exists(), 'Duplicate Core resources'
     core_resources = core / 'Contents/Resources' if (core / 'Contents/Resources').is_dir() else core
     assert languages(core_resources) == set(expected), 'Packaged Core locales differ from source locales'
     permission_languages = {folder.stem for folder in resources.glob('*.lproj')

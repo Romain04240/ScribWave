@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import AppKit
 import BetterWisprCore
 import SwiftUI
@@ -17,7 +18,7 @@ enum OnboardingStep: Int, CaseIterable {
     var subtitle: String {
         switch self {
         case .welcome: L10n.tr("Speak in any app and your words appear where your cursor is.")
-        case .permissions: L10n.tr("BetterWispr needs your microphone to hear you. Accessibility lets it paste text for you.")
+        case .permissions: L10n.tr("ScribWave needs your microphone to hear you. Accessibility lets it paste text for you.")
         case .model: L10n.tr("Choose a speech model. Downloaded models run offline.")
         case .practice: L10n.tr("Say a sentence and watch it turn into text.")
         }
@@ -130,7 +131,7 @@ struct OnboardingView: View {
                 : L10n.tr("Press %@ to start dictating", shortcut), systemImage: "keyboard")
             Label(L10n.tr("Built-in models keep your audio on this Mac"), systemImage: "lock.fill")
             Label(L10n.tr("Add names and terms in Vocabulary"), systemImage: "character.book.closed")
-            Label(L10n.tr("Anonymous usage counts help improve BetterWispr. Turn them off in Settings › Privacy."), systemImage: "chart.bar")
+            Label(L10n.tr("ScribWave does not send usage telemetry."), systemImage: "lock.shield")
         }
         .font(.body)
         .foregroundStyle(.secondary)

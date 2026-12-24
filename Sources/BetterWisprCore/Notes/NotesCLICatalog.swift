@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import Foundation
 
 public struct NotesCLIModel: Identifiable, Equatable, Sendable {
@@ -30,7 +31,7 @@ public struct NotesCLICatalog: Sendable {
                 var params: [String: Any] = ["limit": 100, "includeHidden": false]
                 if let cursor { params["cursor"] = cursor }
                 let messages: [[String: Any]] = [
-                    ["id": 1, "method": "initialize", "params": ["clientInfo": ["name": "betterwispr", "version": "0.1.0"]]],
+                    ["id": 1, "method": "initialize", "params": ["clientInfo": ["name": "scribwave", "version": "0.1.0"]]],
                     ["method": "initialized"], ["id": 2, "method": "model/list", "params": params],
                 ]
                 let input = try messages.map { String(decoding: try JSONSerialization.data(withJSONObject: $0), as: UTF8.self) }.joined(separator: "\n") + "\n"

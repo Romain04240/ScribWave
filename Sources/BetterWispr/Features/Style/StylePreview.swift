@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import BetterWisprCore
 import Foundation
 
@@ -16,7 +17,7 @@ struct StylePreview {
     }
 
     var spokenTitle: String { localized("You say") }
-    var cleanedTitle: String { localized("BetterWispr types") }
+    var cleanedTitle: String { localized("ScribWave types") }
 
     var lightCleanupDetail: String {
         localized("Removes filler words like “um” and “you know”, stutters like “we we”, and corrections like “at 5, no, at 6”.")

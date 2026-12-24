@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import CoreML
 import Foundation
 @preconcurrency import WhisperKit
@@ -9,7 +10,7 @@ public final class WhisperKitProvider: SpeechProvider {
     /// Language codes automatic detection chooses from; empty allows every language the model knows.
     public var detectionLanguages: Set<String> = []
     public nonisolated static var defaultModelsDirectory: URL {
-        URL.applicationSupportDirectory.appending(path: "BetterWispr/Models", directoryHint: .isDirectory)
+        ScribWaveIdentity.applicationSupport.appending(path: "Models", directoryHint: .isDirectory)
     }
     private let modelsDirectory: URL
     private var runtime: WhisperKit?
@@ -27,7 +28,7 @@ public final class WhisperKitProvider: SpeechProvider {
         let hub = HubApiWrapper(downloadBase: modelsDirectory)
         let modelFolder = hub.localRepoLocation(.init(id: "argmaxinc/whisperkit-coreml")).appending(path: model.modelName)
         let tokenizerFolder = hub.localRepoLocation(.init(id: tokenizerName))
-        guard FileManager.default.fileExists(atPath: modelFolder.appending(path: ".betterwispr-installed").path) else { return false }
+        guard FileManager.default.fileExists(atPath: modelFolder.appending(path: ".scribwave-installed").path) else { return false }
         let assets = ["MelSpectrogram", "AudioEncoder", "TextDecoder"]
         return assets.allSatisfy { name in
             ["mlmodelc", "mlpackage"].contains { FileManager.default.fileExists(atPath: modelFolder.appending(path: "\(name).\($0)").path) }
@@ -89,7 +90,7 @@ public final class WhisperKitProvider: SpeechProvider {
         try Task.checkCancellation()
         // A partial download must remain installable instead of appearing ready in the dashboard.
         if download {
-            try Data(model.modelName.utf8).write(to: modelFolder.appending(path: ".betterwispr-installed"), options: .atomic)
+            try Data(model.modelName.utf8).write(to: modelFolder.appending(path: ".scribwave-installed"), options: .atomic)
         }
         runtime = pipeline
         loadedModelID = model.id

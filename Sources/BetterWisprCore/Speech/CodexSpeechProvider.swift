@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import Foundation
 
 // Auth and request format adapted from Wangnov/codex-asr, revision 479f6a7.
@@ -98,7 +99,7 @@ public final class CodexSpeechProvider: SpeechProvider {
         request.setValue("Codex Desktop", forHTTPHeaderField: "originator")
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         if let accountID = auth.accountID { request.setValue(accountID, forHTTPHeaderField: "ChatGPT-Account-Id") }
-        let boundary = "BetterWispr-\(UUID().uuidString)"
+        let boundary = "ScribWave-\(UUID().uuidString)"
         var body = Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"\r\nContent-Type: audio/wav\r\n\r\n".utf8)
         body.append(wav)
         body.append(Data("\r\n".utf8))

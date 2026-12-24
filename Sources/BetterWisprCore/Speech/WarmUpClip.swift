@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import AVFoundation
 import Foundation
 
@@ -6,13 +7,13 @@ import Foundation
 public enum WarmUpClip {
     public static func url() throws -> URL {
         // A name of its own so a quiet clip cached by an earlier build is not reused for the new amplitude.
-        let url = FileManager.default.temporaryDirectory.appending(path: "betterwispr-warm-up-noise.caf")
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(ScribWaveIdentity.temporaryPrefix)warm-up-noise.caf")
         guard !FileManager.default.fileExists(atPath: url.path) else { return url }
         let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 16_000)!
         buffer.frameLength = buffer.frameCapacity
         for index in 0..<Int(buffer.frameLength) { buffer.floatChannelData![0][index] = .random(in: -0.01...0.01) }
-        let partial = FileManager.default.temporaryDirectory.appending(path: "betterwispr-warm-up-\(UUID().uuidString).caf")
+        let partial = FileManager.default.temporaryDirectory.appending(path: "\(ScribWaveIdentity.temporaryPrefix)warm-up-\(UUID().uuidString).caf")
         defer { try? FileManager.default.removeItem(at: partial) }
         try AVAudioFile(forWriting: partial, settings: format.settings, commonFormat: format.commonFormat, interleaved: format.isInterleaved)
             .write(from: buffer)

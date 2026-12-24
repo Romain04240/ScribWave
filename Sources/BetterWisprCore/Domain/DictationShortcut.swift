@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import Carbon.HIToolbox
 import Foundation
 
@@ -30,6 +31,8 @@ public struct DictationShortcut: Codable, Equatable, Sendable {
     public let modifiers: ShortcutModifiers
     public let key: String
 
+    public static let scribWaveDefault = DictationShortcut(validKeyCode: UInt32(kVK_Return), modifiers: [.control, .command], key: "Return")
+    public static let scribWaveFormatDefault = DictationShortcut(validKeyCode: UInt32(kVK_F8), modifiers: [.control, .command], key: "F8")
     public static let optionSpace = DictationShortcut(validKeyCode: 49, modifiers: .option, key: "Space")
     public static let f5 = DictationShortcut(validKeyCode: UInt32(kVK_F5), modifiers: [], key: "F5")
     /// Fn and Control held together, the second-mode shortcut other dictation apps use.

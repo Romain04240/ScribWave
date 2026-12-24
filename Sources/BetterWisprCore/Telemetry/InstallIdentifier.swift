@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import Foundation
 import Security
 
@@ -18,7 +19,7 @@ public struct KeychainTelemetrySecrets: TelemetrySecretStorage {
     private let service: String
     private let account: String
 
-    public init(service: String = "com.betterwispr.telemetry", account: String = "install-id") {
+    public init(service: String = "fr.blancconseil.scribwave.telemetry", account: String = "install-id") {
         self.service = service
         self.account = account
     }

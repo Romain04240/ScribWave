@@ -37,8 +37,8 @@ import Testing
 }
 
 @Test func ytDLPReportsItsProgressAndItsLastError() {
-    #expect(YTDLP.progress(in: "[youtube] x: Downloading webpage\nbetterwispr-progress 25 100 NA\nbetterwispr-progress 50 NA 200\n") == 0.25)
-    #expect(YTDLP.progress(in: "betterwispr-progress 50 NA NA\n") == nil)
+    #expect(YTDLP.progress(in: "[youtube] x: Downloading webpage\nscribwave-progress 25 100 NA\nscribwave-progress 50 NA 200\n") == 0.25)
+    #expect(YTDLP.progress(in: "scribwave-progress 50 NA NA\n") == nil)
     let errors = "WARNING: [youtube] No supported JavaScript runtime\nERROR: first\nERROR: [youtube] abc: Video unavailable\n"
     #expect(YTDLP.failure(errors, status: 1, runtime: URL(fileURLWithPath: "/opt/homebrew/bin/deno")) == .download("[youtube] abc: Video unavailable"))
     #expect(YTDLP.failure(errors, status: 1, runtime: nil).localizedDescription.contains("brew install deno"))
@@ -78,7 +78,7 @@ private func folder(seenBy fake: (executable: URL, seen: URL)) throws -> String 
 @Test func ytDLPDownloadsIntoAPrivateFolderItDeletesAfterSuccessErrorAndCancel() async throws {
     let link = try MediaLink("https://www.youtube.com/watch?v=1aA1WGON49E")
     let success = try fakeYTDLP("""
-    echo 'betterwispr-progress 1 2 NA'
+    echo 'scribwave-progress 1 2 NA'
     sleep 0.5
     echo 'A talk' > "$title"
     printf 'audio' > "$dir/media.m4a"
@@ -91,7 +91,7 @@ private func folder(seenBy fake: (executable: URL, seen: URL)) throws -> String 
     }
     #expect(title == "A talk" && contents == "audio" && permissions == 0o700)
     #expect(fractions.contains(0.5))
-    #expect(try folder(seenBy: success).contains("betterwispr-media-"))
+    #expect(try folder(seenBy: success).contains("scribwave-media-"))
     #expect(!FileManager.default.fileExists(atPath: try folder(seenBy: success)))
 
     let failing = try fakeYTDLP("echo 'ERROR: [youtube] abc: Video unavailable' >&2; exit 1")

@@ -1,11 +1,11 @@
+// Modified for ScribWave. See NOTICE.
 import Foundation
 
 public struct MeetingStore: Sendable {
     public let directory: URL
 
     public init(directory: URL? = nil) {
-        self.directory = directory ?? URL.applicationSupportDirectory
-            .appendingPathComponent("BetterWispr", isDirectory: true)
+        self.directory = directory ?? ScribWaveIdentity.applicationSupport
             .appendingPathComponent("Meetings", isDirectory: true)
     }
 

@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import CoreML
 import FluidAudio
 import Foundation
@@ -46,7 +47,7 @@ public final class CohereProvider: SpeechProvider {
     public static func isInstalled(_ model: SpeechModel, modelsDirectory: URL = WhisperKitProvider.defaultModelsDirectory) -> Bool {
         guard let checkpoint = checkpoint(for: model) else { return false }
         let folder = folder(for: checkpoint, modelsDirectory: modelsDirectory)
-        return (requiredFiles(for: checkpoint) + [".betterwispr-installed"]).allSatisfy { FileManager.default.fileExists(atPath: folder.appending(path: $0).path) }
+        return (requiredFiles(for: checkpoint) + [".scribwave-installed"]).allSatisfy { FileManager.default.fileExists(atPath: folder.appending(path: $0).path) }
     }
 
     /// The language a checkpoint is told for a saved setting, or nil to have it detect one. Only the 2.0 models detect; for 03-2026 automatic or
@@ -97,7 +98,7 @@ public final class CohereProvider: SpeechProvider {
         }
         try Task.checkCancellation()
         if download {
-            try Data(model.modelName.utf8).write(to: folder.appending(path: ".betterwispr-installed"), options: .atomic)
+            try Data(model.modelName.utf8).write(to: folder.appending(path: ".scribwave-installed"), options: .atomic)
         }
         loaded = (checkpoint, CoherePipeline(), models)
         onProgress?(1)

@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import BetterWisprCore
 import Foundation
 
@@ -13,7 +14,7 @@ func run() async throws {
     let arguments = Array(CommandLine.arguments.dropFirst())
     if arguments.isEmpty || arguments == ["--help"] {
         print("""
-        BetterWisprCLI: speech recognition
+        ScribWaveCLI: speech recognition
 
           --list-models
           --download-model MODEL_ID
@@ -462,7 +463,7 @@ do {
     try await run()
 } catch {
     LlamaEngine.shared.shutdown()
-    FileHandle.standardError.write(Data("BetterWispr: \(error.localizedDescription)\n".utf8))
+    FileHandle.standardError.write(Data("ScribWave: \(error.localizedDescription)\n".utf8))
     exit(1)
 }
 LlamaEngine.shared.shutdown()

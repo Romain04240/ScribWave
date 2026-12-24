@@ -1,3 +1,4 @@
+// Modified for ScribWave. See NOTICE.
 import Foundation
 
 public enum DictationMode: String, Codable, CaseIterable, Sendable {
@@ -186,13 +187,13 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var silenceThreshold: Float = 0.002
     public var dictationMode: DictationMode = .hold
     public var unloadModelWhenIdle: ModelIdleUnload = .never
-    public var shortcut: DictationShortcut = .optionSpace
+    public var shortcut: DictationShortcut = .scribWaveDefault
     public var usesInternalMicrophoneKey = false
     /// Optional extra shortcut that cancels a dictation without pasting it; Escape always cancels.
     public var cancelShortcut: DictationShortcut?
     public var selectedTextShortcut: DictationShortcut?
     /// Shortcut that dictates and writes the text in the shape of the app it lands in.
-    public var formatShortcut: DictationShortcut = .fnControl
+    public var formatShortcut: DictationShortcut = .scribWaveFormatDefault
     public var learnCorrections: Bool = true
     /// Lets the Parakeet phrase booster rescore English dictation with vocabulary and screen names.
     public var usePhraseBooster: Bool = true
@@ -231,8 +232,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var completedOnboardingVersion: Int = 0
     /// The onboarding page to resume after quitting midway.
     public var onboardingStep: Int = 0
-    /// Anonymous usage counts, on by default; off stops every send and clears the queue.
-    public var telemetryEnabled: Bool = true
+    /// Telemetry preference, off by default in ScribWave.
+    public var telemetryEnabled: Bool = false
 
     public var notesSelection: NotesModelSelection {
         get {
@@ -366,11 +367,11 @@ public struct AppSettings: Codable, Equatable, Sendable {
         silenceThreshold = try container.decode(Float.self, forKey: .silenceThreshold)
         dictationMode = (try? container.decodeIfPresent(DictationMode.self, forKey: .dictationMode)) ?? .hold
         unloadModelWhenIdle = try container.decodeIfPresent(ModelIdleUnload.self, forKey: .unloadModelWhenIdle) ?? .never
-        shortcut = try container.decodeIfPresent(DictationShortcut.self, forKey: .shortcut) ?? .optionSpace
+        shortcut = try container.decodeIfPresent(DictationShortcut.self, forKey: .shortcut) ?? .scribWaveDefault
         usesInternalMicrophoneKey = try container.decodeIfPresent(Bool.self, forKey: .usesInternalMicrophoneKey) ?? false
         cancelShortcut = try container.decodeIfPresent(DictationShortcut.self, forKey: .cancelShortcut)
         selectedTextShortcut = try container.decodeIfPresent(DictationShortcut.self, forKey: .selectedTextShortcut)
-        formatShortcut = try container.decodeIfPresent(DictationShortcut.self, forKey: .formatShortcut) ?? .fnControl
+        formatShortcut = try container.decodeIfPresent(DictationShortcut.self, forKey: .formatShortcut) ?? .scribWaveFormatDefault
         microphone = try container.decodeIfPresent(AudioInputDevice.self, forKey: .microphone)
         dismissedSpeakerDetectionOffer = try container.decodeIfPresent(Bool.self, forKey: .dismissedSpeakerDetectionOffer) ?? false
         separateRoomVoices = try container.decodeIfPresent(Bool.self, forKey: .separateRoomVoices) ?? false
@@ -397,6 +398,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
         notesBuiltIn = try container.decodeIfPresent(Bool.self, forKey: .notesBuiltIn) ?? false
         completedOnboardingVersion = try container.decodeIfPresent(Int.self, forKey: .completedOnboardingVersion) ?? 0
         onboardingStep = try container.decodeIfPresent(Int.self, forKey: .onboardingStep) ?? 0
-        telemetryEnabled = try container.decodeIfPresent(Bool.self, forKey: .telemetryEnabled) ?? true
+        telemetryEnabled = try container.decodeIfPresent(Bool.self, forKey: .telemetryEnabled) ?? false
     }
 }

@@ -48,7 +48,7 @@ private func continuation(in text: String) -> Int? {
     let result = try #require(reply["result"] as? [String: Any])
     #expect(result["protocolVersion"] as? String == "2025-06-18")
     #expect((result["capabilities"] as? [String: Any])?.keys.sorted() == ["tools"])
-    #expect((result["serverInfo"] as? [String: Any])?["name"] as? String == "betterwispr")
+    #expect((result["serverInfo"] as? [String: Any])?["name"] as? String == "scribwave")
 
     let future = try #require(workspace.send(#"{"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"2099-01-01"}}"#)["result"] as? [String: Any])
     #expect(future["protocolVersion"] as? String == "2025-11-25")
@@ -269,7 +269,7 @@ private func continuation(in text: String) -> Int? {
 
     let list = try workspace.call("list_meetings")
     #expect(!list.isError && list.text.contains("Design crit"))
-    #expect(list.text.contains("Skipped 2 meeting files BetterWispr could not read."))
+    #expect(list.text.contains("Skipped 2 meeting files ScribWave could not read."))
     #expect(try workspace.call("search_meetings", ["query": "typography"]).text.contains("Skipped 2 meeting files"))
     #expect(try !workspace.call("get_meeting", ["id": kept.id.uuidString]).isError)
     #expect(try snapshot() == before)

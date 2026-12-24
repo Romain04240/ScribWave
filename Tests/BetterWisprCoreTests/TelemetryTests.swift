@@ -424,10 +424,10 @@ private func makeClient(_ store: TelemetryStore, _ transport: any TelemetryTrans
 
 // MARK: - Setting
 
-@Test func aWorkspaceSavedBeforeTelemetryLoadsWithTelemetryOn() throws {
+@Test func aWorkspaceWithoutTelemetryPreferenceLoadsWithTelemetryOff() throws {
     let saved = #"{"autoPaste":true,"language":"auto","launchAtLogin":false,"saveHistory":true,"selectedModelID":"parakeet-v3","showCapsule":true,"silenceThreshold":0.002}"#
     let settings = try JSONDecoder().decode(AppSettings.self, from: Data(saved.utf8))
-    #expect(settings.telemetryEnabled)
+    #expect(!settings.telemetryEnabled)
 
     var off = settings
     off.telemetryEnabled = false
@@ -450,14 +450,15 @@ private func makeClient(_ store: TelemetryStore, _ transport: any TelemetryTrans
     #expect(!model.telemetry.isSwitchedOn)
 }
 
-@Test @MainActor func theAppModelStartsTelemetryOnForANewWorkspace() throws {
+@Test @MainActor func theAppModelStartsTelemetryOffForANewWorkspace() throws {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: folder) }
     let model = AppModel(store: LocalStore(directory: folder), startsServices: false)
 
-    #expect(model.settings.telemetryEnabled)
-    #expect(model.telemetry.isSwitchedOn)
-    // The test bundle configures no PostHog key, so nothing may be sent.
+    #expect(!model.settings.telemetryEnabled)
+    #expect(!model.telemetry.isSwitchedOn)
+    model.telemetry.setEnabled(true)
+    // Even a saved opt-in cannot activate a sender in ScribWave.
     #expect(!model.telemetry.isActive)
 }
 
