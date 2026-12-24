@@ -46,7 +46,6 @@ enum AppPage: String, CaseIterable, Identifiable {
 
 struct DashboardView: View {
     @Bindable var model: AppModel
-    @Environment(\.openWindow) private var openWindow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var scheme
 
@@ -110,12 +109,6 @@ struct DashboardView: View {
         .frame(minWidth: 760, minHeight: 520)
         .onExitCommand {
             if model.isBusy { model.cancelRecording() }
-        }
-        .onAppear {
-            model.onShowDashboard = { [openWindow] in
-                openWindow(id: "dashboard")
-                NSApplication.shared.activate(ignoringOtherApps: true)
-            }
         }
     }
 

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum VocabularyProcessor {
-    private static let misheardAppName = "ScreamWave"
+    private static let misheardAppNames = ["screamwave", "scriptwave"]
 
     /// Give compatible on-device recognizers the brand spelling after the user’s hints.
     public static func dictationHints(_ entries: [VocabularyEntry], onDevice: Bool) -> [String] {
@@ -14,13 +14,16 @@ public enum VocabularyProcessor {
     }
 
     public static func correctedDictation(_ entries: [VocabularyEntry], settings: AppSettings, in text: String) -> (text: String, fixes: Int) {
-        corrected(settings.replacements(entries), in: text,
-                  correctAppName: settings.correctScribWaveName && !definesAppName(entries))
+        let personalPhrases = Set(entries.map { $0.phrase.lowercased() })
+        let aliases = settings.correctScribWaveName && !personalPhrases.contains(ScribWaveIdentity.name.lowercased())
+            ? misheardAppNames.filter { !personalPhrases.contains($0) }
+            : []
+        return corrected(settings.replacements(entries), in: text, appNameAliases: aliases)
     }
 
     private static func definesAppName(_ entries: [VocabularyEntry]) -> Bool {
         entries.contains { entry in
-            entry.phrase.caseInsensitiveCompare(misheardAppName) == .orderedSame
+            misheardAppNames.contains(entry.phrase.lowercased())
                 || entry.phrase.caseInsensitiveCompare(ScribWaveIdentity.name) == .orderedSame
         }
     }
@@ -42,31 +45,39 @@ public enum VocabularyProcessor {
 
     /// Applies vocabulary and counts the matches whose spelling actually changed.
     public static func corrected(_ entries: [VocabularyEntry], in text: String) -> (text: String, fixes: Int) {
-        corrected(entries, in: text, correctAppName: false)
+        corrected(entries, in: text, appNameAliases: [])
     }
 
-    private static func corrected(_ entries: [VocabularyEntry], in text: String, correctAppName: Bool) -> (text: String, fixes: Int) {
+    private static func corrected(_ entries: [VocabularyEntry], in text: String, appNameAliases: [String]) -> (text: String, fixes: Int) {
         let entries = entries.filter { !$0.phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             .sorted { $0.phrase.count > $1.phrase.count }
         var patterns = entries.map { NSRegularExpression.escapedPattern(for: $0.phrase) }
-        if correctAppName {
-            let exactName = NSRegularExpression.escapedPattern(for: misheardAppName)
-            // Match the exact standalone spelling. Preserve addresses, URL components and filenames.
-            patterns.append(#"(?<![@/.:])(?-i:\#(exactName))(?![@/:]|\.[\p{L}\p{N}])"#)
+        if !appNameAliases.isEmpty {
+            let aliases = appNameAliases.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
+            // Whole aliases only. Keep adjacent path components, domains, extensions and identifiers.
+            patterns.append(#"(?<![@/.:\-\\])(?:\#(aliases))(?![@/:\-\\]|\.[\p{L}\p{M}\p{N}])"#)
         }
         guard !patterns.isEmpty else { return (text.trimmingCharacters(in: .whitespacesAndNewlines), 0) }
         let alternatives = patterns.joined(separator: "|")
         guard let regex = try? NSRegularExpression(pattern: "(?<![\\p{L}\\p{M}\\p{N}_])(?:\(alternatives))(?![\\p{L}\\p{M}\\p{N}_])", options: .caseInsensitive) else { return (text, 0) }
         let source = text as NSString
         let output = NSMutableString(string: text)
+        let fullRange = NSRange(location: 0, length: source.length)
+        var linkRanges: [NSRange]?
         var fixes = 0
-        for match in regex.matches(in: text, range: NSRange(location: 0, length: source.length)).reversed() {
+        for match in regex.matches(in: text, range: fullRange).reversed() {
             let phrase = source.substring(with: match.range)
             if let entry = entries.first(where: { $0.phrase.caseInsensitiveCompare(phrase) == .orderedSame }) {
                 let replacement = entry.replacement.isEmpty ? entry.phrase : entry.replacement
                 if replacement != phrase { fixes += 1 }
                 output.replaceCharacters(in: match.range, with: replacement)
-            } else if correctAppName, phrase == misheardAppName {
+            } else if appNameAliases.contains(phrase.lowercased()) {
+                // Check complete links, including query values and fragments away from the host.
+                if linkRanges == nil {
+                    let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+                    linkRanges = detector?.matches(in: text, range: fullRange).map(\.range) ?? []
+                }
+                guard linkRanges?.contains(where: { NSIntersectionRange($0, match.range).length > 0 }) != true else { continue }
                 fixes += 1
                 output.replaceCharacters(in: match.range, with: ScribWaveIdentity.name)
             }

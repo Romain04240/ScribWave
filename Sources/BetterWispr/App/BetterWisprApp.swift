@@ -1,6 +1,7 @@
 // Modified for ScribWave. See NOTICE.
 import AppKit
 import BetterWisprCore
+import CoreServices
 import SwiftUI
 
 struct BetterWisprApp: App {
@@ -23,6 +24,7 @@ struct BetterWisprApp: App {
             }
             .frame(minWidth: 760, minHeight: 520)
             .environment(\.appTheme, delegate.model.settings.theme)
+            .modifier(DashboardOpenRoute(delegate: delegate))
             .animation(.easeInOut(duration: 0.4), value: delegate.model.needsOnboarding)
         }
         .defaultSize(width: 920, height: 680)
@@ -66,6 +68,21 @@ struct BetterWisprApp: App {
                 } else {
                     Image(nsImage: BrandGlyph.menuBarImage)
                 }
+            }
+            .modifier(DashboardOpenRoute(delegate: delegate))
+        }
+    }
+}
+
+private struct DashboardOpenRoute: ViewModifier {
+    let delegate: AppDelegate
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+        content.onAppear {
+            delegate.connectDashboard { [openWindow] in
+                openWindow(id: "dashboard")
+                NSApplication.shared.activate(ignoringOtherApps: true)
             }
         }
     }
@@ -148,11 +165,7 @@ private struct MenuContents: View {
         .keyboardShortcut(",")
         if let version = model.updater.pendingVersion {
             Button(L10n.tr("Install ScribWave %@…", String(version))) { model.updater.installUpdate() }
-        } else {
-            ProjectUpdateButton(updater: model.updater)
         }
-        ProjectCreditsButton(model: model)
-        ProjectWindowButton(.history)
         Divider()
         Button(L10n.tr("Quit ScribWave")) { NSApplication.shared.terminate(nil) }.keyboardShortcut("q")
     }
@@ -210,6 +223,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var capsule: CapsuleController?
     private var notetaker: NotetakerController?
     private var started = false
+    private var dashboardRequested = false
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         model.applyDockVisibility()
@@ -217,7 +231,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         start()
-        if model.settings.showInDock { NSApplication.shared.activate(ignoringOtherApps: true) }
+    }
+
+    func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
+        guard Self.isInteractiveOpen(NSAppleEventManager.shared().currentAppleEvent) else { return false }
+        requestDashboard()
+        return true
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        requestDashboard()
+        return false
+    }
+
+    static func isInteractiveOpen(_ event: NSAppleEventDescriptor?) -> Bool {
+        guard let event, event.eventClass == AEEventClass(kCoreEventClass),
+              event.eventID == AEEventID(kAEOpenApplication) else { return false }
+        let launchReason = event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue
+        for backgroundReason in [AEKeyword(keyAELaunchedAsLogInItem), AEKeyword(keyAELaunchedAsServiceItem)] {
+            if event.paramDescriptor(forKeyword: backgroundReason) != nil || launchReason == backgroundReason {
+                return false
+            }
+        }
+        return true
+    }
+
+    func connectDashboard(_ open: @escaping () -> Void) {
+        model.onShowDashboard = open
+        if dashboardRequested { requestDashboard() }
+    }
+
+    private func requestDashboard() {
+        dashboardRequested = model.onShowDashboard == nil
+        model.onShowDashboard?()
     }
 
     func start() {

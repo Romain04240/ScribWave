@@ -199,7 +199,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var usePhraseBooster: Bool = true
     /// When off, learned entries only guide the speech model and never rewrite the transcript afterwards.
     public var replaceLearnedWords: Bool = true
-    public var correctScribWaveName: Bool = false
+    public var correctScribWaveName: Bool = true
     /// Shows a toast with Undo when a correction is learned; learning happens either way.
     public var notifyLearnedCorrections: Bool = true
     public var cleanup: CleanupLevel = .light
@@ -380,7 +380,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         learnCorrections = try container.decodeIfPresent(Bool.self, forKey: .learnCorrections) ?? true
         usePhraseBooster = try container.decodeIfPresent(Bool.self, forKey: .usePhraseBooster) ?? true
         replaceLearnedWords = try container.decodeIfPresent(Bool.self, forKey: .replaceLearnedWords) ?? true
-        correctScribWaveName = try container.decodeIfPresent(Bool.self, forKey: .correctScribWaveName) ?? false
+        correctScribWaveName = try container.decodeIfPresent(Bool.self, forKey: .correctScribWaveName) ?? true
         notifyLearnedCorrections = try container.decodeIfPresent(Bool.self, forKey: .notifyLearnedCorrections) ?? true
         cleanup = try container.decodeIfPresent(CleanupLevel.self, forKey: .cleanup) ?? .light
         useScreenContext = try container.decodeIfPresent(Bool.self, forKey: .useScreenContext) ?? false

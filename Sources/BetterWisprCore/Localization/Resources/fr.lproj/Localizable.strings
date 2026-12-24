@@ -1385,7 +1385,7 @@
 
 /* ScribWave vocabulary and credits */
 "Correct the name ScribWave" = "Corriger le nom ScribWave";
-"In dictation, replaces the exact standalone spelling “ScreamWave” with “ScribWave”. Your vocabulary takes priority." = "Dans les dictées, remplace le mot exact « ScreamWave » par « ScribWave ». Votre vocabulaire est prioritaire.";
+"Corrects “ScreamWave” and “scriptwave” to “ScribWave” in dictation. On by default. Your vocabulary takes priority." = "Corrige « ScreamWave » et « scriptwave » en « ScribWave » dans les dictées. Activé par défaut. Votre vocabulaire est prioritaire.";
 "The following people contributed to BetterWispr. The links identify the work inherited by ScribWave and other contributions from BetterWispr’s history." = "Les personnes ci-dessous ont contribué à BetterWispr. Les liens distinguent les contributions reprises dans la base de ScribWave et les autres travaux historiques de BetterWispr.";
 "Inherited source" = "Base héritée";
 "BetterWispr history" = "Historique BetterWispr";

@@ -6,47 +6,62 @@ import Testing
 @Suite("ScribWave name in dictation")
 struct ScribWaveNameTests {
     @Test(arguments: [
-        ("Je dicte avec ScreamWave.", "Je dicte avec ScribWave."),
-        ("I dictate with ScreamWave.", "I dictate with ScribWave."),
+        ("Je commence à dicter un message avec scriptwave.", "fr", "Je commence à dicter un message avec ScribWave."),
+        ("Je dicte avec ScreamWave.", "fr", "Je dicte avec ScribWave."),
+        ("I dictate with SCREAMWAVE.", "en", "I dictate with ScribWave."),
+        ("I dictate with ScriptWave.", "en", "I dictate with ScribWave."),
     ])
-    func exactCorrectionRequiresOptIn(source: String, expected: String) throws {
+    func dictationOutputCorrectsObservedNamesByDefault(source: String, language: String, expected: String) {
+        let settings = AppSettings()
+        #expect(settings.correctScribWaveName)
+        let recognized = TranscriptCleaner.clean(source, language: language)
+        let corrected = VocabularyProcessor.correctedDictation([], settings: settings, in: recognized)
+        #expect(corrected.text == expected)
+        #expect(corrected.fixes == 1)
+    }
+
+    @Test func legacySettingsDefaultOnAndPersistedOptOutStaysOff() throws {
         let defaults = try JSONEncoder().encode(AppSettings())
         var legacy = try #require(JSONSerialization.jsonObject(with: defaults) as? [String: Any])
         legacy.removeValue(forKey: "correctScribWaveName")
         let legacyData = try JSONSerialization.data(withJSONObject: legacy)
         var settings = try JSONDecoder().decode(AppSettings.self, from: legacyData)
-        #expect(!settings.correctScribWaveName)
-        #expect(VocabularyProcessor.correctedDictation([], settings: settings, in: source).text == source)
-        settings.correctScribWaveName = true
+        #expect(settings.correctScribWaveName)
+        let text = "I dictate with ScreamWave and scriptwave."
+        #expect(VocabularyProcessor.correctedDictation([], settings: settings, in: text).text
+                == "I dictate with ScribWave and ScribWave.")
+        settings.correctScribWaveName = false
         let saved = try JSONEncoder().encode(settings)
-        #expect(try JSONDecoder().decode(AppSettings.self, from: saved).correctScribWaveName)
-        let corrected = VocabularyProcessor.correctedDictation([], settings: settings, in: source)
-        #expect(corrected.text == expected)
-        #expect(corrected.fixes == 1)
+        let reloaded = try JSONDecoder().decode(AppSettings.self, from: saved)
+        #expect(!reloaded.correctScribWaveName)
+        #expect(VocabularyProcessor.correctedDictation([], settings: reloaded, in: text).text == text)
     }
 
     @Test func ordinaryWordsAndAddressesStayIntact() {
-        var settings = AppSettings()
-        settings.correctScribWaveName = true
-        let text = "scream wave Screamwave ScreamWaveform ScreamWave.com contact@ScreamWave ScreamWave@example.org /ScreamWave"
-        let corrected = VocabularyProcessor.correctedDictation([], settings: settings, in: text)
+        let text = """
+            scream wave script wave ScreamWaveform ScriptWaveform scriptwave_1 pre-scriptwave
+            ScriptWave.wav ScreamWave.com contact@scriptwave ScriptWave@example.org /scriptwave
+            https://example.org/search?q=scriptwave https://example.org/#ScreamWave
+            """
+        let corrected = VocabularyProcessor.correctedDictation([], settings: AppSettings(), in: text)
         #expect(corrected.text == text)
         #expect(corrected.fixes == 0)
     }
 
     @Test func customEntriesTakePriorityWithoutCascading() {
         var settings = AppSettings()
-        settings.correctScribWaveName = true
         let named = VocabularyEntry(phrase: "ScreamWave", replacement: "ScreamWave Studio", learned: true)
-        let alias = VocabularyEntry(phrase: "sound studio", replacement: "ScreamWave")
-        let text = "Visit ScreamWave and sound studio."
-        #expect(VocabularyProcessor.correctedDictation([named, alias], settings: settings, in: text).text
-                == "Visit ScreamWave Studio and ScreamWave.")
+        let alias = VocabularyEntry(phrase: "sound studio", replacement: "scriptwave")
+        let personalPhrase = VocabularyEntry(phrase: "scriptwave project", replacement: "ScriptWave project")
+        let text = "Visit ScreamWave and sound studio, then open scriptwave and the scriptwave project."
+        #expect(VocabularyProcessor.correctedDictation([named, alias, personalPhrase], settings: settings, in: text).text
+                == "Visit ScreamWave Studio and scriptwave, then open ScribWave and the ScriptWave project.")
         settings.replaceLearnedWords = false
-        #expect(VocabularyProcessor.correctedDictation([named, alias], settings: settings, in: text).text
-                == "Visit ScreamWave and ScreamWave.")
-        #expect(VocabularyProcessor.correctedDictation([alias], settings: settings, in: "Open sound studio.").text
-                == "Open ScreamWave.")
+        #expect(VocabularyProcessor.correctedDictation([named, alias, personalPhrase], settings: settings, in: text).text
+                == "Visit ScreamWave and scriptwave, then open ScribWave and the ScriptWave project.")
+        let chosenName = VocabularyEntry(phrase: "ScriptWave", replacement: "")
+        #expect(VocabularyProcessor.correctedDictation([chosenName], settings: settings, in: "Open scriptwave.").text
+                == "Open ScriptWave.")
     }
 
     @Test func recognitionHintIsLocalAndFollowsUserHints() {

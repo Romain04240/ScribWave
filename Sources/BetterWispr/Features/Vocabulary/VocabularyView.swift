@@ -30,7 +30,7 @@ struct VocabularyView: View {
             Section {
                 Toggle(isOn: setting(\.correctScribWaveName)) {
                     Text(L10n.tr("Correct the name ScribWave"))
-                    Text(L10n.tr("In dictation, replaces the exact standalone spelling “ScreamWave” with “ScribWave”. Your vocabulary takes priority."))
+                    Text(L10n.tr("Corrects “ScreamWave” and “scriptwave” to “ScribWave” in dictation. On by default. Your vocabulary takes priority."))
                 }
             }
 

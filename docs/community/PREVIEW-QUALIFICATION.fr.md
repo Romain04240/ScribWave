@@ -100,5 +100,6 @@ cette préversion. [Accès au presse-papiers dans AppKit](https://developer.appl
 Le biais de vocabulaire intégré dépend du moteur. Apple Speech et WhisperKit
 consomment ces indices. Le booster Parakeet utilise son mécanisme existant
 pour l’anglais ou la détection automatique quand ce mécanisme est disponible.
-La correction exacte et facultative dans Vocabulaire s’applique après la
-reconnaissance, en français comme en anglais.
+La correction de « ScreamWave » et « scriptwave » s’applique après la
+reconnaissance, en français comme en anglais. Elle est activée par défaut
+et désactivable dans Vocabulaire. Un choix enregistré est conservé.

@@ -12,8 +12,8 @@ preview introduces a new onboarding flow, a dictation capsule that
 distinguishes a successful copy from unavailable automatic paste, and
 contributor credits in About alongside the What’s New window.
 Compatible local speech engines receive a spelling hint for ScribWave.
-Vocabulary also offers an optional correction for the exact spelling
-“ScreamWave”. Your own vocabulary entries take priority.
+Dictation corrects the standalone spellings “ScreamWave” and “scriptwave”
+by default. You can turn this off in Vocabulary. Your own entries take priority.
 The maintained app source uses GPLv3-only. The original Apache grant and third-party notices accompany
 the project. [Licensing](LICENSING.md).
 
@@ -30,9 +30,9 @@ prompt for ChatGPT. A new candidate includes the name-recognition change.
 The AirPods interruption and clipboard restoration paths still await
 physical verification.
 
-This preview is planned as a manual download for Apple silicon. Automatic
-updates are unavailable for this build. The final package and exact
-Corresponding Source will be offered together after qualification.
+This preview is planned for Apple silicon. Public release requires a
+verified, independently signed update channel. The final package and
+exact Corresponding Source will be offered together after qualification.
 
 ## Français
 
@@ -41,8 +41,9 @@ sa communauté. Cette préversion apporte un nouvel accueil, une capsule
 qui indique quand le texte a été copié et quand le collage automatique
 est indisponible, les crédits dans À propos et la fenêtre Nouveautés.
 Les moteurs locaux compatibles reçoivent une indication d’orthographe
-pour ScribWave. Le Vocabulaire propose aussi une correction facultative
-du mot exact « ScreamWave ». Vos entrées personnelles sont prioritaires.
+pour ScribWave. La dictée corrige par défaut les mots « ScreamWave » et
+« scriptwave ». Cette correction est désactivable dans Vocabulaire. Vos
+entrées personnelles sont prioritaires.
 Le code maintenu est sous GPLv3 uniquement. La licence Apache d’origine
 et les avis des dépendances accompagnent le projet. [Licences](LICENSING.md).
 
@@ -59,7 +60,7 @@ une demande d’autorisation d’une journée pour ChatGPT. Le nouveau
 candidat inclut le changement de reconnaissance du nom. L’interruption
 AirPods et la restauration du presse-papiers restent à vérifier en pratique.
 
-Cette préversion est prévue en téléchargement manuel pour les Mac Apple
-silicon. Les mises à jour automatiques sont indisponibles dans ce build.
+Cette préversion est prévue pour les Mac Apple silicon. La publication
+est conditionnée à un canal de mise à jour indépendant, signé et vérifié.
 Le paquet final et ses sources correspondantes exactes seront proposés
 ensemble après qualification.

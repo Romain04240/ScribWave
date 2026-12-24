@@ -10,14 +10,12 @@ qualifier sur le nouveau paquet.
 
 ## Version et canal
 
-Proposer une première préversion manuelle **v0.1.0-beta.1**, une fois les
-conditions binaires remplies. Garder `VERSION` et `CFBundleShortVersionString`
-à `0.1.0` pour ce candidat. Mettre le suffixe beta dans le tag, le titre et le
-nom des fichiers. Choisir un `CFBundleVersion` entier strictement supérieur
-aux builds déjà distribués (le debug local est au build 1). L’augmentation
-doit continuer en passant à **v0.1.0**. Le checkout affiche encore `0.0.0`
-et le build 1. La version n’est pas réservée et le numéro de build sera arrêté
-avec le candidat.
+Le candidat privé reste en version `0.1.0`, build 2. La première
+publication, y compris une bêta, est conditionnée à la qualification du
+menu et à une mise à jour Sparkle indépendante et vérifiée. La validation
+doit couvrir deux versions croissantes, le flux signé et le refus des
+flux et archives altérés. La version publique utilisera un numéro de
+build qui augmente à chaque nouvelle publication.
 
 Préparer un ZIP avec un exécutable ScribWave arm64 pour le premier
 téléchargement. Les frameworks épinglés contiennent aussi une tranche
