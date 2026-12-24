@@ -11,7 +11,7 @@
   <a href="https://github.com/Romain04240/ScribWave/discussions/1">Discussion d’accueil</a>
 </p>
 
-> **Aperçu du code source.** L’identité ScribWave et l’import local sont dans le code. L’application macOS et son installeur restent à valider. Conservez votre application de dictée actuelle pendant les essais.
+> **Aperçu du code source.** L’identité indépendante de ScribWave est dans le code. La migration locale est en préparation. L’application macOS et son installeur restent à valider. Conservez votre application de dictée actuelle pendant les essais.
 
 ## Explorer le projet
 
@@ -19,7 +19,7 @@
 | --- | --- |
 | **Dictée** | Modèles locaux, capsule d’enregistrement compacte et insertion du texte dans l’application active avec l’autorisation de macOS. Les services distants sont facultatifs et doivent être choisis explicitement. |
 | **Vocabulaire et historique** | Vocabulaire personnel, corrections apprises, dictées enregistrées et traduction à la demande. |
-| **Migration locale** | Aperçu d’un fichier BetterWispr `workspace.json` et choix des catégories. L’import préserve les entrées existantes et vérifie une sauvegarde de l’espace ScribWave avant d’y écrire. |
+| **Migration en préparation** | Un import local et sélectif depuis BetterWispr est prévu. Il sera proposé après la validation du parcours d’import et de restauration. |
 
 Le projet vise à garder la dictée locale accessible sans clé payante ni abonnement. La distribution officielle restera gratuite. [Confidentialité et services facultatifs](PRIVACY.md#confidentialité).
 
@@ -31,4 +31,4 @@ Les signalements reproductibles, retours d’accessibilité, traductions et PR c
 
 ScribWave poursuit indépendamment le code public de BetterWispr au commit [`9e7ce8ef`](https://github.com/opennookorg/betterwispr/commit/9e7ce8ef71428796128b757c610fd10c89f89540), qui inclut la [PR #113](https://github.com/opennookorg/betterwispr/pull/113) de Romain. Merci à Kartik Labhshetwar, auteur initial, et aux contributeurs historiques. Les crédits, les conditions de licence et l’historique Git sont préservés. [Provenance](docs/community/PROVENANCE.fr.md) · [Attribution](NOTICE).
 
-La licence de l’aperçu public est **Apache-2.0**. **GPL-3.0-only** a été retenue pour le dérivé maintenu et les futures contributions après la clôture de l’audit des composants. Chaque personne conserve ses droits d’auteur. [Licence actuelle](LICENSE) · [Transition de licence](docs/community/LICENSING.md#français) · [Audit des composants](docs/community/LICENSE-AUDIT.md).
+Le code source natif maintenu est sous **GPL-3.0-only** à compter de cette transition. Les droits acquis sous Apache-2.0, les licences tierces et les droits d’auteur des contributeurs sont préservés. L’audit de la distribution binaire reste ouvert. [Périmètre de la licence source](COPYRIGHT.md#périmètre-en-français) · [Licence Apache historique](LICENSES/Apache-2.0.txt) · [Audit de distribution](docs/community/LICENSE-AUDIT.md).

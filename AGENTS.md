@@ -1,6 +1,6 @@
 # ScribWave project instructions
 
-ScribWave is the independent local-first dictation project. The official community distribution is intended to remain free of charge. The public source preview is Apache-2.0, with an approved transition to GPL-3.0-only pending the component audit in docs/community/LICENSING.md. English is the main project language; maintain French translations alongside it. Credit original authors and contributors. Historical source, notices and copyright are preserved; never use proprietary BetterWispr 0.2+ source or reverse-engineer its licensing.
+ScribWave is the independent local-first dictation project. The official community distribution is intended to remain free of charge. The maintained application source is distributed under GPL-3.0-only as stated in COPYRIGHT.md. Earlier Apache grants and third-party notices are preserved. The binary distribution audit remains open. English is the main project language; maintain French translations alongside it. Credit original authors and contributors. Historical source, notices and copyright are preserved; never use proprietary BetterWispr 0.2+ source or reverse-engineer its licensing.
 
 For this preparation phase:
 - Work only in ScribWave. Do not edit, build or publish against the old BetterWispr project or change the user's installed dictation application.

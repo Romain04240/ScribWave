@@ -1,3 +1,5 @@
+// Includes adaptations from BetterShot, copyright 2026 Kartik Labhshetwar (BSD-3-Clause).
+// See LICENSES/third-party/README.md for provenance and license notices.
 import AppKit
 import BetterWisprCore
 import SwiftUI

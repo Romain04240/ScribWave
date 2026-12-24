@@ -6,19 +6,17 @@ reproducible verification steps. Use fictitious text and audio examples,
 preserve accessibility and English and French localization, and keep
 optional cloud services explicit.
 
-The public source preview currently uses [Apache-2.0](LICENSE). Romain
-approved [a transition to GPL-3.0-only](docs/community/LICENSING.md) for the
-maintained derivative and future contributions. While the transition is
-under review, the maintainers will confirm the applicable terms before
-merging changes. After activation, submit new work under GPL-3.0-only and
-report the source and license of any work you include. By submitting work
-for inclusion, confirm that you have the right to contribute it under the
-stated terms. You retain your copyright. Keep existing copyright and
-attribution notices.
+From the source cutover prepared on **24 December 2026**, new contributions to
+the maintained application are submitted under **GPL-3.0-only**. When
+submitting work, confirm that you have the right to contribute it under these
+terms and identify the origin and license of any third-party material.
+Contributors retain their copyright. Separate grants and existing notices
+remain in place. The maintainers will confirm terms with contributors whose
+pull requests were submitted before publication of the cutover.
 
-Use the ScribWave name to identify the original project accurately. Follow the
-[community commitments](docs/community/COMMUNITY.md) and avoid implying that
-the project endorses an independent build.
+Follow the [community commitments](docs/community/COMMUNITY.md) and distinguish
+independent builds from official ones. See the [license and copyright scope](COPYRIGHT.md).
+Binary distribution is subject to a [separate audit](docs/community/LICENSE-AUDIT.md).
 
 ## Contribuer en français
 
@@ -28,11 +26,13 @@ reproductibles. Utilisez des données fictives, préservez l’accessibilité et
 les interfaces française et anglaise, et rendez explicite le recours aux
 services externes facultatifs.
 
-L’aperçu public reste sous [Apache-2.0](LICENSE). La
-[transition vers GPL-3.0-only](docs/community/LICENSING.md) a été approuvée
-pour le dérivé maintenu et les nouvelles contributions. Pendant la revue,
-les responsables du projet confirmeront les conditions avant fusion. Après
-activation, proposez vos nouveaux travaux sous GPL-3.0-only et indiquez la
-source et la licence du matériel que vous intégrez. Confirmez que vous avez
-le droit de le proposer sous ces conditions. Vous conservez vos droits
-d’auteur. Préservez les mentions de copyright et d’attribution existantes.
+Depuis la transition du code source préparée le **24 décembre 2026**, les
+nouvelles contributions à l’application maintenue sont soumises sous
+**GPL-3.0-only**. Confirmez que vous avez le droit de proposer vos travaux
+sous ces conditions et indiquez l’origine et la licence du matériel tiers.
+Vous conservez vos droits d’auteur. Les autorisations distinctes et les
+mentions existantes sont préservées. Les responsables du projet confirmeront
+les conditions avec les auteurs des PR soumises avant la publication de la
+transition. La [notice de droit d’auteur](COPYRIGHT.md#périmètre-en-français)
+précise le périmètre de cette licence. La [distribution binaire](docs/community/LICENSE-AUDIT.md)
+fait l’objet d’un audit distinct.

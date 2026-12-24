@@ -1,3 +1,5 @@
+// Includes adaptations from VoiceInk contributors, revision c09cc1f (streaming word agreement).
+// See LICENSES/third-party/README.md for provenance and license notices.
 import Foundation
 
 /// A recognized word with timings relative to the recording start.

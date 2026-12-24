@@ -1307,6 +1307,6 @@
 "BetterWispr release archive" = "BetterWispr release archive";
 "Release notes are unavailable in this build." = "Release notes are unavailable in this build.";
 "Update checks will be available when ScribWave has a signed GitHub release." = "Update checks will be available when ScribWave has a signed GitHub release.";
-"ScribWave is a free community project under the Apache 2.0 license." = "ScribWave is a free community project under the Apache 2.0 license.";
+"ScribWave is a free community project. The maintained app source is licensed under GPL version 3 only." = "ScribWave is a free community project. The maintained app source is licensed under GPL version 3 only.";
 "ScribWave does not send usage telemetry." = "ScribWave does not send usage telemetry.";
 "ScribWave" = "ScribWave";

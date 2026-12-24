@@ -3,9 +3,27 @@
 Reviewed 24 December 2026 against `Package.resolved` and the pinned package
 manifests, including the Swift 6.2 manifest selected for FluidAudio. The source
 licenses below were inspected at their pinned revisions. Binary release
-metadata was checked against the manifest checksums. This review did not build
-an app, inspect the contents of the three binary archives, re-create the
-binaries or qualify Corresponding Source. The public preview remains Apache-2.0.
+metadata was checked against the manifest checksums. This review did not build an app, inspect the contents of the three binary archives, re-create the binaries or qualify Corresponding Source. The [native source cutover](../../COPYRIGHT.md) has a separate scope. This remains an open binary distribution audit.
+
+## Source publication boundary
+
+The tree used for the native source cutover has no tracked compiled frameworks,
+executables, model weights or audio in the maintained application paths.
+`Package.swift` and `Package.resolved` point to separate dependencies at the
+same revisions as the prior preview. The two unchanged developer resource
+trees, inherited website and archived artwork remain in Git. The local
+`git archive` export excludes these paths. The project’s home page uses
+separately created ScribWave banner artwork.
+
+The inherited code was originally published under Apache-2.0. The audit
+identified VoiceInk adaptations already covered by GPLv3 in the compiled
+source, along with MIT and BSD adaptations. Their exact source references
+and retained notices are in the [third-party source inventory](../../LICENSES/third-party/README.md).
+The BetterShot revision’s AGPL notice refers to separate Cap 3D rendering
+files. The adaptation described in `docs/oss-reuse.md` uses only the
+BSD-covered ToastWindow and GlassSurface files, which were checked at the
+cited revision. This review supports the [scope stated in COPYRIGHT.md](../../COPYRIGHT.md)
+and makes no license grant for the excluded material.
 
 ## Native build dependencies
 
@@ -81,9 +99,7 @@ against its actual contents before making a redistribution claim.
   Preserve the source for the selected dependencies, any patches and
   the scripts necessary to produce and install the shipped version.
 - Use a release audit of the assembled artifact to close these questions.
-  The current source preview carries the historical Apache notices. This
-  document records why root LICENSE, About and release packaging should
-  switch together after review. No statement of overall GPL compliance
+  The source carries both the historical Apache notices and the native GPLv3 notice. The packaging script copies key source notices. Verify the remaining notices and Corresponding Source against the assembled binary before release. No statement of overall GPL compliance
   is made by this audit.
 
 ## Reproducibility notes

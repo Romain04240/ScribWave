@@ -1,3 +1,5 @@
+// Includes adaptations from VoiceInk contributors, revision c09cc1f (writing modes and trigger words).
+// See LICENSES/third-party/README.md for provenance and license notices.
 import Foundation
 
 /// Writing settings that take over for chosen apps, websites or a spoken trigger word; nil fields inherit.

@@ -1,4 +1,6 @@
 // Modified for ScribWave. See NOTICE.
+// Includes adaptations from VoiceInk contributors, revision c09cc1f (model warm-up).
+// See LICENSES/third-party/README.md for provenance and license notices.
 import AVFoundation
 import Foundation
 

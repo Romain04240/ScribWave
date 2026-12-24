@@ -1,3 +1,5 @@
+// Includes adaptations from VoiceInk contributors, revision c09cc1f (browser list).
+// See LICENSES/third-party/README.md for provenance and license notices.
 import AppKit
 import ApplicationServices
 

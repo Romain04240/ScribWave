@@ -1,3 +1,5 @@
+// Includes adaptations from VoiceInk contributors, revision c09cc1f (cleanup prompt and output filter).
+// See LICENSES/third-party/README.md for provenance and license notices.
 import Foundation
 
 public enum TranscriptPolisher {

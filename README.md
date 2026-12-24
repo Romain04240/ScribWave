@@ -12,7 +12,7 @@
   <a href="https://github.com/Romain04240/ScribWave/discussions/1">Community discussion</a>
 </p>
 
-> **Source preview.** ScribWave’s independent identity and local workspace importer are in the source. The macOS app and installer still need validation. Keep your existing dictation app while ScribWave is being tested.
+> **Source preview.** ScribWave’s independent identity is in the source. Local migration is in preparation. The macOS app and installer still need validation. Keep your existing dictation app while ScribWave is being tested.
 
 ## Explore the source
 
@@ -20,7 +20,7 @@
 | --- | --- |
 | **Dictation** | On-device speech models, a compact recording capsule, and text insertion into the active app with macOS permission. Optional remote providers require explicit selection. |
 | **Vocabulary and history** | Personal vocabulary, learned corrections, saved dictations and on-demand translation. |
-| **Local migration** | Preview a BetterWispr `workspace.json` and select what to import. The importer preserves existing entries and verifies a ScribWave backup before writing. |
+| **Migration in preparation** | A selective local import from BetterWispr is planned. It will be available after the import and restore workflow is qualified. |
 
 The project aims to keep local dictation usable without a paid key or subscription. The official distribution will be free of charge. [Privacy and optional services](PRIVACY.md).
 
@@ -32,4 +32,4 @@ Reproducible bugs, accessibility feedback, translations and focused pull request
 
 ScribWave is an independent continuation of the public BetterWispr source at [`9e7ce8ef`](https://github.com/opennookorg/betterwispr/commit/9e7ce8ef71428796128b757c610fd10c89f89540), including Romain’s [PR #113](https://github.com/opennookorg/betterwispr/pull/113). We thank original author Kartik Labhshetwar and the historical contributors. Their attribution, license terms and Git history are preserved. [Provenance](docs/community/PROVENANCE.md) · [Attribution](NOTICE).
 
-The public preview’s license is **Apache-2.0**. **GPL-3.0-only** is the approved direction for the maintained derivative and future contributions after the component audit is closed. Contributors retain their copyright. [Current license](LICENSE) · [Licensing transition](docs/community/LICENSING.md) · [Component audit](docs/community/LICENSE-AUDIT.md).
+The maintained native source is **GPL-3.0-only** from this source cutover. Earlier Apache-2.0 grants, third-party terms and contributor copyrights are preserved. The binary distribution audit remains open. [Source license and scope](COPYRIGHT.md) · [Historical Apache license](LICENSES/Apache-2.0.txt) · [Binary distribution audit](docs/community/LICENSE-AUDIT.md).

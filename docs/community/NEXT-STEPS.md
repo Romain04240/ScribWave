@@ -11,6 +11,11 @@ La distribution d’une application attend les vérifications de la fiche
 
 ## 2. Migration optionnelle et réversible
 
+La migration est en préparation et reste hors de cette branche de publication.
+Elle n’intégrera l’aperçu qu’après un build macOS et la qualification du
+parcours d’import et de restauration sur des données fictives. Les étapes
+ci-dessous décrivent le périmètre prévu.
+
 Cartographier les schémas documentés dans le code libre historique avant
 toute implémentation. Dans ScribWave, prévoir une sélection explicite d’une
 source accessible en lecture seule, un aperçu par catégorie et une sauvegarde

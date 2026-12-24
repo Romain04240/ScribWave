@@ -1,3 +1,5 @@
+// Includes adaptations from OpenWhispr Team, copyright 2024 (MIT).
+// See LICENSES/third-party/README.md for provenance and license notices.
 import Foundation
 
 public struct LearnedCorrection: Equatable, Sendable {

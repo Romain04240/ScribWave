@@ -1,0 +1,12 @@
+# Keep these references in Git history and ordinary clones. Omit them from
+# the maintained application source archive generated with git archive.
+/betterwispr-frontend export-ignore
+/.agents export-ignore
+/.claude export-ignore
+/skills-lock.json export-ignore
+/docs/assets export-ignore
+/docs/community/identity/icon-concept.png export-ignore
+
+# Preserve the upstream notice bytes, including their original trailing space.
+/LICENSES/third-party/AudioCap-BSD-2-Clause.txt whitespace=-blank-at-eol
+/LICENSES/third-party/VoiceInk-LICENSE.txt whitespace=-blank-at-eol

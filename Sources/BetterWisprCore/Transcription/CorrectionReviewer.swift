@@ -1,3 +1,5 @@
+// Includes adaptations from VoiceInk contributors, revision c09cc1f (correction review).
+// See LICENSES/third-party/README.md for provenance and license notices.
 import Foundation
 
 /// What to learn from one correction the rules found, as decided by the notes model or by the rules alone.

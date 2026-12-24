@@ -1,3 +1,5 @@
+// Includes adaptations from Scribe, revision 3c69a91 (MIT).
+// See LICENSES/third-party/README.md for provenance and license notices.
 import Foundation
 
 public enum VoiceCommands {

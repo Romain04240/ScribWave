@@ -1,4 +1,6 @@
 // Modified for ScribWave. See NOTICE.
+// Includes adaptations from Muesli, copyright 2026 Pranav Hari (MIT), and AudioCap, copyright 2024 Guilherme Rambo (BSD-2-Clause).
+// See LICENSES/third-party/README.md for provenance and license notices.
 @preconcurrency import AVFoundation
 import CoreAudio
 import Foundation

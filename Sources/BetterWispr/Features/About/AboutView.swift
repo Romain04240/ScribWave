@@ -60,7 +60,7 @@ struct AboutView: View {
             } header: {
                 Text(L10n.tr("Open Source"))
             } footer: {
-                Text(L10n.tr("ScribWave is a free community project under the Apache 2.0 license."))
+                Text(L10n.tr("ScribWave is a free community project. The maintained app source is licensed under GPL version 3 only."))
                     .foregroundStyle(.secondary)
             }
 

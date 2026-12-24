@@ -1,3 +1,5 @@
+// Includes adaptations from VoiceInk contributors, revision c09cc1f (low-latency reasoning settings).
+// See LICENSES/third-party/README.md for provenance and license notices.
 import Foundation
 
 /// Reuses the speech connection metadata, destination validation and Keychain implementation.
