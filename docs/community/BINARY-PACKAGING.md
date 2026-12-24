@@ -58,14 +58,21 @@ archive SHA-256 with the application and retain the paired files.
 
 ## Remaining evidence
 
+The private qualification kit pairs the debug app with the ScribWave source
+archive at `72c475f`, five SwiftPM snapshots, and verified Rust port, NVIDIA,
+Rust library and registry source archives. All 18 compressed grammars from
+the Rust port match bytes in the arm64 app. The
+[preview qualification checklist](PREVIEW-QUALIFICATION.md) records these
+inputs, upstream build provenance and remaining work.
+
 - Reproduce or replace the NeMo release library through a source build with
   fixed tools and `cargo --locked`. The vendor's release recipe uses a
   moving Rust stable toolchain and omits `--locked`. Verify the FST generator
   and inputs and map the final link against the archive. The static archive
   inspection covers all selected notices conservatively.
-- Reproduce the llama and Sparkle payloads or obtain the exact vendor build
-  records, linked inputs and corresponding source. A matching archive digest
-  identifies bytes and leaves this requirement open.
+- Collect the attested llama.cpp source tree and confirm the linked inputs.
+  Validate a rebuild of Sparkle and its retained helpers using the pinned
+  source and recorded version inputs. Preserve the packaging exclusions.
 - Qualify the desktop paths in a test session. The arm64 debug package has
   bundle ID `fr.blancconseil.scribwave`, version `0.0.0` (build `1`).
   The targeted Swift run passed all 18 tests across migration (nine),

@@ -44,6 +44,13 @@ la reproduction des binaires tiers, la recette Cargo verrouillée et le
 générateur des grammaires NeMo, puis le paquet complet et l’installateur
 signé. [GNU GPLv3, sections 1 et 6](https://www.gnu.org/licenses/gpl-3.0.html).
 
+Le dossier privé de qualification associe le debug et l’archive du code
+ScribWave au commit `72c475f`. Il contient aussi cinq instantanés SwiftPM,
+les archives sources NeMo et NVIDIA, `rust-src` et les 68 archives du
+`Cargo.lock` NeMo vérifiées. Les 18 grammaires du port figurent à l’identique dans l’exécutable
+arm64. L’identification des binaires tiers, leurs limites et l’ordre de
+clôture figurent dans la [fiche de préversion](PREVIEW-QUALIFICATION.fr.md).
+
 Huit cas de packaging et un paquet synthétique arm64 ont également passé
 les contrôles. Le paquet synthétique contenait les vrais frameworks et
 notices verrouillés et un exécutable minimal de test. Le paquet debug
