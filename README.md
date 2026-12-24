@@ -1,4 +1,4 @@
-# DictaLibre (working name)
+# ScribWave
 
 **Free, open-source, local-first dictation for macOS.**
 
@@ -19,7 +19,7 @@ This is an independent continuation, not an official release of BetterWispr. It 
 - A future expanded review capsule for correcting spelling and punctuation before pasting, plus transparent local learning from confirmed corrections.
 - Reliable audio capture, clear failure states and preservation of dictated text.
 
-These are goals; the historical code has not been rebranded, rebuilt or qualified as DictaLibre yet. Do not install a build under this name until the independent identity, updates, permissions and privacy configuration are verified.
+These are goals; the historical code has not been rebranded, rebuilt or qualified as ScribWave yet. Do not install a build under this name until the independent identity, updates, permissions and privacy configuration are verified.
 
 ## Provenance and license
 
@@ -27,4 +27,4 @@ The starting tree is BetterWispr commit [`9e7ce8ef`](https://github.com/opennook
 
 ## Français
 
-DictaLibre (nom de travail) poursuit indépendamment la version libre de BetterWispr. L'application communautaire a vocation à rester gratuite, open source et locale par défaut. Aucun achat ni compte ne sera nécessaire pour la dictée locale. La reconnaissance des contributeurs et une gouvernance transparente sont au cœur du projet. Les éventuels services externes restent facultatifs et peuvent avoir leur propre coût. Le projet est en préparation : aucune nouvelle version distribuable n'est encore qualifiée.
+ScribWave poursuit indépendamment la version libre de BetterWispr. L'application communautaire a vocation à rester gratuite, open source et locale par défaut. Aucun achat ni compte ne sera nécessaire pour la dictée locale. La reconnaissance des contributeurs et une gouvernance transparente sont au cœur du projet. Les éventuels services externes restent facultatifs et peuvent avoir leur propre coût. Le projet est en préparation : aucune nouvelle version distribuable n'est encore qualifiée.
