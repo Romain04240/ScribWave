@@ -9,21 +9,27 @@ import Testing
 @MainActor
 @Suite("ScribWave visual identity")
 struct ScribWaveVisualTests {
-    @Test(arguments: [196.0, 360.0])
+    @Test(arguments: [196.0, 312.0])
     func capsuleProgressFollowsTheRoundedSurface(width: Double) {
         let rect = CGRect(x: 0, y: 0, width: width, height: 148)
         let empty = CapsuleProgressContour(cornerRadius: 24, fraction: 0).path(in: rect)
+        let start = CapsuleProgressContour(cornerRadius: 24, fraction: 0.02).path(in: rect)
         let half = CapsuleProgressContour(cornerRadius: 24, fraction: 0.5).path(in: rect)
         let full = CapsuleProgressContour(cornerRadius: 24, fraction: 1).path(in: rect)
         let inset = CapsuleProgressContour.lineWidth / 2
 
         #expect(empty.isEmpty)
+        #expect(firstPoint(of: start) == CGPoint(x: rect.midX, y: inset))
+        #expect(start.boundingRect.maxX > rect.midX)
+        #expect(start.boundingRect.height < 0.01)
         #expect(!half.isEmpty)
         #expect(!isClosed(half))
         #expect(isClosed(full))
         #expect(full.boundingRect == rect.insetBy(dx: inset, dy: inset))
         #expect(rect.contains(half.boundingRect))
-        #expect(half.boundingRect.width > rect.width / 2)
+        #expect(firstPoint(of: full) == CGPoint(x: rect.midX, y: inset))
+        #expect(abs(half.boundingRect.minX - rect.midX) < 1)
+        #expect(abs(half.boundingRect.maxY - (rect.maxY - inset)) < 1)
     }
 
     @Test func contourClampsTimeAndStaysStillWithReduceMotion() {
@@ -57,6 +63,20 @@ struct ScribWaveVisualTests {
         let narrow = host.sizeThatFits(in: .init(width: 240, height: 250))
         #expect(narrow.width <= 240)
         #expect(narrow.height > wide.height)
+    }
+
+    @Test(arguments: ["en", "fr"])
+    func compactClipboardCardFitsAboveTheBottomMargin(language: String) {
+        let locale = Locale(identifier: language)
+        let card = ClipboardResultCard(
+            text: "Please send the revised schedule before Thursday’s design review.",
+            guidance: L10n.localized("Allow Accessibility for automatic paste, or paste now with ⌘V.", locale: locale),
+            permissionActionTitle: L10n.localized("Open Accessibility Settings", locale: locale),
+            previewLines: 2, copyAgain: {}, openAccessibility: {}, dismiss: {})
+        let available = CapsulePlacement.capsuleHeight - CapsulePlacement.bottomCenter.contentInsets.bottom
+        let host = NSHostingController(rootView: card.frame(width: 312))
+        let measured = host.sizeThatFits(in: .init(width: 312, height: 1000))
+        #expect(measured.height <= available)
     }
 
     // This test is opt-in because native SwiftUI drawing needs a WindowServer.
@@ -113,6 +133,12 @@ struct ScribWaveVisualTests {
         var closed = false
         path.forEach { if case .closeSubpath = $0 { closed = true } }
         return closed
+    }
+
+    private func firstPoint(of path: Path) -> CGPoint? {
+        var start: CGPoint?
+        path.forEach { if case .move(to: let point) = $0, start == nil { start = point } }
+        return start
     }
 
     private func export<Content: View>(_ name: String, size: CGSize, scheme: ColorScheme, to output: URL,

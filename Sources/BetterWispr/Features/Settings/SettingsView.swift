@@ -845,16 +845,16 @@ struct ScribWaveProjectSettings: View {
     @Binding var workspaceImportResult: WorkspaceImportResult?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ScribWaveWordmark(size: 34)
+        VStack(alignment: .leading, spacing: 6) {
+            ScribWaveWordmark(size: 28)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, 10)
-                .padding(.vertical, 4)
+                .padding(.vertical, 2)
             ProjectWindowButton(.contributors, detailed: true)
             ProjectWindowButton(.history, detailed: true)
             WorkspaceImportButton(model: model, result: $workspaceImportResult, detailed: true)
         }
-        .padding(14)
+        .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(ScribWavePanel())
     }

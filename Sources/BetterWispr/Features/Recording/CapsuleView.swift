@@ -189,7 +189,7 @@ struct CapsuleView: View {
         }
         .background {
             if !showsToolbar {
-                CapsuleGlass(cornerRadius: surfaceRadius)
+                CapsuleGlass(cornerRadius: surfaceRadius, followsCountdown: showsCard && model.cardDeadline != nil)
             }
         }
         .overlay {
@@ -326,7 +326,7 @@ struct CapsuleView: View {
             text: text,
             guidance: permissionGuidance,
             permissionActionTitle: model.accessibilityActionTitle,
-            previewLines: isSide ? 4 : permissionGuidance == nil ? 3 : 2,
+            previewLines: isSide ? 4 : 2,
             copyAgain: {
                 model.copyText(text)
                 model.dismissCard()
@@ -338,7 +338,7 @@ struct CapsuleView: View {
             dismiss: model.dismissCard,
             stopMeeting: permissionGuidance != nil && isMeetingCapturing ? model.meetings.stop : nil
         )
-        .frame(width: cardWidth, alignment: .leading)
+        .frame(width: isSide ? cardWidth : 312, alignment: .leading)
     }
 
     private var cancellationCard: some View {
@@ -1149,7 +1149,7 @@ struct ClipboardResultCard: View {
     var stopMeeting: (@MainActor () -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 6) {
                 VStack(alignment: .leading, spacing: 3) {
                     Label(L10n.tr("Text copied"), systemImage: "doc.on.clipboard")
@@ -1161,12 +1161,18 @@ struct ClipboardResultCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
+                BrandGlyph()
+                    .stroke(ScribWavePalette.mint.opacity(0.7), style: StrokeStyle(lineWidth: 1, lineCap: .round))
+                    .frame(width: 17, height: 17)
+                    .padding(.top, 5)
+                    .accessibilityHidden(true)
                 Button(action: dismiss) {
                     Image(systemName: "xmark")
                         .font(.caption.weight(.semibold))
                         .frame(width: 24, height: 24)
                         .background(.white.opacity(0.10), in: Circle())
-                        .contentShape(Circle())
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L10n.tr("Dismiss"))
@@ -1179,7 +1185,8 @@ struct ClipboardResultCard: View {
                 .font(.callout)
                 .lineLimit(previewLines)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(9)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.white.opacity(0.08), in: .rect(cornerRadius: 8))
             ViewThatFits(in: .horizontal) {
@@ -1193,7 +1200,8 @@ struct ClipboardResultCard: View {
             }
         }
         .foregroundStyle(.white)
-        .padding(16)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -1204,19 +1212,22 @@ struct ClipboardResultCard: View {
             }
             .buttonStyle(ScribWavePrimaryButtonStyle())
         }
-        Button(L10n.tr("Copy again"), systemImage: "doc.on.doc", action: copyAgain)
-            .buttonStyle(.bordered)
+        Button(action: copyAgain) {
+            Label(L10n.tr("Copy again"), systemImage: "doc.on.doc")
+                .frame(minHeight: 24)
+        }
+        .buttonStyle(.bordered)
     }
 }
 
 struct CapsuleProgressContour: Shape {
     let cornerRadius: CGFloat
     let fraction: Double
-    static let lineWidth: CGFloat = 1.5
+    static let lineWidth: CGFloat = 2.25
 
     func path(in rect: CGRect) -> Path {
         guard fraction > 0, rect.width > Self.lineWidth, rect.height > Self.lineWidth else { return Path() }
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        let shape = CapsuleCountdownOutline(cornerRadius: cornerRadius)
             .inset(by: Self.lineWidth / 2)
         let outline = shape.path(in: rect)
         return fraction >= 1 ? outline : outline.trimmedPath(from: 0, to: fraction)
@@ -1224,6 +1235,36 @@ struct CapsuleProgressContour: Shape {
 
     static func remaining(deadline: Date, duration: Double, at now: Date, reduceMotion: Bool) -> Double {
         reduceMotion ? 1 : max(0, min(1, deadline.timeIntervalSince(now) / max(duration, 0.01)))
+    }
+}
+
+private struct CapsuleCountdownOutline: InsettableShape {
+    let cornerRadius: CGFloat
+    var insetAmount: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let bounds = rect.insetBy(dx: insetAmount, dy: insetAmount)
+        let radius = min(max(0, cornerRadius - insetAmount), min(bounds.width, bounds.height) / 2)
+        let left = bounds.minX, right = bounds.maxX, top = bounds.minY, bottom = bounds.maxY
+        return Path { path in
+            path.move(to: CGPoint(x: bounds.midX, y: top))
+            path.addLine(to: CGPoint(x: right - radius, y: top))
+            path.addQuadCurve(to: CGPoint(x: right, y: top + radius), control: CGPoint(x: right, y: top))
+            path.addLine(to: CGPoint(x: right, y: bottom - radius))
+            path.addQuadCurve(to: CGPoint(x: right - radius, y: bottom), control: CGPoint(x: right, y: bottom))
+            path.addLine(to: CGPoint(x: left + radius, y: bottom))
+            path.addQuadCurve(to: CGPoint(x: left, y: bottom - radius), control: CGPoint(x: left, y: bottom))
+            path.addLine(to: CGPoint(x: left, y: top + radius))
+            path.addQuadCurve(to: CGPoint(x: left + radius, y: top), control: CGPoint(x: left, y: top))
+            path.addLine(to: CGPoint(x: bounds.midX, y: top))
+            path.closeSubpath()
+        }
+    }
+
+    func inset(by amount: CGFloat) -> Self {
+        var outline = self
+        outline.insetAmount += amount
+        return outline
     }
 }
 
@@ -1250,11 +1291,19 @@ private struct CapsuleCountdown: View {
 
 private struct CapsuleGlass: View {
     var cornerRadius: CGFloat
+    var followsCountdown = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        if followsCountdown {
+            glass(CapsuleCountdownOutline(cornerRadius: cornerRadius))
+        } else {
+            glass(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        }
+    }
+
+    private func glass(_ shape: some InsettableShape) -> some View {
         Group {
             if reduceTransparency {
                 shape.fill(Color(white: 0.09))

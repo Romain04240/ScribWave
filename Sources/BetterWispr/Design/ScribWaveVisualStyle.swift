@@ -69,9 +69,9 @@ struct ScribWaveActionLabel: View {
     let symbol: String
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            ScribWaveIcon(symbol: symbol)
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(alignment: .center, spacing: 9) {
+            ScribWaveIcon(symbol: symbol, size: 28)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.body.weight(.semibold))
                 Text(detail).font(.callout).foregroundStyle(.secondary)
             }
@@ -82,9 +82,9 @@ struct ScribWaveActionLabel: View {
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
         .contentShape(.rect(cornerRadius: 10))
         .accessibilityElement(children: .combine)
     }
