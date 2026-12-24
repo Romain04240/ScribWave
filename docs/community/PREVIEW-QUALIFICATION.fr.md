@@ -41,8 +41,8 @@ un document TextEdit vide. Vérifier les SHA-256 du zip debug et de
 | --- | --- | --- |
 | ScribWave | Archive Git du commit de l’app, manifeste du paquet et SHA-256. Cinq arbres SwiftPM exportés aux révisions de `Package.resolved`. | Préparer le manifeste et le lot de sources du **binaire distribué** après choix de ses entrées et vérification du paquet final. |
 | NeMo | Le job officiel du tag `v0.3.4` confirme Rust 1.100.0 et le SHA-256 de l’archive. Les 18 fichiers FST compressés de `2e08564` figurent à l’identique dans la bibliothèque et dans le debug arm64. Les sources FluidInference et NVIDIA, `rust-src`, les 68 archives du `Cargo.lock` NeMo et les notices des 37 crates candidates ont été vérifiées. | Figer l’export des huit langues et les options par langue, établir le graphe du lien final et reconstruire avec `--locked`. |
-| llama.cpp | L’archive b10549 est attestée pour `b2e5e9b` par le workflow officiel. Celui-ci appelle `./build-xcframework.sh macos ios-device` avec Xcode 26.4. | Mettre en miroir l’arbre source exact avec ggml, les sources Metal et les entrées liées. Vérifier une reconstruction du framework ou documenter précisément les entrées produites par le job attesté. |
-| Sparkle | Archive vérifiée par SHA-256. Le job officiel part de `19041aaa`, puis met à jour les fichiers de packaging dans `eef1a53`. La configuration épinglée et le framework concordent sur 2.10.0 (2064). | Conserver la recette Distribution et le changement de version. Les logs détaillés ont expiré. Vérifier localement la reconstruction des composants embarqués et les exclusions XPC. |
+| llama.cpp | L’archive b10549 est attestée pour `b2e5e9b`. La source de construction est archivée et vérifiée contre l’arbre Git, avec ggml, Metal, MTMD et les scripts. | Vérifier une reconstruction du framework et les entrées effectivement liées. |
+| Sparkle | Archive vérifiée. Le patch de version 2064, la recette Xcode et le verrou des outils de distribution ont été recoupés. | Les logs détaillés ont expiré. Vérifier une reconstruction des composants embarqués et les exclusions XPC. |
 
 [Job NeMo](https://github.com/FluidInference/text-processing-rs/actions/runs/43474049361) ·
 [Recette llama.cpp](https://github.com/ggml-org/llama.cpp/blob/b2e5e9b28b2484fbf94b543432ece638996a8b97/.github/workflows/release.yml) ·
@@ -60,8 +60,8 @@ un document TextEdit vide. Vérifier les SHA-256 du zip debug et de
    `aarch64-apple-darwin` avec Rust 1.100.0, `--locked` et
    `--features ffi,fst-engine`. Garder les dépendances de construction et la
    carte de lien.
-2. **Frameworks.** Archiver les sources llama.cpp attestées. Rassembler
-   les paramètres de build Sparkle et vérifier Sparkle, Autoupdate et Updater
+2. **Frameworks.** Utiliser les sources llama.cpp archivées et la recette
+   Sparkle vérifiée pour reconstruire les frameworks, Autoupdate et Updater
    au format retenu. Si une bibliothèque doit être reconstruite ou remplacée,
    actualiser ses empreintes et recommencer les contrôles du paquet.
 3. **Version distribuée.** Associer au binaire final une archive de
@@ -76,3 +76,4 @@ Le dépôt et l’archive du code ScribWave peuvent être proposés en aperçu
 source après revue des changements, avec GPL-3.0-only, la licence Apache
 historique et les notices conservées. Le zip debug et le dossier partiel
 d’entrées restent des éléments de qualification privée. [Licence et provenance](BINARY-PACKAGING.fr.md).
+Les entrées et les recettes sont détaillées dans la [fiche des sources](CORRESPONDING-SOURCE.fr.md).

@@ -39,8 +39,8 @@ TextEdit document. Verify the SHA-256 for the debug zip and
 | --- | --- | --- |
 | ScribWave | Git source archive from the app’s build commit, package report and SHA-256. Five SwiftPM source trees were archived at their locked revisions. | Pair the final binary with its complete Corresponding Source and manifest. |
 | NeMo | The official v0.3.4 job reports Rust 1.100.0 and the archive SHA-256. All 18 compressed FSTs from `2e08564` match byte-for-byte in the arm64 library and debug executable. The Rust port and NVIDIA source archives, `rust-src`, all 68 NeMo `Cargo.lock` registry archives and the notices for 37 candidate crates are verified. | Lock the eight-language grammar export, capture the exact final link and rebuild with `--locked`. |
-| llama.cpp | The b10549 archive has a verified GitHub attestation for `b2e5e9b`. Its workflow runs `./build-xcframework.sh macos ios-device` with Xcode 26.4. | Mirror the exact llama.cpp source tree, Metal and linked inputs. Verify a framework rebuild or document the precise inputs and outputs of the attested build. |
-| Sparkle | Archive SHA-256, release run at `19041aaa` and package-management update `eef1a53`. The locked source and framework agree on 2.10.0 (2064). | Preserve the Distribution recipe and version change. Detailed logs have expired. Verify the rebuilt payload and XPC exclusions. |
+| llama.cpp | The b10549 archive has a verified GitHub attestation for `b2e5e9b`. The build source is archived and checked against the Git tree, including ggml, Metal, MTMD and build scripts. | Verify a framework rebuild and the actual linked inputs. |
+| Sparkle | Archive verified. The 2064 version patch, Xcode recipe and Distribution tool lock were checked. | Detailed logs have expired. Verify the rebuilt payload and XPC exclusions. |
 
 [NeMo run](https://github.com/FluidInference/text-processing-rs/actions/runs/43474049361) ·
 [llama.cpp workflow](https://github.com/ggml-org/llama.cpp/blob/b2e5e9b28b2484fbf94b543432ece638996a8b97/.github/workflows/release.yml) ·
@@ -54,8 +54,8 @@ TextEdit document. Verify the SHA-256 for the debug zip and
    digests and normalization tests.
    Build with Rust 1.100.0 for `aarch64-apple-darwin`, using `--locked` and
    `--features ffi,fst-engine`. Preserve the build dependencies and link map.
-2. Archive the attested llama.cpp source. Record the Sparkle build settings
-   and validate Sparkle, Autoupdate and Updater. Update the package
+2. Rebuild using the archived llama.cpp source and checked Sparkle recipe.
+   Validate Sparkle, Autoupdate and Updater. Update the package
    manifest and rerun the gates if a binary dependency is replaced.
 3. Assemble the final Corresponding Source with all build and installation
    scripts, notices, tool versions and patches. Verify the package and
@@ -67,3 +67,4 @@ A source preview can carry the ScribWave repository or its source archive
 after review, with GPL-3.0-only, the historical Apache grant and third-party
 notices. The debug zip and partial source kit are private qualification
 material. [Licensing and provenance](BINARY-PACKAGING.md).
+See the [source inputs and recipes](CORRESPONDING-SOURCE.md).

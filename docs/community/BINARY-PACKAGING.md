@@ -63,14 +63,15 @@ archive at `72c475f`, five SwiftPM snapshots, and verified Rust port, NVIDIA,
 Rust library and registry source archives. All 18 compressed grammars from
 the Rust port match bytes in the arm64 app. The
 [preview qualification checklist](PREVIEW-QUALIFICATION.md) records these
-inputs, upstream build provenance and remaining work.
+inputs, upstream build provenance and remaining work. The [source recipes](CORRESPONDING-SOURCE.md)
+record the archived llama.cpp build tree and the verified Sparkle patch.
 
 - Reproduce or replace the NeMo release library through a source build with
   fixed tools and `cargo --locked`. The vendor's release recipe uses a
   moving Rust stable toolchain and omits `--locked`. Verify the FST generator
   and inputs and map the final link against the archive. The static archive
   inspection covers all selected notices conservatively.
-- Collect the attested llama.cpp source tree and confirm the linked inputs.
+- Verify a build from the archived llama.cpp tree and confirm the linked inputs.
   Validate a rebuild of Sparkle and its retained helpers using the pinned
   source and recorded version inputs. Preserve the packaging exclusions.
 - Qualify the desktop paths in a test session. The arm64 debug package has
