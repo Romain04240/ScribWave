@@ -18,8 +18,8 @@
     },
     "sparkle": {
       "location": "https://github.com/sparkle-project/Sparkle",
-      "revision": "eef1a539a373c1f1a320624b1130fc5de7b2e100",
-      "version": "2.10.0"
+      "revision": "7653e0fd5fedeac1951de8059ca891396f8b808c",
+      "version": "2.11.1"
     },
     "swift-argument-parser": {
       "location": "https://github.com/apple/swift-argument-parser.git",
@@ -40,9 +40,9 @@
       "staticLibrarySHA256": "deba4a39feb923ba7732dc1e76c8abbf40da4de83e4a1b3c4fd63fea9c22ee62"
     },
     "Sparkle": {
-      "url": "https://github.com/sparkle-project/Sparkle/releases/download/2.10.0/Sparkle-for-Swift-Package-Manager.zip",
-      "sha256": "17e28312b8e18ab7cdbbe09a6fb28cc55a5479ec6c371dbc07cdecd2a14fd959",
-      "source": "https://github.com/sparkle-project/Sparkle/tree/eef1a539a373c1f1a320624b1130fc5de7b2e100"
+      "url": "https://github.com/sparkle-project/Sparkle/releases/download/2.11.1/Sparkle-for-Swift-Package-Manager.zip",
+      "sha256": "a2117a9371eae8058cee212525e16c0613b553ab068e66e70642e3b0a3ef9628",
+      "source": "https://github.com/sparkle-project/Sparkle/tree/7653e0fd5fedeac1951de8059ca891396f8b808c"
     },
     "llama.cpp": {
       "url": "https://github.com/ggml-org/llama.cpp/releases/download/b10549/llama-b10549-xcframework.zip",
@@ -51,9 +51,9 @@
     }
   },
   "frameworkBinaries": {
-    "Sparkle.framework/Versions/B/Sparkle": "b57162032b569fce26c8ba162a54c55740da362822f80eac72dbad41d6edc374",
-    "Sparkle.framework/Versions/B/Autoupdate": "abce46954cc1fdbd72bdf6bc786ca44590735bc842b3f713a2c948bbae86da3e",
-    "Sparkle.framework/Versions/B/Updater.app/Contents/MacOS/Updater": "3566cf061983c184e00c5ec0a779bbec86bb0214004ad63e46b42133f27d908c",
+    "Sparkle.framework/Versions/B/Sparkle": "df5f55efcd44396c6488b3e69e8f0a7146e9f956faa88018310fc56a7b28ad98",
+    "Sparkle.framework/Versions/B/Autoupdate": "50dfa1e02044ebd7d94e6adbb499046ada5ac0ffe06ae5e5fc9557b08fdcb4e9",
+    "Sparkle.framework/Versions/B/Updater.app/Contents/MacOS/Updater": "f5c5ed7a8471c68abaaa4f426c38f24b55e76b8335359bcdfb008eaed703ceff",
     "llama.framework/Versions/A/llama": "50c1ff767da21528de1d3fd4436d2033b3096cc44ff57bea483f916e6e7b8fd4"
   },
   "checkoutNotices": [
