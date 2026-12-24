@@ -175,7 +175,10 @@ struct PermissionRow: View {
     let action: () -> Void
 
     var body: some View {
-        LabeledContent {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title).font(.headline)
+            Text(detail).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             if granted {
                 Label {
                     Text(L10n.tr("Allowed"))
@@ -187,9 +190,6 @@ struct PermissionRow: View {
                 Button(actionTitle, action: action)
                     .disabled(requestDisabled)
             }
-        } label: {
-            Text(title)
-            Text(detail)
         }
     }
 }

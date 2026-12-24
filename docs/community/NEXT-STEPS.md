@@ -17,8 +17,13 @@ et un essai du parcours sur des données fictives restent nécessaires avant
 sa publication.
 
 Le premier import est accessible depuis l’écran d’accueil et les Réglages
-de ScribWave. Choisir un fichier local `workspace.json` affiche le nombre
-d’éléments nouveaux, déjà présents ou en conflit. Chaque catégorie est
+de ScribWave. L’emplacement historique
+`~/Library/Application Support/BetterWispr/workspace.json` peut être proposé
+après une vérification du type de fichier. Le clic sur « Prévisualiser » ou
+la sélection manuelle autorise la lecture. L’aperçu affiche le nombre
+d’éléments nouveaux, déjà présents ou en conflit. Après import, l’écran
+parent affiche le résultat et permet de rouvrir le bilan et la restauration.
+Chaque catégorie est
 facultative. Les dictées existantes gardent leur UUID et leur contenu.
 Les préférences compatibles ne sont remplacées que lorsqu’elles sont
 encore à leur valeur par défaut. Les raccourcis, modèles, réglages cloud,

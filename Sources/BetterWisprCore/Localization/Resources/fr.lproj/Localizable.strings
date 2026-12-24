@@ -1349,3 +1349,23 @@
 "Requesting Microphone Access…" = "Demande d’accès au microphone…";
 "Open Microphone Settings" = "Ouvrir les réglages du microphone";
 "Microphone Access Restricted" = "Accès au microphone restreint";
+
+/* Workspace discovery and onboarding feedback */
+"Import complete" = "Import terminé";
+"Import report and restore…" = "Bilan de l’import et restauration…";
+"Preview a workspace to see what can be imported. BetterWispr’s file stays untouched." = "Prévisualisez un espace de données pour voir ce qui peut être importé. Le fichier BetterWispr reste intact.";
+"No workspace was found in BetterWispr’s usual location." = "Aucun espace de données trouvé à l’emplacement habituel de BetterWispr.";
+"BetterWispr workspace found" = "Espace BetterWispr détecté";
+"BetterWispr workspaces found" = "Espaces BetterWispr détectés";
+"Preview" = "Prévisualiser";
+"Preview workspace at %@" = "Prévisualiser l’espace de données %@";
+"Choose a workspace.json file…" = "Choisir un fichier workspace.json…";
+"Choose what to import" = "Choisir les éléments à importer";
+"A verified backup is available to restore the workspace until it changes." = "La sauvegarde vérifiée permet de restaurer l’espace ScribWave tant qu’il n’a pas changé.";
+"Added %@ · Skipped %@" = "Ajouts %@ · Éléments ignorés %@";
+"Added %@ · Already present %@ · Kept existing %@" = "Ajouts %@ · Déjà présents %@ · Données existantes conservées %@";
+"In System Settings → Privacy & Security → Accessibility, enable ScribWave. If it isn’t listed, add the ScribWave app you opened." = "Dans Réglages Système → Confidentialité et sécurité → Accessibilité, autorisez ScribWave. Si l’app ne figure pas dans la liste, ajoutez la copie de ScribWave que vous avez ouverte.";
+"Choose an available local speech model, download one, or finish setup and try later." = "Choisissez un modèle de dictée local déjà disponible, téléchargez-en un ou terminez la configuration pour essayer plus tard.";
+"Allow microphone access to try dictation." = "Autorisez le microphone pour essayer la dictée.";
+"Choose a speech model…" = "Choisir un modèle de dictée…";
+"Finish without trying" = "Terminer sans essayer";

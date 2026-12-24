@@ -1,5 +1,7 @@
+import AppKit
 import CryptoKit
 import Foundation
+import SwiftUI
 import Testing
 @testable import BetterWispr
 @testable import BetterWisprCore
@@ -197,6 +199,9 @@ struct WorkspaceMigrationTests {
             .appending(path: "Fixtures/WorkspaceMigration/BetterWispr/workspace.json")
         let sampleBytes = try Data(contentsOf: sample)
         try sampleBytes.write(to: fixture.source)
+        try FileManager.default.setAttributes([.posixPermissions: 0o400], ofItemAtPath: fixture.source.path)
+        let found = WorkspaceMigration.discoverSources(in: [fixture.source.deletingLastPathComponent()])
+        let candidate = try #require(found.candidates.first)
         let permissions = AppPermissions(
             microphone: MicrophoneAuthorization(readStatus: { .denied }, prompt: {
                 Issue.record("Migration must not request microphone access.")
@@ -207,7 +212,7 @@ struct WorkspaceMigrationTests {
             openSettings: { _ in Issue.record("Migration must not open System Settings.") }
         )
         let model = AppModel(store: fixture.store, startsServices: false, permissions: permissions)
-        let preview = try await model.previewWorkspaceImport(file: fixture.source)
+        let preview = try await model.previewWorkspaceImport(file: candidate)
         #expect(model.history.isEmpty)
         #expect(try model.importWorkspace(preview, categories: [.history, .vocabulary]))
         #expect(model.history.map(\.text) == ["Le carnet de test est prêt."])
@@ -220,6 +225,87 @@ struct WorkspaceMigrationTests {
         #expect(model.vocabulary.isEmpty)
         #expect(!FileManager.default.fileExists(atPath: fixture.store.stateURL.path))
         #expect(try Data(contentsOf: fixture.source) == sampleBytes)
+    }
+}
+
+@Suite("Metadata-only workspace discovery")
+struct WorkspaceSourceDiscoveryTests {
+    @Test func emptyAndUndocumentedFoldersDoNotYieldCandidates() throws {
+        let fixture = try MigrationFixture()
+        defer { fixture.remove() }
+        let folder = fixture.source.deletingLastPathComponent()
+        try fixture.writeSource()
+        let unexplored = WorkspaceMigration.discoverSources(in: [fixture.root])
+        #expect(unexplored.candidates.isEmpty)
+        #expect(unexplored.initialDirectory == fixture.root)
+
+        let missing = WorkspaceMigration.discoverSources(in: [folder.appending(path: "missing")])
+        #expect(missing.candidates.isEmpty)
+        #expect(missing.initialDirectory == nil)
+    }
+
+    @Test func listsReadOnlyCandidatesWithoutValidatingOrChangingTheirContents() throws {
+        let fixture = try MigrationFixture()
+        defer { fixture.remove() }
+        let sourceFolder = fixture.source.deletingLastPathComponent()
+        let other = fixture.root.appending(path: "Other historical folder", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: false)
+        let otherSource = other.appending(path: "workspace.json")
+        let fake = Data("This is not a valid workspace.".utf8)
+        try fake.write(to: fixture.source)
+        try fake.write(to: otherSource)
+        try FileManager.default.setAttributes([.posixPermissions: 0o400], ofItemAtPath: fixture.source.path)
+
+        let discovered = WorkspaceMigration.discoverSources(in: [sourceFolder, other, sourceFolder])
+        #expect(discovered.candidates == [fixture.source, otherSource])
+        #expect(discovered.initialDirectory?.path == sourceFolder.path)
+        #expect(try Data(contentsOf: fixture.source) == fake)
+        #expect(!FileManager.default.fileExists(atPath: fixture.store.directory.path))
+    }
+
+    @Test func refusesFolderAndFileSymlinksHardLinksAndDirectoriesNamedWorkspace() throws {
+        let fixture = try MigrationFixture()
+        defer { fixture.remove() }
+        try fixture.writeSource()
+        let sourceFolder = fixture.source.deletingLastPathComponent()
+        let linkedFolder = fixture.root.appending(path: "linked-folder")
+        try FileManager.default.createSymbolicLink(at: linkedFolder, withDestinationURL: sourceFolder)
+        #expect(WorkspaceMigration.discoverSources(in: [linkedFolder]).initialDirectory == nil)
+
+        let other = fixture.root.appending(path: "other")
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: false)
+        let linkedFile = other.appending(path: "workspace.json")
+        try FileManager.default.createSymbolicLink(at: linkedFile, withDestinationURL: fixture.source)
+        #expect(WorkspaceMigration.discoverSources(in: [other]).candidates.isEmpty)
+
+        try FileManager.default.removeItem(at: linkedFile)
+        try FileManager.default.linkItem(at: fixture.source, to: linkedFile)
+        #expect(WorkspaceMigration.discoverSources(in: [sourceFolder, other]).candidates.isEmpty)
+
+        try FileManager.default.removeItem(at: linkedFile)
+        try FileManager.default.createDirectory(at: linkedFile, withIntermediateDirectories: false)
+        #expect(WorkspaceMigration.discoverSources(in: [other]).candidates.isEmpty)
+    }
+
+    @Test @MainActor func workspaceImportSheetFitsTwoWindowSizesWithSyntheticSources() throws {
+        let fixture = try MigrationFixture()
+        defer { fixture.remove() }
+        try fixture.writeSource()
+        let longFolder = fixture.root.appending(path: "Dossier historique fictif avec un nom volontairement long")
+        try FileManager.default.createDirectory(at: longFolder, withIntermediateDirectories: false)
+        try Data("Synthetic metadata".utf8).write(to: longFolder.appending(path: "workspace.json"))
+        let found = WorkspaceMigration.discoverSources(in: [fixture.source.deletingLastPathComponent(), longFolder])
+        #expect(found.candidates.count == 2)
+        let permissions = AppPermissions(microphone: MicrophoneAuthorization(readStatus: { .denied }, prompt: { false }),
+                                         isAccessibilityGranted: { false }, promptForAccessibility: {}, openSettings: { _ in })
+        let model = AppModel(store: fixture.store, startsServices: false, permissions: permissions)
+        for viewport in [CGSize(width: 360, height: 320), CGSize(width: 600, height: 510)] {
+            let view = WorkspaceImportView(model: model, result: .constant(nil), discovery: found)
+            let host = NSHostingController(rootView: view)
+            let fitted = host.sizeThatFits(in: viewport)
+            #expect(fitted.width <= viewport.width && fitted.height <= viewport.height)
+        }
+        #expect(!FileManager.default.fileExists(atPath: fixture.store.directory.path))
     }
 }
 

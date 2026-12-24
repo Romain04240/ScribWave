@@ -1349,3 +1349,23 @@
 "Requesting Microphone Access…" = "Requesting Microphone Access…";
 "Open Microphone Settings" = "Open Microphone Settings";
 "Microphone Access Restricted" = "Microphone Access Restricted";
+
+/* Workspace discovery and onboarding feedback */
+"Import complete" = "Import complete";
+"Import report and restore…" = "Import report and restore…";
+"Preview a workspace to see what can be imported. BetterWispr’s file stays untouched." = "Preview a workspace to see what can be imported. BetterWispr’s file stays untouched.";
+"No workspace was found in BetterWispr’s usual location." = "No workspace was found in BetterWispr’s usual location.";
+"BetterWispr workspace found" = "BetterWispr workspace found";
+"BetterWispr workspaces found" = "BetterWispr workspaces found";
+"Preview" = "Preview";
+"Preview workspace at %@" = "Preview workspace at %@";
+"Choose a workspace.json file…" = "Choose a workspace.json file…";
+"Choose what to import" = "Choose what to import";
+"A verified backup is available to restore the workspace until it changes." = "A verified backup is available to restore the workspace until it changes.";
+"Added %@ · Skipped %@" = "Added %@ · Skipped %@";
+"Added %@ · Already present %@ · Kept existing %@" = "Added %@ · Already present %@ · Kept existing %@";
+"In System Settings → Privacy & Security → Accessibility, enable ScribWave. If it isn’t listed, add the ScribWave app you opened." = "In System Settings → Privacy & Security → Accessibility, enable ScribWave. If it isn’t listed, add the ScribWave app you opened.";
+"Choose an available local speech model, download one, or finish setup and try later." = "Choose an available local speech model, download one, or finish setup and try later.";
+"Allow microphone access to try dictation." = "Allow microphone access to try dictation.";
+"Choose a speech model…" = "Choose a speech model…";
+"Finish without trying" = "Finish without trying";

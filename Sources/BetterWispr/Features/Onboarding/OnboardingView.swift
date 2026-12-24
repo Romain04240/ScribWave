@@ -3,6 +3,10 @@ import AppKit
 import BetterWisprCore
 import SwiftUI
 
+enum OnboardingPracticeReadiness: Equatable {
+    case chooseModel, needsMicrophone, ready
+}
+
 enum OnboardingStep: Int, CaseIterable {
     case welcome, permissions, model, practice
 
@@ -56,24 +60,35 @@ struct OnboardingView: View {
     }
 
     private var speechChoices: [SpeechModel] {
-        Self.speechChoices(from: model.models, appleSpeechAvailable: appleSpeechAvailable)
+        let recommended = Self.speechChoices(from: model.models, appleSpeechAvailable: appleSpeechAvailable)
+        return recommended + model.models.filter {
+            $0.processingLocation.isOnDevice && !$0.isUnavailable(appleSpeechAvailable: appleSpeechAvailable)
+                && model.isModelInstalled($0) && !recommended.contains($0)
+        }
     }
     private var shortcut: String { model.settings.shortcut.displayName }
 
     var body: some View {
         VStack(spacing: 0) {
-            page
-                .id(step)
-                .transition(pageTransition)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ScrollView {
+                page
+                    .id(step)
+                    .transition(pageTransition)
+                    .padding(.vertical, 22)
+                    .frame(maxWidth: .infinity)
+            }
             bottomBar
         }
         .modifier(ThemedPage())
         .task {
+            appleSpeechAvailable = model.appleSpeechAvailable
             while !Task.isCancelled {
                 model.refreshPermissions()
                 try? await Task.sleep(for: .seconds(1))
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            appleSpeechAvailable = model.appleSpeechAvailable
         }
     }
 
@@ -89,6 +104,8 @@ struct OnboardingView: View {
             VStack(spacing: 10) {
                 Text(step.title)
                     .font(.largeTitle.bold())
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(step.subtitle)
                     .font(.title3)
                     .foregroundStyle(.secondary)
@@ -140,17 +157,22 @@ struct OnboardingView: View {
     }
 
     private var permissions: some View {
-        Form {
-            PermissionRow(title: L10n.tr("Microphone"), detail: L10n.tr("Required to dictate."),
-                          granted: model.microphoneGranted, actionTitle: model.microphoneActionTitle,
-                          requestDisabled: model.microphoneActionDisabled, action: model.requestMicrophone)
-            PermissionRow(title: L10n.tr("Paste into apps"), detail: L10n.tr("Optional. Without it, text is copied to your clipboard."),
-                          granted: model.accessibilityGranted, actionTitle: model.accessibilityActionTitle, action: model.requestAccessibility)
+        Card {
+            VStack(alignment: .leading, spacing: 14) {
+                PermissionRow(title: L10n.tr("Microphone"), detail: L10n.tr("Required to dictate."),
+                              granted: model.microphoneGranted, actionTitle: model.microphoneActionTitle,
+                              requestDisabled: model.microphoneActionDisabled, action: model.requestMicrophone)
+                Divider()
+                PermissionRow(title: L10n.tr("Paste into apps"),
+                              detail: L10n.tr("In System Settings → Privacy & Security → Accessibility, enable ScribWave. If it isn’t listed, add the ScribWave app you opened."),
+                              granted: model.accessibilityGranted, actionTitle: model.accessibilityActionTitle,
+                              action: model.requestAccessibility)
+                Text(L10n.tr("Optional. Without it, text is copied to your clipboard."))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .formStyle(.grouped)
-        .scrollDisabled(true)
-        .scrollContentBackground(.hidden)
-        .frame(height: 150)
     }
 
     private var modelChoice: some View {
@@ -163,10 +185,6 @@ struct OnboardingView: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .frame(height: 236)
-        .onAppear { appleSpeechAvailable = model.appleSpeechAvailable }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            appleSpeechAvailable = model.appleSpeechAvailable
-        }
     }
 
     static func speechChoices(from models: [SpeechModel], appleSpeechAvailable: Bool) -> [SpeechModel] {
@@ -176,6 +194,18 @@ struct OnboardingView: View {
 
     static func canContinue(from step: OnboardingStep, selected: SpeechModel, appleSpeechAvailable: Bool) -> Bool {
         step != .model || !selected.isUnavailable(appleSpeechAvailable: appleSpeechAvailable)
+    }
+
+    static func practiceReadiness(selected: SpeechModel, isInstalled: Bool,
+                                  appleSpeechAvailable: Bool, microphoneGranted: Bool) -> OnboardingPracticeReadiness {
+        guard selected.processingLocation.isOnDevice, isInstalled,
+              !selected.isUnavailable(appleSpeechAvailable: appleSpeechAvailable) else { return .chooseModel }
+        return microphoneGranted ? .ready : .needsMicrophone
+    }
+
+    private var practiceReadiness: OnboardingPracticeReadiness {
+        Self.practiceReadiness(selected: model.selectedModel, isInstalled: model.isModelInstalled(model.selectedModel),
+                               appleSpeechAvailable: appleSpeechAvailable, microphoneGranted: model.microphoneGranted)
     }
 
     @ViewBuilder private func speechModelRow(_ speechModel: SpeechModel) -> some View {
@@ -271,7 +301,9 @@ struct OnboardingView: View {
                 .font(model.partialTranscript.isEmpty ? .body : .title3)
                 .foregroundStyle(model.partialTranscript.isEmpty ? .secondary : .primary)
                 .multilineTextAlignment(.center)
-                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.updatesFrequently)
+            practiceAction
         }
         .frame(maxWidth: .infinity, minHeight: 130)
         .padding(20)
@@ -287,14 +319,43 @@ struct OnboardingView: View {
     }
 
     private var practiceText: String {
+        switch practiceReadiness {
+        case .chooseModel: return L10n.tr("Choose an available local speech model, download one, or finish setup and try later.")
+        case .needsMicrophone: return L10n.tr("Allow microphone access to try dictation.")
+        case .ready: break
+        }
+        if let failure = model.failure { return failure.message }
         if !model.partialTranscript.isEmpty { return model.partialTranscript }
         if model.isBusy { return model.statusMessage }
         if model.settings.dictationMode != .toggle { return L10n.tr("Hold %@, say something, then let go.", String(shortcut)) }
         return L10n.tr("Press %@, say something, then press it again.", String(shortcut))
     }
 
+    @ViewBuilder private var practiceAction: some View {
+        switch practiceReadiness {
+        case .chooseModel:
+            Button(L10n.tr("Choose a speech model…")) { go(to: .model) }
+        case .needsMicrophone:
+            Button(model.microphoneActionTitle, action: model.requestMicrophone)
+                .disabled(model.microphoneActionDisabled)
+        case .ready:
+            Button(model.phase == .recording ? L10n.tr("Finish dictation") : L10n.tr("Start dictation"),
+                   action: model.toggleRecording)
+                .disabled(model.isBusy && model.phase != .recording)
+        }
+    }
+
     private var bottomBar: some View {
-        HStack {
+        VStack(spacing: 10) {
+            progressDots
+            navigationButtons
+        }
+        .controlSize(.large)
+        .padding(20)
+    }
+
+    private var navigationButtons: some View {
+        HStack(spacing: 12) {
             if step == .welcome {
                 Button(L10n.tr("Skip"), action: model.finishOnboarding)
             } else {
@@ -302,7 +363,7 @@ struct OnboardingView: View {
             }
             Spacer()
             if step == .practice {
-                Button(L10n.tr("Done"), action: model.finishOnboarding)
+                Button(practiceReadiness == .ready ? L10n.tr("Done") : L10n.tr("Finish without trying"), action: model.finishOnboarding)
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
             } else {
@@ -312,9 +373,7 @@ struct OnboardingView: View {
                     .disabled(!Self.canContinue(from: step, selected: model.selectedModel, appleSpeechAvailable: appleSpeechAvailable))
             }
         }
-        .overlay { progressDots }
-        .controlSize(.large)
-        .padding(20)
+        .disabled(step == .practice && model.isBusy)
     }
 
     private var progressDots: some View {

@@ -20,8 +20,12 @@ fichiers et réglages du compte habituel hors de l’essai.
 2. **Migration.** Régler la conservation de l’historique sur « Toujours ».
    Depuis l’accueil initial ou les Réglages, choisir le
    [workspace.json fictif](../../Tests/Fixtures/WorkspaceMigration/BetterWispr/workspace.json).
-   Vérifier l’aperçu, annuler et confirmer que le contenu de ScribWave reste
-   identique. Rouvrir, importer le vocabulaire et l’historique seulement.
+   Utiliser « Choisir un fichier workspace.json… » pour cette fixture située
+   hors du dossier BetterWispr. Vérifier l’aperçu, annuler et confirmer que
+   le contenu de ScribWave reste identique. Rouvrir, importer le vocabulaire
+   et l’historique seulement. La feuille doit se fermer et l’écran parent
+   doit afficher le bilan. Le lien « Bilan de l’import et restauration… »
+   doit permettre de revoir les comptes par catégorie.
    Vérifier la correction « scrive ouève » → « ScribWave » et l’entrée
    française « Le carnet de test est prêt. ». Refaire l’aperçu et vérifier
    l’absence d’ajouts. Restaurer avant toute autre modification de l’espace

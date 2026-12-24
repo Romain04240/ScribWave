@@ -1,77 +1,117 @@
-// ScribWave presents an explicit, local workspace import and restore flow.
+// SPDX-License-Identifier: GPL-3.0-only
+import AppKit
 import BetterWisprCore
-import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
 
 struct WorkspaceImportButton: View {
     let model: AppModel
     @State private var showsImport = false
+    @State private var result: WorkspaceImportResult?
 
     var body: some View {
-        Button(L10n.tr("Import from BetterWispr…")) { showsImport = true }
-            .sheet(isPresented: $showsImport) { WorkspaceImportView(model: model) }
+        VStack(alignment: .leading, spacing: 8) {
+            Button(L10n.tr("Import from BetterWispr…")) { showsImport = true }
+            if let result {
+                Label(result.title, systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.updatesFrequently)
+                if case .imported(let counts) = result {
+                    let added = counts.values.reduce(0) { $0 + $1.added }
+                    let skipped = counts.values.reduce(0) { $0 + $1.unchanged + $1.conflicts }
+                    Text(L10n.tr("Added %@ · Skipped %@", String(added), String(skipped)))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    Button(L10n.tr("Import report and restore…")) { showsImport = true }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sheet(isPresented: $showsImport) { WorkspaceImportView(model: model, result: $result) }
     }
 }
 
-private struct WorkspaceImportView: View {
+enum WorkspaceImportResult {
+    case imported([WorkspaceImportCategory: WorkspaceImportCounts])
+    case restored
+
+    var title: String {
+        switch self {
+        case .imported: L10n.tr("Import complete")
+        case .restored: L10n.tr("ScribWave’s workspace was restored.")
+        }
+    }
+}
+
+struct WorkspaceImportView: View {
     let model: AppModel
+    @Binding var result: WorkspaceImportResult?
     @Environment(\.dismiss) private var dismiss
-    @State private var choosesFile = false
-    @State private var preview: WorkspaceImportPreview?
+    @State private var discovery: WorkspaceImportDiscovery?
+    @State private var filePanel: NSOpenPanel?
+    @State private var selection: (file: URL, preview: WorkspaceImportPreview)?
     @State private var categories: Set<WorkspaceImportCategory> = []
     @State private var reading: Task<Void, Never>?
     @State private var confirmation: WorkspaceRestorePreview?
     @State private var confirmsRestore = false
     @State private var feedback: String?
 
+    init(model: AppModel, result: Binding<WorkspaceImportResult?>, discovery: WorkspaceImportDiscovery? = nil) {
+        self.model = model
+        _result = result
+        _discovery = State(initialValue: discovery)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(L10n.tr("Import from BetterWispr"))
-                .font(.title2.weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
-            Text(L10n.tr("Choose a local BetterWispr workspace.json file. ScribWave will show what can be imported before changing its workspace. The BetterWispr file stays untouched."))
-            if reading != nil {
-                ProgressView(L10n.tr("Reading the selected workspace…"))
-            }
-            if let preview {
+        VStack(spacing: 0) {
+            ScrollViewReader { scroll in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        ForEach(WorkspaceImportCategory.allCases) { category in
-                            categoryRow(category, preview: preview)
+                    VStack(alignment: .leading, spacing: 18) {
+                        title
+                        if let result, selection == nil {
+                            previousResult(result)
                         }
+                        sources
+                        if reading != nil {
+                            ProgressView(L10n.tr("Reading the selected workspace…"))
+                        }
+                        if let feedback {
+                            Text(feedback)
+                                .foregroundStyle(.secondary)
+                                .accessibilityAddTraits(.updatesFrequently)
+                                .id("workspace-feedback")
+                        }
+                        if let selection {
+                            preview(for: selection.file, result: selection.preview)
+                                .id("workspace-preview")
+                        }
+                        Text(L10n.tr("This import covers dictation history, vocabulary and learned corrections, and compatible preferences at their default values. Meetings, file transcriptions, audio, models, accounts, and keys stay in BetterWispr."))
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(height: 190)
-            }
-            Text(L10n.tr("This import covers dictation history, vocabulary and learned corrections, and compatible preferences at their default values. Meetings, file transcriptions, audio, models, accounts, and keys stay in BetterWispr."))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if let feedback {
-                Text(feedback)
-                    .foregroundStyle(.secondary)
-                    .accessibilityAddTraits(.updatesFrequently)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack {
-                Button(L10n.tr("Choose Workspace…")) { choosesFile = true }
-                    .disabled(reading != nil)
-                Button(L10n.tr("Restore Before Import…"), action: prepareRestore)
-                    .disabled(reading != nil)
-                Spacer()
-                Button(L10n.tr("Close")) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                if let preview {
-                    Button(L10n.tr("Import Selected")) { apply(preview) }
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(categories.isEmpty || reading != nil)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(24)
+                }
+                .onChange(of: selection != nil) { _, showPreview in
+                    if showPreview { scroll.scrollTo("workspace-preview", anchor: .top) }
+                }
+                .onChange(of: feedback) { _, message in
+                    if message != nil { scroll.scrollTo("workspace-feedback") }
                 }
             }
+            Divider()
+            footer
         }
-        .padding(24)
-        .frame(width: 640)
-        .fileImporter(isPresented: $choosesFile, allowedContentTypes: [.json], onCompletion: loadPreview)
+        .frame(minWidth: 340, idealWidth: 580, maxWidth: 640, minHeight: 290, idealHeight: 510, maxHeight: 570)
+        .task {
+            guard discovery == nil else { return }
+            // File metadata only. The reader starts after a preview or file selection.
+            let task = Task.detached(priority: .utility) { WorkspaceMigration.discoverSources() }
+            let found = await task.value
+            if !Task.isCancelled { discovery = found }
+        }
         .confirmationDialog(L10n.tr("Restore ScribWave’s workspace?"), isPresented: $confirmsRestore, titleVisibility: .visible) {
             if let confirmation {
                 Button(L10n.tr("Restore Workspace"), role: .destructive) { restore(confirmation) }
@@ -80,22 +120,113 @@ private struct WorkspaceImportView: View {
         } message: {
             Text(L10n.tr("ScribWave will restore the workspace saved just before this import."))
         }
-        .onDisappear { reading?.cancel() }
+        .onDisappear {
+            reading?.cancel()
+            let panel = filePanel
+            filePanel = nil
+            panel?.cancel(nil)
+        }
+    }
+
+    private var title: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(L10n.tr("Import from BetterWispr"))
+                .font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            Text(L10n.tr("Preview a workspace to see what can be imported. BetterWispr’s file stays untouched."))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var sources: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let discovery {
+                if discovery.candidates.isEmpty {
+                    Text(L10n.tr("No workspace was found in BetterWispr’s usual location."))
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(discovery.candidates.count == 1
+                         ? L10n.tr("BetterWispr workspace found") : L10n.tr("BetterWispr workspaces found"))
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(discovery.candidates, id: \.self) { file in
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(displayPath(file))
+                                .font(.callout.monospaced())
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                            Button(L10n.tr("Preview")) { loadPreview(file) }
+                                .accessibilityLabel(L10n.tr("Preview workspace at %@", displayPath(file)))
+                        }
+                    }
+                }
+            }
+            Button(L10n.tr("Choose a workspace.json file…"), action: chooseFile)
+            Button(L10n.tr("Restore Before Import…"), action: prepareRestore)
+        }
+        .disabled(reading != nil)
+    }
+
+    private var footer: some View {
+        HStack(spacing: 12) {
+            Spacer()
+            Button(L10n.tr("Close")) { dismiss() }
+                .keyboardShortcut(.cancelAction)
+            if let selection {
+                Button(L10n.tr("Import Selected")) { apply(selection.preview) }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(categories.isEmpty || reading != nil)
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 14)
+    }
+
+    private func previousResult(_ result: WorkspaceImportResult) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(result.title, systemImage: "checkmark.circle.fill")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            if case .imported(let counts) = result {
+                ForEach(WorkspaceImportCategory.allCases) { category in
+                    if let count = counts[category] {
+                        Text(category.title).font(.subheadline.weight(.semibold))
+                        Text(L10n.tr("Added %@ · Already present %@ · Kept existing %@",
+                                    String(count.added), String(count.unchanged), String(count.conflicts)))
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+                Text(L10n.tr("A verified backup is available to restore the workspace until it changes."))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func preview(for file: URL, result: WorkspaceImportPreview) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(L10n.tr("Choose what to import"))
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Text(displayPath(file)).font(.caption.monospaced()).foregroundStyle(.secondary)
+            ForEach(WorkspaceImportCategory.allCases) { category in
+                categoryRow(category, preview: result)
+            }
+        }
     }
 
     private func categoryRow(_ category: WorkspaceImportCategory, preview: WorkspaceImportPreview) -> some View {
         let counts = preview.counts[category] ?? WorkspaceImportCounts()
-        let canApply = preview.applicableCategories.contains(category)
-        let details = L10n.tr("New %@ · Already present %@ · Kept existing %@",
-                             String(counts.added), String(counts.unchanged), String(counts.conflicts))
-        return VStack(alignment: .leading, spacing: 3) {
+        return VStack(alignment: .leading, spacing: 4) {
             Toggle(isOn: Binding(get: { categories.contains(category) }, set: { selected in
                 if selected { categories.insert(category) } else { categories.remove(category) }
-            })) {
-                Text(category.title)
-            }
-            .disabled(!canApply)
-            Text(details).font(.caption).foregroundStyle(.secondary)
+            })) { Text(category.title) }
+                .disabled(!preview.applicableCategories.contains(category))
+            Text(countDetails(counts)).font(.caption).foregroundStyle(.secondary)
             if category == .history, preview.historyBlocked, counts.added > 0 {
                 Text(L10n.tr("ScribWave’s history settings would discard imported dictations. Review those settings or skip history."))
                     .font(.caption)
@@ -103,36 +234,63 @@ private struct WorkspaceImportView: View {
         }
     }
 
-    private func loadPreview(_ result: Result<URL, any Error>) {
-        guard case .success(let file) = result else {
-            if case .failure(let error) = result, (error as NSError).code != NSUserCancelledError { report(error) }
-            return
+    private func displayPath(_ file: URL) -> String {
+        (file.path as NSString).abbreviatingWithTildeInPath
+    }
+
+    private func countDetails(_ counts: WorkspaceImportCounts) -> String {
+        L10n.tr("New %@ · Already present %@ · Kept existing %@",
+                String(counts.added), String(counts.unchanged), String(counts.conflicts))
+    }
+
+    private func chooseFile() {
+        guard filePanel == nil, reading == nil else { return }
+        let panel = NSOpenPanel()
+        panel.directoryURL = discovery?.initialDirectory
+        panel.allowedContentTypes = [.json]
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.resolvesAliases = false
+        panel.prompt = L10n.tr("Preview")
+        panel.message = L10n.tr("Choose the BetterWispr workspace.json file.")
+        filePanel = panel
+        let completion: @MainActor (NSApplication.ModalResponse) -> Void = { response in
+            guard filePanel === panel else { return }
+            filePanel = nil
+            if response == .OK, let file = panel.url { loadPreview(file) }
         }
-        preview = nil
+        if let window = NSApp.keyWindow {
+            panel.beginSheetModal(for: window, completionHandler: completion)
+        } else {
+            panel.begin(completionHandler: completion)
+        }
+    }
+
+    private func loadPreview(_ file: URL) {
+        guard reading == nil else { return }
+        selection = nil
         categories = []
         feedback = nil
         reading = Task {
             defer { reading = nil }
             do {
-                let newPreview = try await model.previewWorkspaceImport(file: file)
+                let preview = try await model.previewWorkspaceImport(file: file)
                 try Task.checkCancellation()
-                preview = newPreview
-            } catch is CancellationError {
-                return
+                selection = (file, preview)
             } catch {
-                report(error)
+                if !Task.isCancelled { report(error) }
             }
         }
     }
 
     private func apply(_ preview: WorkspaceImportPreview) {
         do {
-            let imported = try model.importWorkspace(preview, categories: categories)
-            self.preview = nil
-            categories = []
-            feedback = imported
-                ? L10n.tr("Import complete. A verified backup can restore ScribWave to its previous state until the workspace changes.")
-                : L10n.tr("Everything selected is already present or kept in ScribWave.")
+            guard try model.importWorkspace(preview, categories: categories) else {
+                feedback = L10n.tr("Everything selected is already present or kept in ScribWave.")
+                return
+            }
+            result = .imported(preview.counts.filter { categories.contains($0.key) })
+            dismiss()
         } catch {
             report(error)
         }
@@ -153,9 +311,8 @@ private struct WorkspaceImportView: View {
         defer { confirmation = nil }
         do {
             try model.restoreWorkspace(preview)
-            self.preview = nil
-            categories = []
-            feedback = L10n.tr("ScribWave’s workspace was restored.")
+            result = .restored
+            dismiss()
         } catch {
             report(error)
         }

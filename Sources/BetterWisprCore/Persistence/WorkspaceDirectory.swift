@@ -66,6 +66,13 @@ struct WorkspaceDirectory {
         guard volume.f_flags & UInt32(MNT_LOCAL) != 0 else { throw WorkspaceMigrationError.invalidLocation }
     }
 
+    /// Inspects a directory entry without opening the file or following a link.
+    func containsRegularFile(_ name: String) -> Bool {
+        var info = stat()
+        return fstatat(descriptor, name, &info, AT_SYMLINK_NOFOLLOW) == 0
+            && Self.isRegularFileWithOneLink(info)
+    }
+
     func read(_ name: String, limit: Int) throws -> Data? {
         let fd = openat(descriptor, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         if fd < 0 {
@@ -77,7 +84,7 @@ struct WorkspaceDirectory {
         defer { try? handle.close() }
         var info = stat()
         guard fstat(fd, &info) == 0 else { throw Self.systemError() }
-        guard info.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG), info.st_nlink == 1 else {
+        guard Self.isRegularFileWithOneLink(info) else {
             throw WorkspaceMigrationError.invalidLocation
         }
         guard info.st_size <= limit else { throw WorkspaceMigrationError.fileTooLarge }
@@ -95,6 +102,10 @@ struct WorkspaceDirectory {
             throw WorkspaceMigrationError.fileChanged
         }
         return bytes
+    }
+
+    private static func isRegularFileWithOneLink(_ info: stat) -> Bool {
+        info.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG) && info.st_nlink == 1
     }
 
     func replace(_ name: String, with bytes: Data, beforeCommit: () throws -> Void = {}) throws {

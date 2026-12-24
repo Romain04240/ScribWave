@@ -2,6 +2,11 @@
 import CryptoKit
 import Foundation
 
+public struct WorkspaceImportDiscovery: Sendable {
+    public let candidates: [URL]
+    public let initialDirectory: URL?
+}
+
 public enum WorkspaceImportCategory: String, CaseIterable, Hashable, Identifiable, Sendable {
     case vocabulary, history, preferences
     public var id: Self { self }
@@ -50,13 +55,39 @@ public struct WorkspaceMigration: Sendable {
         self.beforeWrite = beforeWrite
     }
 
+    /// Checks only the documented BetterWispr location. Other locations require a file selection.
+    public static func discoverSources() -> WorkspaceImportDiscovery {
+        discoverSources(in: [URL.applicationSupportDirectory.appending(path: "BetterWispr", directoryHint: .isDirectory)])
+    }
+
+    static func discoverSources(in folders: [URL]) -> WorkspaceImportDiscovery {
+        var candidates: [URL] = []
+        var firstDirectory: URL?
+        var visited: Set<String> = []
+        for folder in folders where folder.isFileURL && visited.insert(folder.path).inserted && !isCloudFolder(folder.path) {
+            guard let containsWorkspace = try? WorkspaceDirectory.open(folder, { directory in
+                try directory.requireLocalVolume()
+                return directory.containsRegularFile(filename)
+            }) else { continue }
+            if firstDirectory == nil { firstDirectory = folder }
+            if containsWorkspace { candidates.append(folder.appending(path: filename)) }
+        }
+        return WorkspaceImportDiscovery(candidates: candidates,
+                                        initialDirectory: candidates.first?.deletingLastPathComponent() ?? firstDirectory)
+    }
+
+    private static func isCloudFolder(_ path: String) -> Bool {
+        ["/Library/Mobile Documents", "/Library/CloudStorage"].contains {
+            path.contains($0 + "/") || path.hasSuffix($0)
+        }
+    }
+
     public func preview(file: URL, live: SavedState, now: Date = .now) throws -> WorkspaceImportPreview {
         guard file.isFileURL, file.lastPathComponent == Self.filename else {
             throw WorkspaceMigrationError.selectWorkspace
         }
         let folder = file.deletingLastPathComponent().path
-        guard !folder.contains("/Library/Mobile Documents/"), !folder.hasSuffix("/Library/Mobile Documents"),
-              !folder.contains("/Library/CloudStorage/"), !folder.hasSuffix("/Library/CloudStorage") else {
+        guard !Self.isCloudFolder(folder) else {
             throw WorkspaceMigrationError.invalidLocation
         }
         let destinationInfo = try WorkspaceDirectory.open(store.directory) { directory in

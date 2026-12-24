@@ -16,8 +16,11 @@ macOS version. Keep your regular account's files and settings out of the test.
    actions reflect the grant. Keep Calendar and system audio capture off.
 2. **Migration.** Set history retention to Forever. From onboarding or
    Settings, select the [sample workspace.json](../../Tests/Fixtures/WorkspaceMigration/BetterWispr/workspace.json).
-   Review the preview, cancel and verify that the ScribWave workspace remains
-   as it was. Reopen the import and select only vocabulary and history.
+   Use “Choose a workspace.json file…” for the fixture outside the usual
+   BetterWispr folder. Review the preview, cancel and verify that the ScribWave
+   workspace remains as it was. Reopen the import and select only vocabulary
+   and history. The sheet should close and the parent should confirm the result.
+   Open “Import report and restore…” to verify the counts by category.
    Check the correction “scrive ouève” → “ScribWave” and the French entry
    “Le carnet de test est prêt.” Preview the same file again and verify that
    there are zero additions. Restore before making any other workspace
