@@ -33,7 +33,7 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                projectSettings
+                ScribWaveProjectSettings(model: model, workspaceImportResult: $workspaceImportResult)
 
                 SettingsSection(L10n.tr("Appearance")) {
                     SettingRow(L10n.tr("Theme")) {
@@ -349,18 +349,6 @@ struct SettingsView: View {
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
             Text(model.cleanAllHistoryMessage)
-        }
-    }
-
-    private var projectSettings: some View {
-        SettingsSection(L10n.tr("ScribWave")) {
-            VStack(alignment: .leading, spacing: 10) {
-                ProjectWindowButton(.contributors)
-                ProjectWindowButton(.history)
-                WorkspaceImportButton(model: model, result: $workspaceImportResult)
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -849,6 +837,26 @@ struct MicrophonePicker<Label: View>: View {
         } label: {
             label
         }
+    }
+}
+
+struct ScribWaveProjectSettings: View {
+    let model: AppModel
+    @Binding var workspaceImportResult: WorkspaceImportResult?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ScribWaveWordmark(size: 34)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+            ProjectWindowButton(.contributors, detailed: true)
+            ProjectWindowButton(.history, detailed: true)
+            WorkspaceImportButton(model: model, result: $workspaceImportResult, detailed: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(ScribWavePanel())
     }
 }
 

@@ -111,6 +111,7 @@ struct HomeView: View {
 private struct DictationPanel: View {
     let model: AppModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
 
     private var recording: Bool { model.phase == .recording }
     private var working: Bool { model.phase == .preparing || model.phase == .transcribing }
@@ -119,8 +120,13 @@ private struct DictationPanel: View {
     var body: some View {
         HStack(alignment: .center, spacing: 20) {
             VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    ScribWaveIcon(symbol: "waveform", size: 24)
+                    Text(L10n.tr("Dictation")).font(.callout.weight(.semibold))
+                }
+                .foregroundStyle(ScribWavePalette.accent(for: scheme))
                 Text(headline)
-                    .font(.system(size: 24, weight: .semibold))
+                    .font(.system(size: 24, weight: .semibold, design: .rounded))
                     .tracking(-0.4)
                     .contentTransition(.opacity)
                 detail
@@ -132,12 +138,11 @@ private struct DictationPanel: View {
         }
         .padding(24)
         .frame(minHeight: 120)
-        .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.cardFill)
-        }
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(recording ? Color.red.opacity(0.35) : .cardStroke))
-        .animation(.ui, value: model.phase)
-        .animation(.ui, value: model.microphoneGranted)
+        .modifier(ScribWavePanel(radius: 16, highlighted: !recording))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(recording ? Color.red.opacity(0.35) : .clear)
+            .allowsHitTesting(false))
+        .animation(reduceMotion ? nil : .ui, value: model.phase)
+        .animation(reduceMotion ? nil : .ui, value: model.microphoneGranted)
     }
 
     private var headline: String {
@@ -211,12 +216,14 @@ private struct DictationPanel: View {
             } else if working {
                 ProgressView().controlSize(.small).padding(.horizontal, 12)
             } else if !model.microphoneGranted {
-                ProminentButton(title: model.microphoneActionTitle, symbol: "mic.fill", tint: .accentColor, action: model.requestMicrophone)
+                ProminentButton(title: model.microphoneActionTitle, symbol: "mic.fill", tint: ScribWavePalette.accent(for: scheme),
+                                action: model.requestMicrophone)
                     .disabled(model.microphoneActionDisabled)
             } else if modelMissing {
-                ProminentButton(title: L10n.tr("Get Model"), symbol: "arrow.down.circle.fill", tint: .accentColor) { model.selectedPage = .models }
+                ProminentButton(title: L10n.tr("Get Model"), symbol: "arrow.down.circle.fill", tint: ScribWavePalette.accent(for: scheme)) { model.selectedPage = .models }
             } else {
-                ProminentButton(title: L10n.tr("Start dictating"), symbol: "mic.fill", tint: .accentColor, action: model.toggleRecording)
+                ProminentButton(title: L10n.tr("Start dictating"), symbol: "mic.fill", tint: ScribWavePalette.accent(for: scheme),
+                                action: model.toggleRecording)
             }
         }
         .fixedSize()

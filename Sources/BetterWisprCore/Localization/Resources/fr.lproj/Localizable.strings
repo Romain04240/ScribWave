@@ -1373,3 +1373,18 @@
 /* Onboarding import rollback */
 "Could not save onboarding progress" = "Impossible d’enregistrer la progression de l’accueil";
 "You can restore this import after continuing setup. New dictations, vocabulary edits or changes to other settings can make the backup unavailable." = "Vous pouvez annuler cet import après avoir poursuivi la configuration. Une nouvelle dictée ou une modification du vocabulaire ou des autres réglages peut rendre la sauvegarde indisponible.";
+
+/* ScribWave interface */
+"Meet the people who contributed to BetterWispr and ScribWave." = "Découvrez les personnes qui ont contribué à BetterWispr et ScribWave.";
+"Read ScribWave release notes and the BetterWispr archive." = "Consultez les nouveautés de ScribWave et les archives de BetterWispr.";
+"Bring over history, vocabulary and compatible settings." = "Importez l’historique, le vocabulaire et les réglages compatibles.";
+"Close" = "Fermer";
+"Dictation" = "Dictée";
+"Text copied" = "Texte copié";
+"Automatic paste unavailable" = "Collage automatique indisponible";
+"Allow Accessibility for automatic paste, or paste now with ⌘V." = "Autorisez ScribWave dans Accessibilité pour le collage automatique, ou collez avec ⌘V.";
+"Text copied. Automatic paste unavailable. Press Command V to paste it." = "Texte copié. Collage automatique indisponible. Appuyez sur Commande V pour coller.";
+"Click where the text should go, then paste with ⌘V." = "Cliquez à l’endroit souhaité, puis collez avec ⌘V.";
+"Copy again" = "Recopier";
+"Text copied. Paste into your app with ⌘V." = "Texte copié. Collez-le dans votre app avec ⌘V.";
+"Workspace location" = "Emplacement de l’espace de travail";

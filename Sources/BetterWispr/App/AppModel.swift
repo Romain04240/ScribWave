@@ -72,6 +72,7 @@ struct DictationFailure: Equatable {
     var title: String
     var message: String
     var needsAccessibility = false
+    var clipboardText: String?
     var symbol: String {
         if needsAccessibility { return "lock.shield" }
         if self == .noSpeech { return "waveform.slash" }
@@ -82,7 +83,11 @@ struct DictationFailure: Equatable {
         DictationFailure(title: L10n.tr("Keep holding %@.", String(shortcut.displayName)), message: L10n.tr("Wait for the bars to move, then speak and release."))
     }
     static let noSpeech = DictationFailure(title: L10n.tr("No speech heard."), message: L10n.tr("Move closer to your microphone and try again."))
-    static let pasteBlocked = DictationFailure(title: L10n.tr("Copied, not pasted."), message: L10n.tr("Allow Accessibility so text lands at your cursor. Press ⌘V for now."), needsAccessibility: true)
+    static func pasteBlocked(_ text: String) -> DictationFailure {
+        DictationFailure(title: L10n.tr("Automatic paste unavailable"),
+                         message: L10n.tr("Allow Accessibility for automatic paste, or paste now with ⌘V."),
+                         needsAccessibility: true, clipboardText: text)
+    }
 }
 
 /// Owns temporary audio through transcription and the short cancellation undo window.
@@ -1488,7 +1493,7 @@ final class AppModel {
                 let result = approved ? try await integration?.deliver(delivered, to: recording.target) : OutputResult.copied
                 Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "DictationTiming").notice("Dictation delivered: sinceStop=\(String(describing: recording.stoppedAt.duration(to: .now)), privacy: .public)")
                 guard self.generation == token else { return }
-                if result == .copiedForManualPaste && !AXIsProcessTrusted() { self.fail(.pasteBlocked) }
+                if result == .copiedForManualPaste && !AXIsProcessTrusted() { self.fail(.pasteBlocked(delivered)) }
                 else if result == .copiedForManualPaste {
                     self.statusMessage = ""
                     self.present(.unpasted(output), for: Self.unpastedCardSeconds)

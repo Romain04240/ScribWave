@@ -8,12 +8,24 @@ struct WorkspaceImportButton: View {
     let model: AppModel
     @Binding var result: WorkspaceImportResult?
     var showsImportAction = true
+    var detailed = false
     @State private var showsImport = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if showsImportAction {
-                Button(L10n.tr("Import from BetterWispr…")) { showsImport = true }
+                if detailed {
+                    Button {
+                        showsImport = true
+                    } label: {
+                        ScribWaveActionLabel(title: L10n.tr("Import from BetterWispr…"),
+                                             detail: L10n.tr("Bring over history, vocabulary and compatible settings."),
+                                             symbol: "tray.and.arrow.down")
+                    }
+                    .buttonStyle(ScribWaveActionButtonStyle())
+                } else {
+                    Button(L10n.tr("Import from BetterWispr…")) { showsImport = true }
+                }
             }
             if let result {
                 Label(result.title, systemImage: "checkmark.circle.fill")
@@ -107,7 +119,8 @@ struct WorkspaceImportView: View {
             Divider()
             footer
         }
-        .frame(minWidth: 340, idealWidth: 580, maxWidth: 640, minHeight: 290, idealHeight: 510, maxHeight: 570)
+        .frame(minWidth: 340, idealWidth: 580, maxWidth: 640, minHeight: 290,
+               idealHeight: selection == nil ? 440 : 525, maxHeight: 570)
         .task {
             guard discovery == nil else { return }
             // File metadata only. The reader starts after a preview or file selection.
@@ -132,17 +145,20 @@ struct WorkspaceImportView: View {
     }
 
     private var title: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(L10n.tr("Import from BetterWispr"))
-                .font(.title2.weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
-            Text(L10n.tr("Preview a workspace to see what can be imported. BetterWispr’s file stays untouched."))
-                .foregroundStyle(.secondary)
+        HStack(alignment: .top, spacing: 12) {
+            ScribWaveIcon(symbol: "tray.and.arrow.down", size: 42)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(L10n.tr("Import from BetterWispr"))
+                    .font(.system(.title2, design: .rounded).weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text(L10n.tr("Preview a workspace to see what can be imported. BetterWispr’s file stays untouched."))
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
     private var sources: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             if let discovery {
                 if discovery.candidates.isEmpty {
                     Text(L10n.tr("No workspace was found in BetterWispr’s usual location."))
@@ -153,21 +169,46 @@ struct WorkspaceImportView: View {
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(discovery.candidates, id: \.self) { file in
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(displayPath(file))
-                                .font(.callout.monospaced())
-                                .foregroundStyle(.secondary)
-                                .textSelection(.enabled)
-                            Button(L10n.tr("Preview")) { loadPreview(file) }
-                                .accessibilityLabel(L10n.tr("Preview workspace at %@", displayPath(file)))
-                        }
+                        sourceCard(file)
                     }
                 }
             }
-            Button(L10n.tr("Choose a workspace.json file…"), action: chooseFile)
-            Button(L10n.tr("Restore Before Import…"), action: prepareRestore)
+            Button(L10n.tr("Choose a workspace.json file…"), systemImage: "folder", action: chooseFile)
+                .buttonStyle(.borderless)
+            if result == nil || selection != nil { restoreAction }
         }
         .disabled(reading != nil)
+    }
+
+    private func sourceCard(_ file: URL) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                ScribWaveIcon(symbol: selection?.file == file ? "checkmark" : "doc.text")
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: file.lastPathComponent)
+                        .font(.body.weight(.semibold))
+                    if discovery?.candidates.count == 1 {
+                        DisclosureGroup(L10n.tr("Workspace location")) {
+                            pathLabel(file.deletingLastPathComponent())
+                        }
+                        .font(.caption)
+                    } else {
+                        pathLabel(file.deletingLastPathComponent())
+                    }
+                }
+            }
+            Button(L10n.tr("Preview")) { loadPreview(file) }
+                .buttonStyle(ScribWavePrimaryButtonStyle())
+                .accessibilityLabel(L10n.tr("Preview workspace at %@", displayPath(file)))
+        }
+        .padding(13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(ScribWavePanel(highlighted: selection?.file == file))
+    }
+
+    private var restoreAction: some View {
+        Button(L10n.tr("Restore Before Import…"), systemImage: "arrow.uturn.backward", action: prepareRestore)
+            .buttonStyle(.borderless)
     }
 
     private var footer: some View {
@@ -177,7 +218,7 @@ struct WorkspaceImportView: View {
                 .keyboardShortcut(.cancelAction)
             if let selection {
                 Button(L10n.tr("Import Selected")) { apply(selection.preview) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(ScribWavePrimaryButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     .disabled(categories.isEmpty || reading != nil)
             }
@@ -204,10 +245,12 @@ struct WorkspaceImportView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+            restoreAction
+                .disabled(reading != nil)
         }
-        .padding(12)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+        .modifier(ScribWavePanel(highlighted: true))
     }
 
     private func preview(for file: URL, result: WorkspaceImportPreview) -> some View {
@@ -215,7 +258,7 @@ struct WorkspaceImportView: View {
             Text(L10n.tr("Choose what to import"))
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            Text(displayPath(file)).font(.caption.monospaced()).foregroundStyle(.secondary)
+            if discovery?.candidates.contains(file) != true { pathLabel(file) }
             ForEach(WorkspaceImportCategory.allCases) { category in
                 categoryRow(category, preview: result)
             }
@@ -235,6 +278,20 @@ struct WorkspaceImportView: View {
                     .font(.caption)
             }
         }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(ScribWavePanel(highlighted: categories.contains(category)))
+    }
+
+    private func pathLabel(_ file: URL) -> some View {
+        let path = displayPath(file)
+        return Text(path)
+            .font(.caption.monospaced())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .help(path)
+            .accessibilityLabel(path)
     }
 
     private func displayPath(_ file: URL) -> String {

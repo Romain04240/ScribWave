@@ -1373,3 +1373,18 @@
 /* Onboarding import rollback */
 "Could not save onboarding progress" = "Could not save onboarding progress";
 "You can restore this import after continuing setup. New dictations, vocabulary edits or changes to other settings can make the backup unavailable." = "You can restore this import after continuing setup. New dictations, vocabulary edits or changes to other settings can make the backup unavailable.";
+
+/* ScribWave interface */
+"Meet the people who contributed to BetterWispr and ScribWave." = "Meet the people who contributed to BetterWispr and ScribWave.";
+"Read ScribWave release notes and the BetterWispr archive." = "Read ScribWave release notes and the BetterWispr archive.";
+"Bring over history, vocabulary and compatible settings." = "Bring over history, vocabulary and compatible settings.";
+"Close" = "Close";
+"Dictation" = "Dictation";
+"Text copied" = "Text copied";
+"Automatic paste unavailable" = "Automatic paste unavailable";
+"Allow Accessibility for automatic paste, or paste now with ⌘V." = "Allow Accessibility for automatic paste, or paste now with ⌘V.";
+"Text copied. Automatic paste unavailable. Press Command V to paste it." = "Text copied. Automatic paste unavailable. Press Command V to paste it.";
+"Click where the text should go, then paste with ⌘V." = "Click where the text should go, then paste with ⌘V.";
+"Copy again" = "Copy again";
+"Text copied. Paste into your app with ⌘V." = "Text copied. Paste into your app with ⌘V.";
+"Workspace location" = "Workspace location";

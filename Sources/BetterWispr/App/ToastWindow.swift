@@ -20,8 +20,9 @@ struct Toast {
 extension Toast {
     init(_ result: OutputResult) {
         switch result {
-        case .copied: self.init(title: L10n.tr("Copied"), message: L10n.tr("Ready to paste anywhere."), systemImage: "doc.on.doc")
-        case .copiedForManualPaste: self.init(title: L10n.tr("Copied"), message: L10n.tr("Paste into your app with ⌘V."), systemImage: "doc.on.clipboard")
+        case .copied: self.init(title: L10n.tr("Text copied"), message: L10n.tr("Ready to paste anywhere."), systemImage: "doc.on.clipboard")
+        case .copiedForManualPaste: self.init(title: L10n.tr("Automatic paste unavailable"),
+                                            message: L10n.tr("Text copied. Paste into your app with ⌘V."), systemImage: "doc.on.clipboard")
         case .pasted(let app): self.init(title: L10n.tr("Pasted"), message: L10n.tr("Sent to %@.", String(app)), systemImage: "text.cursor")
         }
     }
@@ -80,7 +81,7 @@ final class ToastWindow {
         self.panel = panel
 
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.28
+            context.duration = reduceMotion ? 0 : 0.28
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
             panel.animator().alphaValue = 1
             panel.animator().setFrameOrigin(origin)
@@ -97,14 +98,15 @@ final class ToastWindow {
         }
     }
 
-    private var slide: CGFloat { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 10 }
+    private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    private var slide: CGFloat { reduceMotion ? 0 : 10 }
 
     private func dismiss(animated: Bool) {
         dismissTask?.cancel()
         dismissTask = nil
         guard let panel else { return }
         self.panel = nil
-        guard animated else { panel.orderOut(nil); return }
+        guard animated, !reduceMotion else { panel.orderOut(nil); return }
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.2
             context.timingFunction = CAMediaTimingFunction(name: .easeIn)
@@ -120,23 +122,27 @@ private final class ToastHostingView: NSHostingView<ToastView> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-private struct ToastView: View {
+struct ToastView: View {
     let toast: Toast
     let dismiss: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: toast.systemImage)
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(toast.isError ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
-                .frame(width: 32, height: 32)
+            if toast.isError {
+                Image(systemName: toast.systemImage)
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(.red)
+                    .frame(width: 34, height: 34)
+                    .accessibilityHidden(true)
+            } else {
+                ScribWaveIcon(symbol: toast.systemImage)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(toast.title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
                 Text(toast.message)
-                    .font(.system(size: 11))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
                     .frame(maxWidth: 280, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -145,7 +151,7 @@ private struct ToastView: View {
                     dismiss()
                     action.perform()
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(ScribWavePrimaryButtonStyle())
                 .controlSize(.small)
             }
         }

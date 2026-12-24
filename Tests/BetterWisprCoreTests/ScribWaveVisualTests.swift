@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import AppKit
+import Foundation
+import SwiftUI
+import Testing
+@testable import BetterWispr
+@testable import BetterWisprCore
+
+@MainActor
+@Suite("ScribWave visual identity")
+struct ScribWaveVisualTests {
+    @Test(arguments: [196.0, 360.0])
+    func capsuleProgressFollowsTheRoundedSurface(width: Double) {
+        let rect = CGRect(x: 0, y: 0, width: width, height: 148)
+        let empty = CapsuleProgressContour(cornerRadius: 24, fraction: 0).path(in: rect)
+        let half = CapsuleProgressContour(cornerRadius: 24, fraction: 0.5).path(in: rect)
+        let full = CapsuleProgressContour(cornerRadius: 24, fraction: 1).path(in: rect)
+        let inset = CapsuleProgressContour.lineWidth / 2
+
+        #expect(empty.isEmpty)
+        #expect(!half.isEmpty)
+        #expect(!isClosed(half))
+        #expect(isClosed(full))
+        #expect(full.boundingRect == rect.insetBy(dx: inset, dy: inset))
+        #expect(rect.contains(half.boundingRect))
+        #expect(half.boundingRect.width > rect.width / 2)
+    }
+
+    @Test func contourClampsTimeAndStaysStillWithReduceMotion() {
+        let start = Date(timeIntervalSince1970: 0)
+        let deadline = start.addingTimeInterval(6)
+        #expect(CapsuleProgressContour.remaining(deadline: deadline, duration: 6, at: start, reduceMotion: false) == 1)
+        #expect(CapsuleProgressContour.remaining(deadline: deadline, duration: 6, at: start + 3, reduceMotion: false) == 0.5)
+        #expect(CapsuleProgressContour.remaining(deadline: deadline, duration: 6, at: deadline + 1, reduceMotion: false) == 0)
+        #expect(CapsuleProgressContour.remaining(deadline: deadline, duration: 6, at: start + 3, reduceMotion: true) == 1)
+    }
+
+    @Test func copyingAndUnavailablePasteDisplayDifferentStatuses() {
+        let copied = Toast(.copied)
+        let unavailable = Toast(.copiedForManualPaste)
+        #expect(copied.title == L10n.tr("Text copied"))
+        #expect(unavailable.title == L10n.tr("Automatic paste unavailable"))
+        #expect(copied.title != unavailable.title)
+        #expect(unavailable.message.contains("⌘V"))
+        #expect(L10n.localized("Close", locale: Locale(identifier: "fr")) == "Fermer")
+    }
+
+    @Test(arguments: ["en", "fr"])
+    func actionRowWrapsAtNarrowWidths(language: String) {
+        let locale = Locale(identifier: language)
+        let label = ScribWaveActionLabel(
+            title: L10n.localized("Contributors", locale: locale),
+            detail: L10n.localized("Meet the people who contributed to BetterWispr and ScribWave.", locale: locale),
+            symbol: "person.2")
+        let host = NSHostingController(rootView: label)
+        let wide = host.sizeThatFits(in: .init(width: 560, height: 250))
+        let narrow = host.sizeThatFits(in: .init(width: 240, height: 250))
+        #expect(narrow.width <= 240)
+        #expect(narrow.height > wide.height)
+    }
+
+    // This test is opt-in because native SwiftUI drawing needs a WindowServer.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] != nil))
+    func renderNativeScreensWithFixtures() throws {
+        let exportPath = try #require(ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"])
+        try #require(L10n.locale.identifier == "en")
+        _ = NSApplication.shared
+
+        let output = URL(fileURLWithPath: exportPath, isDirectory: true)
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = AppModel(store: LocalStore(directory: directory), startsServices: false,
+                             permissions: AppPermissions(microphone: .init(readStatus: { .denied }, prompt: { false }),
+                                                         isAccessibilityGranted: { false },
+                                                         promptForAccessibility: {}, openSettings: { _ in }))
+        let discovery = WorkspaceImportDiscovery(
+            candidates: [URL(fileURLWithPath: "/Demo/BetterWispr/workspace.json")], initialDirectory: nil)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+
+        for appearance in [ColorScheme.light, .dark] {
+            let name = appearance == .light ? "light" : "dark"
+            for viewport in [CGSize(width: 760, height: 520), CGSize(width: 920, height: 680)] {
+                try export("onboarding-\(name)-\(Int(viewport.width))", size: viewport, scheme: appearance, to: output) {
+                    OnboardingView(model: model, monitorsSystem: false)
+                }
+            }
+            for width: CGFloat in [430, 620] {
+                let size = CGSize(width: width, height: 520)
+                let suffix = "\(name)-\(Int(width))"
+                try export("project-settings-\(suffix)", size: size, scheme: appearance, to: output) {
+                    ScribWaveProjectSettings(model: model, workspaceImportResult: .constant(nil))
+                        .padding(22)
+                }
+                try export("migration-\(suffix)", size: size, scheme: appearance, to: output) {
+                    WorkspaceImportView(model: model, result: .constant(nil), discovery: discovery)
+                }
+            }
+        }
+        model.phase = .unpasted("Please send the revised schedule before Thursday’s design review.")
+        try export("capsule-manual-paste", size: .init(width: 440, height: 240), scheme: .dark, to: output) {
+            CapsuleView(model: model, hover: CapsuleHover())
+        }
+        model.phase = .failed(.pasteBlocked("Please send the revised schedule before Thursday’s design review."))
+        try export("capsule-accessibility", size: .init(width: 440, height: 240), scheme: .dark, to: output) {
+            CapsuleView(model: model, hover: CapsuleHover())
+        }
+        try export("toast-text-copied", size: .init(width: 340, height: 144), scheme: .light, to: output) {
+            ToastView(toast: Toast(.copied), dismiss: {})
+        }
+    }
+
+    private func isClosed(_ path: Path) -> Bool {
+        var closed = false
+        path.forEach { if case .closeSubpath = $0 { closed = true } }
+        return closed
+    }
+
+    private func export<Content: View>(_ name: String, size: CGSize, scheme: ColorScheme, to output: URL,
+                                       @ViewBuilder content: () -> Content) throws {
+        let bounds = CGRect(origin: .zero, size: size)
+        let host = NSHostingView(rootView: content()
+            .frame(width: size.width, height: size.height)
+            .background(Color(nsColor: .windowBackgroundColor))
+            .environment(\.colorScheme, scheme)
+            .environment(\.accessibilityReduceMotion, true))
+        let window = NSWindow(contentRect: bounds, styleMask: [.borderless], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+        window.contentView = host
+        defer { window.close() }
+        host.frame = bounds
+        for _ in 0..<5 {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
+            host.layoutSubtreeIfNeeded()
+        }
+        let bitmap = try #require(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, colorSpaceName: .deviceRGB,
+            bytesPerRow: 0, bitsPerPixel: 0))
+        bitmap.size = size
+        host.cacheDisplay(in: bounds, to: bitmap)
+        let background = bitmap.colorAt(x: 0, y: 0)
+        let hasDrawing = stride(from: 8, to: bitmap.pixelsWide, by: 13).contains { x in
+            stride(from: 8, to: bitmap.pixelsHigh, by: 13).contains { y in
+                bitmap.colorAt(x: x, y: y) != background
+            }
+        }
+        try #require(hasDrawing, "Native capture for \(name) is flat")
+        let png = try #require(bitmap.representation(using: .png, properties: [:]))
+        try png.write(to: output.appendingPathComponent(name + ".png"), options: .withoutOverwriting)
+    }
+}

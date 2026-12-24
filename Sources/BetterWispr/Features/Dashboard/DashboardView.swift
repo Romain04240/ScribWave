@@ -48,6 +48,7 @@ struct DashboardView: View {
     @Bindable var model: AppModel
     @Environment(\.openWindow) private var openWindow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         NavigationSplitView {
@@ -64,6 +65,14 @@ struct DashboardView: View {
                         if let title = section.title { Text(title) }
                     }
                 }
+            }
+            .tint(ScribWavePalette.accent(for: scheme))
+            .safeAreaInset(edge: .top, spacing: 0) {
+                ScribWaveWordmark(size: 29)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 15)
+                    .padding(.vertical, 12)
+                    .background(.bar)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 HStack(spacing: 6) {

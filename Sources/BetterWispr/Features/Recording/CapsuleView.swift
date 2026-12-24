@@ -71,7 +71,8 @@ struct CapsuleView: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hover.target)
         .onChange(of: failure) {
             guard let failure else { return }
-            AccessibilityNotification.Announcement("\(failure.title) \(failure.message)").post()
+            let status = failure.clipboardText == nil ? "" : L10n.tr("Text copied") + ". "
+            AccessibilityNotification.Announcement("\(status)\(failure.title). \(failure.message)").post()
         }
         .onChange(of: meetingPrompt) {
             guard let meetingPrompt else { return }
@@ -83,7 +84,7 @@ struct CapsuleView: View {
         }
         .onChange(of: model.unpasted) {
             guard model.unpasted != nil else { return }
-            AccessibilityNotification.Announcement(L10n.tr("Copied, not pasted. Press Command V to paste it.")).post()
+            AccessibilityNotification.Announcement(L10n.tr("Text copied. Automatic paste unavailable. Press Command V to paste it.")).post()
         }
         .onChange(of: model.phase) {
             switch model.phase {
@@ -143,7 +144,10 @@ struct CapsuleView: View {
 
     private var surface: some View {
         VStack(spacing: 0) {
-            if let failure {
+            if let failure, let text = failure.clipboardText {
+                unpastedCard(text, permissionGuidance: failure.message)
+                    .transition(swap)
+            } else if let failure {
                 failureCard(failure)
                     .transition(swap)
             } else if model.phase == .translationFailed, let recovery = model.translationRecovery {
@@ -188,10 +192,9 @@ struct CapsuleView: View {
                 CapsuleGlass(cornerRadius: surfaceRadius)
             }
         }
-        .overlay(alignment: .bottom) {
+        .overlay {
             if showsCard, let deadline = model.cardDeadline {
-                CapsuleCountdown(deadline: deadline, duration: model.cardDuration)
-                    .padding(.horizontal, 22)
+                CapsuleCountdown(deadline: deadline, duration: model.cardDuration, cornerRadius: surfaceRadius)
                     .allowsHitTesting(false)
             }
         }
@@ -318,40 +321,23 @@ struct CapsuleView: View {
         .frame(width: cardWidth, alignment: .leading)
     }
 
-    private func unpastedCard(_ text: String) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 9) {
-                Image(systemName: "doc.on.clipboard")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.7))
-                    .accessibilityHidden(true)
-                Text(L10n.tr("Copied, not pasted."))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
-                Spacer(minLength: 4)
-                Button {
-                    model.copyText(text)
-                    model.dismissCard()
-                } label: {
-                    Image(systemName: "doc.on.doc")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.85))
-                        .frame(width: 26, height: 26)
-                        .background(.white.opacity(0.06), in: Circle())
-                        .overlay { Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1) }
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .help(L10n.tr("Copy text"))
-                .accessibilityLabel(L10n.tr("Copy text"))
-            }
-            Text(text)
-                .font(.system(size: 13))
-                .foregroundStyle(.white.opacity(0.85))
-                .lineLimit(isSide ? nil : 4)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(18)
+    private func unpastedCard(_ text: String, permissionGuidance: String? = nil) -> some View {
+        ClipboardResultCard(
+            text: text,
+            guidance: permissionGuidance,
+            permissionActionTitle: model.accessibilityActionTitle,
+            previewLines: isSide ? 4 : permissionGuidance == nil ? 3 : 2,
+            copyAgain: {
+                model.copyText(text)
+                model.dismissCard()
+            },
+            openAccessibility: {
+                model.requestAccessibility()
+                model.dismissCard()
+            },
+            dismiss: model.dismissCard,
+            stopMeeting: permissionGuidance != nil && isMeetingCapturing ? model.meetings.stop : nil
+        )
         .frame(width: cardWidth, alignment: .leading)
     }
 
@@ -466,7 +452,7 @@ struct CapsuleView: View {
                 VStack(spacing: 8) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 16))
-                        .foregroundStyle(Color(red: 0.55, green: 0.9, blue: 0.7))
+                        .foregroundStyle(ScribWavePalette.mint)
                         .accessibilityHidden(true)
                     Text(message)
                         .font(.system(size: 13, weight: .medium))
@@ -479,7 +465,7 @@ struct CapsuleView: View {
             } else {
                 HStack(spacing: 10) {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Color(red: 0.55, green: 0.9, blue: 0.7))
+                        .foregroundStyle(ScribWavePalette.mint)
                         .accessibilityHidden(true)
                     Text(message)
                         .font(.system(size: 14, weight: .medium))
@@ -1152,20 +1138,112 @@ private struct MeetingPromptCountdown: View {
     }
 }
 
+struct ClipboardResultCard: View {
+    let text: String
+    var guidance: String?
+    let permissionActionTitle: String
+    var previewLines = 3
+    let copyAgain: @MainActor () -> Void
+    let openAccessibility: @MainActor () -> Void
+    let dismiss: @MainActor () -> Void
+    var stopMeeting: (@MainActor () -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 6) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Label(L10n.tr("Text copied"), systemImage: "doc.on.clipboard")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(ScribWavePalette.mint)
+                    Text(L10n.tr("Automatic paste unavailable"))
+                        .font(.system(.headline, design: .rounded))
+                        .accessibilityAddTraits(.isHeader)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Button(action: dismiss) {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.semibold))
+                        .frame(width: 24, height: 24)
+                        .background(.white.opacity(0.10), in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.tr("Dismiss"))
+            }
+            Text(guidance ?? L10n.tr("Click where the text should go, then paste with ⌘V."))
+                .font(.callout)
+                .foregroundStyle(.white.opacity(0.78))
+                .fixedSize(horizontal: false, vertical: true)
+            Text(text)
+                .font(.callout)
+                .lineLimit(previewLines)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(9)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.white.opacity(0.08), in: .rect(cornerRadius: 8))
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { actions }
+                    .fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 6) { actions }
+            }
+            if let stopMeeting {
+                Button(L10n.tr("Stop notetaker"), action: stopMeeting)
+                    .buttonStyle(.bordered)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var actions: some View {
+        if guidance != nil {
+            Button(action: openAccessibility) {
+                Text(permissionActionTitle).fixedSize(horizontal: false, vertical: true)
+            }
+            .buttonStyle(ScribWavePrimaryButtonStyle())
+        }
+        Button(L10n.tr("Copy again"), systemImage: "doc.on.doc", action: copyAgain)
+            .buttonStyle(.bordered)
+    }
+}
+
+struct CapsuleProgressContour: Shape {
+    let cornerRadius: CGFloat
+    let fraction: Double
+    static let lineWidth: CGFloat = 1.5
+
+    func path(in rect: CGRect) -> Path {
+        guard fraction > 0, rect.width > Self.lineWidth, rect.height > Self.lineWidth else { return Path() }
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .inset(by: Self.lineWidth / 2)
+        let outline = shape.path(in: rect)
+        return fraction >= 1 ? outline : outline.trimmedPath(from: 0, to: fraction)
+    }
+
+    static func remaining(deadline: Date, duration: Double, at now: Date, reduceMotion: Bool) -> Double {
+        reduceMotion ? 1 : max(0, min(1, deadline.timeIntervalSince(now) / max(duration, 0.01)))
+    }
+}
+
 private struct CapsuleCountdown: View {
     let deadline: Date
     let duration: Double
+    let cornerRadius: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
-            GeometryReader { geometry in
-                Rectangle().fill(.white.opacity(0.18))
-                Rectangle().fill(.white.opacity(0.9))
-                    .frame(width: geometry.size.width * (reduceMotion ? 1 : max(0, min(1, deadline.timeIntervalSince(context.date) / max(duration, 0.01)))))
+            let fraction = CapsuleProgressContour.remaining(deadline: deadline, duration: duration, at: context.date,
+                                                            reduceMotion: reduceMotion)
+            ZStack {
+                CapsuleProgressContour(cornerRadius: cornerRadius, fraction: 1)
+                    .stroke(ScribWavePalette.mint.opacity(0.18), lineWidth: CapsuleProgressContour.lineWidth)
+                CapsuleProgressContour(cornerRadius: cornerRadius, fraction: fraction)
+                    .stroke(ScribWavePalette.mint, style: StrokeStyle(lineWidth: CapsuleProgressContour.lineWidth, lineCap: .round))
             }
         }
-            .frame(height: 3)
             .accessibilityHidden(true)
     }
 }
