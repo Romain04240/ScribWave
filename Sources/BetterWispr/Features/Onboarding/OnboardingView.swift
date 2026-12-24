@@ -132,6 +132,7 @@ struct OnboardingView: View {
             Label(L10n.tr("Built-in models keep your audio on this Mac"), systemImage: "lock.fill")
             Label(L10n.tr("Add names and terms in Vocabulary"), systemImage: "character.book.closed")
             Label(L10n.tr("ScribWave does not send usage telemetry."), systemImage: "lock.shield")
+            WorkspaceImportButton(model: model)
         }
         .font(.body)
         .foregroundStyle(.secondary)

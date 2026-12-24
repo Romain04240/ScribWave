@@ -35,6 +35,7 @@ struct SettingsView: View {
                 SettingsSection(L10n.tr("ScribWave")) {
                     ProjectWindowButton(.contributors)
                     ProjectWindowButton(.history)
+                    WorkspaceImportButton(model: model)
                 }
 
                 SettingsSection(L10n.tr("Appearance")) {

@@ -2585,6 +2585,59 @@ final class AppModel {
         unsavedDictationIDs.removeAll()
     }
 
+    private var migrationState: SavedState {
+        var snapshot = SavedState()
+        snapshot.settings = settings
+        snapshot.history = history
+        snapshot.vocabulary = vocabulary
+        return snapshot
+    }
+
+    private func checkMigrationAvailability() throws {
+        guard storageIsReadable else { throw WorkspaceMigrationError.destinationUnreadable }
+        guard !isBusy, unsavedDictationIDs.isEmpty else { throw WorkspaceMigrationError.workspaceBusy }
+    }
+
+    func previewWorkspaceImport(file: URL) async throws -> WorkspaceImportPreview {
+        try checkMigrationAvailability()
+        let snapshot = migrationState
+        let migration = WorkspaceMigration(store: store)
+        let read = Task.detached(priority: .userInitiated) {
+            let hasAccess = file.startAccessingSecurityScopedResource()
+            defer { if hasAccess { file.stopAccessingSecurityScopedResource() } }
+            return try migration.preview(file: file, live: snapshot)
+        }
+        return try await withTaskCancellationHandler { try await read.value } onCancel: { read.cancel() }
+    }
+
+    @discardableResult
+    func importWorkspace(_ preview: WorkspaceImportPreview, categories: Set<WorkspaceImportCategory>) throws -> Bool {
+        try checkMigrationAvailability()
+        guard let imported = try WorkspaceMigration(store: store).apply(preview, categories: categories,
+                                                                        live: migrationState) else { return false }
+        useMigratedWorkspace(imported)
+        return true
+    }
+
+    func workspaceRestorePreview() throws -> WorkspaceRestorePreview? {
+        try checkMigrationAvailability()
+        return try WorkspaceMigration(store: store).restorePreview()
+    }
+
+    func restoreWorkspace(_ preview: WorkspaceRestorePreview) throws {
+        try checkMigrationAvailability()
+        let restored = try WorkspaceMigration(store: store).restore(preview)
+        useMigratedWorkspace(restored)
+    }
+
+    private func useMigratedWorkspace(_ state: SavedState) {
+        history = state.history
+        vocabulary = state.vocabulary
+        WorkspaceMigration.applyCompatiblePreferences(from: state.settings, to: &settings)
+        if storageIsReadable { telemetryBaseline = settings }
+        onPresentationChange?()
+    }
+
     func exportHistory() {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]

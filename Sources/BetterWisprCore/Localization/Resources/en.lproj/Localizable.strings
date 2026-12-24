@@ -1310,3 +1310,37 @@
 "ScribWave is a free community project. The maintained app source is licensed under GPL version 3 only." = "ScribWave is a free community project. The maintained app source is licensed under GPL version 3 only.";
 "ScribWave does not send usage telemetry." = "ScribWave does not send usage telemetry.";
 "ScribWave" = "ScribWave";
+
+/* Local workspace migration */
+"Import from BetterWispr…" = "Import from BetterWispr…";
+"Import from BetterWispr" = "Import from BetterWispr";
+"Choose a local BetterWispr workspace.json file. ScribWave will show what can be imported before changing its workspace. The BetterWispr file stays untouched." = "Choose a local BetterWispr workspace.json file. ScribWave will show what can be imported before changing its workspace. The BetterWispr file stays untouched.";
+"Reading the selected workspace…" = "Reading the selected workspace…";
+"This import covers dictation history, vocabulary and learned corrections, and compatible preferences at their default values. Meetings, file transcriptions, audio, models, accounts, and keys stay in BetterWispr." = "This import covers dictation history, vocabulary and learned corrections, and compatible preferences at their default values. Meetings, file transcriptions, audio, models, accounts, and keys stay in BetterWispr.";
+"Choose Workspace…" = "Choose Workspace…";
+"Restore Before Import…" = "Restore Before Import…";
+"Import Selected" = "Import Selected";
+"Restore ScribWave’s workspace?" = "Restore ScribWave’s workspace?";
+"Restore Workspace" = "Restore Workspace";
+"ScribWave will restore the workspace saved just before this import." = "ScribWave will restore the workspace saved just before this import.";
+"New %@ · Already present %@ · Kept existing %@" = "New %@ · Already present %@ · Kept existing %@";
+"Import complete. A verified backup can restore ScribWave to its previous state until the workspace changes." = "Import complete. A verified backup can restore ScribWave to its previous state until the workspace changes.";
+"Everything selected is already present or kept in ScribWave." = "Everything selected is already present or kept in ScribWave.";
+"ScribWave’s workspace was restored." = "ScribWave’s workspace was restored.";
+"ScribWave could not access or write the workspace. No import or restore was completed." = "ScribWave could not access or write the workspace. No import or restore was completed.";
+"Vocabulary and learned corrections" = "Vocabulary and learned corrections";
+"Dictation history" = "Dictation history";
+"Compatible preferences" = "Compatible preferences";
+"Choose the BetterWispr workspace.json file." = "Choose the BetterWispr workspace.json file.";
+"Choose a workspace outside ScribWave’s data folder." = "Choose a workspace outside ScribWave’s data folder.";
+"Choose a regular local workspace file and folders without links." = "Choose a regular local workspace file and folders without links.";
+"This BetterWispr workspace format is unsupported." = "This BetterWispr workspace format is unsupported.";
+"This file is not a complete BetterWispr workspace." = "This file is not a complete BetterWispr workspace.";
+"ScribWave’s saved workspace could not be read. Restore it separately before importing." = "ScribWave’s saved workspace could not be read. Restore it separately before importing.";
+"ScribWave’s workspace changed. Open a new preview or reopen ScribWave if the problem persists." = "ScribWave’s workspace changed. Open a new preview or reopen ScribWave if the problem persists.";
+"A workspace file changed while it was being read. Try again." = "A workspace file changed while it was being read. Try again.";
+"This workspace exceeds the 64 MB import limit." = "This workspace exceeds the 64 MB import limit.";
+"ScribWave’s history settings would discard imported dictations. Review those settings or skip history." = "ScribWave’s history settings would discard imported dictations. Review those settings or skip history.";
+"There is no import backup for the current workspace." = "There is no import backup for the current workspace.";
+"The import backup could not be verified." = "The import backup could not be verified.";
+"Finish the current dictation and save any pending text before importing or restoring." = "Finish the current dictation and save any pending text before importing or restoring.";

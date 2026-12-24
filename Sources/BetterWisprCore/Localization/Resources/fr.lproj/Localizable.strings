@@ -1310,3 +1310,37 @@
 "ScribWave is a free community project. The maintained app source is licensed under GPL version 3 only." = "ScribWave est un projet communautaire gratuit. Le code source maintenu de l’application est sous GPL version 3 seule.";
 "ScribWave does not send usage telemetry." = "ScribWave n’envoie aucune télémétrie d’usage.";
 "ScribWave" = "ScribWave";
+
+/* Local workspace migration */
+"Import from BetterWispr…" = "Importer depuis BetterWispr…";
+"Import from BetterWispr" = "Importer depuis BetterWispr";
+"Choose a local BetterWispr workspace.json file. ScribWave will show what can be imported before changing its workspace. The BetterWispr file stays untouched." = "Choisissez un fichier local workspace.json de BetterWispr. ScribWave affiche ce qui peut être importé avant de modifier son espace de données. Le fichier BetterWispr reste intact.";
+"Reading the selected workspace…" = "Lecture de l’espace de données sélectionné…";
+"This import covers dictation history, vocabulary and learned corrections, and compatible preferences at their default values. Meetings, file transcriptions, audio, models, accounts, and keys stay in BetterWispr." = "L’import couvre l’historique des dictées, le vocabulaire et les corrections apprises, ainsi que les préférences compatibles encore à leur valeur par défaut. Les réunions, les transcriptions de fichiers, l’audio, les modèles, les comptes et les clés restent dans BetterWispr.";
+"Choose Workspace…" = "Choisir un espace de données…";
+"Restore Before Import…" = "Restaurer l’état avant l’import…";
+"Import Selected" = "Importer la sélection";
+"Restore ScribWave’s workspace?" = "Restaurer l’espace de données de ScribWave ?";
+"Restore Workspace" = "Restaurer l’espace de données";
+"ScribWave will restore the workspace saved just before this import." = "ScribWave restaurera son espace de données tel qu’il était avant cet import.";
+"New %@ · Already present %@ · Kept existing %@" = "Nouveaux %@ · Déjà présents %@ · Valeurs conservées %@";
+"Import complete. A verified backup can restore ScribWave to its previous state until the workspace changes." = "Import terminé. Une sauvegarde vérifiée permet de revenir à l’état précédent tant que l’espace de données reste inchangé.";
+"Everything selected is already present or kept in ScribWave." = "Les éléments sélectionnés sont déjà présents ou la version existante a été conservée.";
+"ScribWave’s workspace was restored." = "L’espace de données de ScribWave a été restauré.";
+"ScribWave could not access or write the workspace. No import or restore was completed." = "ScribWave n’a pas pu accéder à l’espace de données ou y écrire. L’import ou la restauration a été interrompu.";
+"Vocabulary and learned corrections" = "Vocabulaire et corrections apprises";
+"Dictation history" = "Historique des dictées";
+"Compatible preferences" = "Préférences compatibles";
+"Choose the BetterWispr workspace.json file." = "Choisissez le fichier workspace.json de BetterWispr.";
+"Choose a workspace outside ScribWave’s data folder." = "Choisissez un espace de données situé hors du dossier de ScribWave.";
+"Choose a regular local workspace file and folders without links." = "Choisissez un fichier local ordinaire, dans un dossier sans lien symbolique.";
+"This BetterWispr workspace format is unsupported." = "Ce format d’espace de données BetterWispr n’est pas pris en charge.";
+"This file is not a complete BetterWispr workspace." = "Ce fichier ne contient pas un espace de données BetterWispr complet.";
+"ScribWave’s saved workspace could not be read. Restore it separately before importing." = "L’espace de données de ScribWave est illisible. Restaurez-le séparément avant l’import.";
+"ScribWave’s workspace changed. Open a new preview or reopen ScribWave if the problem persists." = "L’espace de données de ScribWave a changé. Ouvrez un nouvel aperçu ou relancez ScribWave si le problème persiste.";
+"A workspace file changed while it was being read. Try again." = "Un fichier de l’espace de données a changé pendant la lecture. Réessayez.";
+"This workspace exceeds the 64 MB import limit." = "Cet espace de données dépasse la limite d’import de 64 Mo.";
+"ScribWave’s history settings would discard imported dictations. Review those settings or skip history." = "Les réglages de l’historique entraîneraient la suppression de dictées importées. Vérifiez ces réglages ou laissez l’historique décoché.";
+"There is no import backup for the current workspace." = "Il n’existe aucune sauvegarde d’import pour l’état actuel de cet espace de données.";
+"The import backup could not be verified." = "La sauvegarde d’import n’a pas pu être vérifiée.";
+"Finish the current dictation and save any pending text before importing or restoring." = "Terminez la dictée en cours et enregistrez le texte en attente avant d’importer ou de restaurer.";

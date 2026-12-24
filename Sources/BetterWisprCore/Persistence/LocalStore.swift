@@ -13,7 +13,8 @@ public struct SavedState: Codable, Equatable, Sendable {
 public struct LocalStore: Sendable {
     public let directory: URL
     private let setWorkspacePermissions: @Sendable (URL) throws -> Void
-    public var stateURL: URL { directory.appendingPathComponent("workspace.json") }
+    static let stateFilename = "workspace.json"
+    public var stateURL: URL { directory.appendingPathComponent(Self.stateFilename) }
 
     public init(directory: URL? = nil) {
         self.init(directory: directory ?? ScribWaveIdentity.applicationSupport) { url in
@@ -28,22 +29,39 @@ public struct LocalStore: Sendable {
 
     public func load() throws -> SavedState {
         guard FileManager.default.fileExists(atPath: stateURL.path) else { return SavedState() }
-        let state = try JSONDecoder().decode(SavedState.self, from: Data(contentsOf: stateURL))
+        return try Self.decode(Data(contentsOf: stateURL))
+    }
+
+    static func decode(_ bytes: Data) throws -> SavedState {
+        let state = try JSONDecoder().decode(SavedState.self, from: bytes)
         guard state.version == 1 else { throw StoreError.unsupportedVersion(state.version) }
         return state
+    }
+
+    static func encode(_ state: SavedState) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try encoder.encode(state)
     }
 
     public func save(_ state: SavedState) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
                                                attributes: [.posixPermissions: 0o700])
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        // Normal saves and migrations serialize on the same workspace directory.
+        let physicalDirectory = try WorkspaceDirectory.canonicalExistingURL(directory)
+        let locked: Void? = try WorkspaceDirectory.open(physicalDirectory, locked: true) { _ in
+            try saveWhileLocked(state)
+        }
+        guard locked != nil else { throw POSIXError(.ENOENT) }
+    }
+
+    private func saveWhileLocked(_ state: SavedState) throws {
         let staging = directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: false,
                                                attributes: [.posixPermissions: 0o700])
         defer { try? FileManager.default.removeItem(at: staging) }
         let temporary = staging.appendingPathComponent(stateURL.lastPathComponent)
-        try encoder.encode(state).write(to: temporary)
+        try Self.encode(state).write(to: temporary)
         try setWorkspacePermissions(temporary)
         // The replacement is the last fallible operation affecting the workspace.
         guard rename(temporary.path, stateURL.path) == 0 else {

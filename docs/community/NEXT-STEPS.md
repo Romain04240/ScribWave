@@ -11,10 +11,39 @@ La distribution d’une application attend les vérifications de la fiche
 
 ## 2. Migration optionnelle et réversible
 
-La migration est en préparation et reste hors de cette branche de publication.
-Elle n’intégrera l’aperçu qu’après un build macOS et la qualification du
-parcours d’import et de restauration sur des données fictives. Les étapes
-ci-dessous décrivent le périmètre prévu.
+Le code de migration est porté sur `dev/scribwave` pour qualification locale.
+La branche publique le présente encore comme en préparation. Un build macOS
+et un essai du parcours sur des données fictives restent nécessaires avant
+sa publication.
+
+Le premier import est accessible depuis l’écran d’accueil et les Réglages
+de ScribWave. Choisir un fichier local `workspace.json` affiche le nombre
+d’éléments nouveaux, déjà présents ou en conflit. Chaque catégorie est
+facultative. Les dictées existantes gardent leur UUID et leur contenu.
+Les préférences compatibles ne sont remplacées que lorsqu’elles sont
+encore à leur valeur par défaut. Les raccourcis, modèles, réglages cloud,
+autorisations et identifiants d’intégration restent dans leurs espaces
+respectifs. Le module n’utilise pas le réseau.
+
+L’import lit une copie en mémoire du fichier sélectionné au moment de
+l’aperçu, dans la limite de 64 Mio. ScribWave vérifie ensuite que son propre
+espace est toujours dans l’état affiché. Une sauvegarde privée dans
+l’espace de ScribWave contient les octets exacts du fichier précédent ou
+l’indication qu’il était absent. La restauration vérifie l’intégrité de
+cette sauvegarde et l’empreinte du résultat de l’import. Elle refuse une
+restauration dès qu’une écriture a changé le fichier ScribWave. La rétention
+déjà configurée est préservée et bloque la catégorie Historique si elle
+supprimerait immédiatement des dictées de l’import.
+
+Le build et les tests d’intégration macOS restent à vérifier sur un
+compte isolé avec cette suite ciblée et des données fictives.
+
+```sh
+scribwave_scratch="$(mktemp -d "${TMPDIR:-/tmp}/scribwave-migration.XXXXXX")"
+swift test -j 2 --scratch-path "$scribwave_scratch" --arch arm64 --filter WorkspaceMigrationTests
+```
+
+### Étendre l’import aux autres catégories
 
 Cartographier les schémas documentés dans le code libre historique avant
 toute implémentation. Dans ScribWave, prévoir une sélection explicite d’une
@@ -37,13 +66,10 @@ comptages et d’erreurs dépourvu de contenu utilisateur.
 | `Transcriptions/<uuid>.json` et `Meetings/<uuid>.json` | Enveloppe version 1 et objet `Meeting` avec segments et métadonnées. Les traiter comme des catégories séparées. Avant d’étendre l’import à plusieurs fichiers, vérifier une préparation complète et une reprise après une interruption entre deux écritures. |
 | Autres fichiers | Exclure du premier import les profils vocaux `Voices.json`, échanges `ask.json`, audios de dictées échouées, journaux de remappage, trousseau, files de télémétrie et caches. |
 
-Pour ce premier périmètre, une sauvegarde de la destination suffit à restaurer
-l’état antérieur. Marquer aussi le cas où aucun espace ScribWave n’existait,
-de façon à pouvoir revenir à cet état. Réouvrir et comparer la sauvegarde
-avant de valider l’écriture, puis utiliser le remplacement atomique de
-`LocalStore`. Refuser les chemins symboliques qui sortent du dossier choisi,
-les formats inconnus et une destination modifiée depuis l’aperçu. Ne pas
-déduire la compatibilité des versions propriétaires du seul numéro de schéma.
+Les dossiers et fichiers liés symboliquement sont refusés. La migration
+ne déduit pas la compatibilité d’une version propriétaire du seul numéro
+de schéma. Les schémas de ces versions restent à qualifier sur des fichiers
+fictifs ou une spécification publique.
 Les formats sont définis dans le commit public `9e7ce8ef`.
 [`LocalStore.swift`](https://github.com/opennookorg/betterwispr/blob/9e7ce8ef/Sources/BetterWisprCore/Persistence/LocalStore.swift),
 [`Transcript.swift`](https://github.com/opennookorg/betterwispr/blob/9e7ce8ef/Sources/BetterWisprCore/Domain/Transcript.swift),
