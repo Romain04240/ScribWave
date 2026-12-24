@@ -66,6 +66,14 @@ public enum AudioInputs {
         AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
     }
 
+    static func isBluetooth(_ id: AudioDeviceID) -> Bool {
+        var property = address(kAudioDevicePropertyTransportType)
+        var transport: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(id, &property, 0, nil, &size, &transport) == noErr else { return false }
+        return transport == kAudioDeviceTransportTypeBluetooth || transport == kAudioDeviceTransportTypeBluetoothLE
+    }
+
     private static func inputs() -> [Input] {
         var property = address(kAudioHardwarePropertyDevices)
         var size: UInt32 = 0

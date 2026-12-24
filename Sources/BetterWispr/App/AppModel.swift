@@ -1101,6 +1101,7 @@ final class AppModel {
                 self.recordingTranslationLanguage = self.nextTranslationLanguage.take()
                 self.suppressesVoiceTranslation = false
                 self.phase = .recording
+                self.recorder.watchForDictationInputLoss()
                 self.playFeedback(.started)
                 self.updateSendKeystroke()
                 self.statusMessage = self.listeningStatus
@@ -1207,6 +1208,7 @@ final class AppModel {
 
     private func finishRecording() {
         guard phase == .recording else { return }
+        recorder.prepareToFinish()
         ticker?.cancel()
         ticker = nil
         voiceLevels = VoiceLevels()
@@ -1729,13 +1731,15 @@ final class AppModel {
     func recordingInterrupted(by error: any Error, title: String, translationLanguage: String? = nil,
                               suppressesVoiceTranslation: Bool = false) {
         var failure = DictationFailure(title: title, message: error.localizedDescription)
-        if let audio = (error as? RecordingInterruption)?.audio {
-            let recording = sessionRecording(audio)
-            recording.translationLanguage = translationLanguage
-            recording.suppressesVoiceTranslation = suppressesVoiceTranslation
-            if audio.hasSpeech {
+        if let interruption = error as? RecordingInterruption {
+            if interruption.audio.hasSpeech {
+                let recording = sessionRecording(interruption.audio)
+                recording.translationLanguage = translationLanguage
+                recording.suppressesVoiceTranslation = suppressesVoiceTranslation
                 keepFailedDictation(recording)
                 failure.message += L10n.tr(" You can try this same recording again.")
+            } else {
+                interruption.discardAudio()
             }
         }
         fail(failure)
