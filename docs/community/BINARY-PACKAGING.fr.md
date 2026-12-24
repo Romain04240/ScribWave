@@ -1,6 +1,6 @@
 # Qualification du paquet binaire et sources correspondantes
 
-[English](BINARY-PACKAGING.md)
+[English](BINARY-PACKAGING.md) · [Qualification de la première version](FIRST-RELEASE.fr.md)
 
 La première cible est une application macOS locale avec un exécutable
 principal arm64. Les frameworks Sparkle et llama et les auxiliaires
