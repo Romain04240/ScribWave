@@ -4,9 +4,20 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 configuration="${1:-debug}"
 architecture="${2:-$(uname -m)}"
+jobs="${SCRIBWAVE_BUILD_JOBS:-2}"
 if [[ $# -gt 2 || ( "$configuration" != debug && "$configuration" != release ) || ( "$architecture" != arm64 && "$architecture" != x86_64 ) ]]; then
     echo 'Usage: scripts/build-app.sh [debug|release] [arm64|x86_64]' >&2
     exit 2
+fi
+if [[ ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
+    echo 'SCRIBWAVE_BUILD_JOBS must be a positive integer.' >&2
+    exit 2
+fi
+source_commit="$(git --no-optional-locks rev-parse HEAD)"
+source_changes="$(git --no-optional-locks status --porcelain --untracked-files=all)"
+if [[ "$configuration" == release && -n "$source_changes" ]]; then
+    echo 'A release build requires a clean checkout.' >&2
+    exit 1
 fi
 scratch="${SCRIBWAVE_BUILD_DIR:-$PWD/.build}"
 mkdir -p "$scratch"
@@ -16,7 +27,7 @@ export LC_ALL=C
 export COPYFILE_DISABLE=1
 python3 scripts/packaging.py inputs
 python3 scripts/localization.py check
-build=(swift build --force-resolved-versions -j 2 --scratch-path "$scratch" -c "$configuration" --arch "$architecture")
+build=(swift build --force-resolved-versions -j "$jobs" --scratch-path "$scratch" -c "$configuration" --arch "$architecture")
 "${build[@]}" --product ScribWave
 binary_dir="$("${build[@]}" --show-bin-path)"
 app="$binary_dir/ScribWave.app"
@@ -38,7 +49,7 @@ cp Resources/Info.plist "$staged_app/Contents/Info.plist"
 version="$(tr -d '[:space:]' < VERSION)"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" "$staged_app/Contents/Info.plist"
 iconset="$stage/AppIcon.iconset"
-swiftc -parse-as-library Sources/BetterWispr/Design/BrandMark.swift scripts/render-app-icon.swift -o "$stage/render-app-icon"
+swiftc -j "$jobs" -parse-as-library Sources/BetterWispr/Design/BrandMark.swift scripts/render-app-icon.swift -o "$stage/render-app-icon"
 "$stage/render-app-icon" "$iconset"
 iconutil -c icns "$iconset" -o "$staged_app/Contents/Resources/AppIcon.icns"
 
@@ -59,7 +70,19 @@ for resource in "$binary_dir"/*.bundle; do
 done
 python3 scripts/localization.py package "$staged_app"
 python3 scripts/packaging.py notices "$scratch" "$staged_app/Contents/Resources"
+verify_build_checkout() {
+    if [[ "$(git --no-optional-locks rev-parse HEAD)" != "$source_commit" ||
+          "$(git --no-optional-locks status --porcelain --untracked-files=all)" != "$source_changes" ]]; then
+        echo 'The checkout changed during the build.' >&2
+        exit 1
+    fi
+}
+verify_build_checkout
+if [[ -z "$source_changes" ]]; then
+    python3 scripts/packaging.py build-receipt "$staged_app" "$source_commit" "$configuration" "$architecture"
+fi
 python3 scripts/packaging.py verify "$staged_app" --arch "$architecture" --report "$stage/package-contents.json"
+verify_build_checkout
 
 # Replace the development bundle only after the staging checks have passed.
 if ! mkdir "$binary_dir/.scribwave-package.lock"; then

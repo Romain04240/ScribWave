@@ -118,6 +118,9 @@ def check_approval(args, before):
     revision = run("Source revision check", *git, "rev-parse", "HEAD").stdout.decode().strip()
     if run("Checkout cleanliness check", *git, "status", "--porcelain").stdout:
         raise ReleaseError("Release qualification requires a clean checkout.")
+    provenance = before.get("buildProvenance")
+    if (not provenance or provenance["sourceCommit"] != revision or provenance["configuration"] != "release"):
+        raise ReleaseError("Candidate lacks release build provenance for this checkout.")
     report_bytes = report.read_bytes()
     if json.loads(report_bytes) != before:
         raise ReleaseError("Candidate contents differ from the reviewed packaging report.")
@@ -172,7 +175,7 @@ def check_signed_payload(before, after, framework_binaries):
         return {name: {key: value for key, value in entry.items() if key != "sha256" or name not in native}
                 for name, entry in report["files"].items() if name not in SIGNING_FILES}
 
-    if comparable(before) != comparable(after):
+    if before.get("buildProvenance") != after.get("buildProvenance") or comparable(before) != comparable(after):
         raise ReleaseError("Signed payload differs from the reviewed unsigned inventory.")
 
 

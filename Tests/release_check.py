@@ -78,10 +78,11 @@ with tempfile.TemporaryDirectory() as folder:
     result = cli("--preflight", *inputs)
     assert result.returncode == 1 and "versioned release checkout" in result.stderr
 
-    inventory = {"architecture": "arm64", "files": {}}
+    revision = "f" * 40
+    inventory = {"architecture": "arm64", "files": {},
+                 "buildProvenance": {"sourceCommit": revision, "configuration": "release"}}
     report.write_text(json.dumps(inventory))
     source.write_bytes(b"Synthetic source material")
-    revision = "f" * 40
     reviewed = {"sourceCommit": revision, "packagingReportSHA256": release.packaging.digest(report),
                 "correspondingSourceSHA256": release.packaging.digest(source),
                 "targetedTestsPassed": True, "desktopQualificationPassed": True, "correspondingSourceReviewed": True}
@@ -91,6 +92,17 @@ with tempfile.TemporaryDirectory() as folder:
     with patch.object(release, "run", side_effect=[SimpleNamespace(stdout=revision.encode()),
                                                   SimpleNamespace(stdout=b"")]):
         assert release.check_approval(args, inventory) == reviewed
+    # A reviewer can update a declaration, but cannot relabel an earlier build's embedded receipt.
+    other_revision = "e" * 40
+    approval.write_text(json.dumps({**reviewed, "sourceCommit": other_revision}))
+    with patch.object(release, "run", side_effect=[SimpleNamespace(stdout=other_revision.encode()),
+                                                  SimpleNamespace(stdout=b"")]):
+        try:
+            release.check_approval(args, inventory)
+        except release.ReleaseError as error:
+            assert "lacks release build provenance" in str(error)
+        else:
+            raise AssertionError("A stale build passed the pre-signing gate on a different commit")
     with patch.object(sys, "argv", ["release.py", "--preflight", *inputs]), \
          patch.object(release, "signing_config", return_value=("Synthetic", "TESTTEAM01", "Synthetic-Profile")), \
          patch.object(release, "check_bundle", return_value=("0.1.0", "2")), \

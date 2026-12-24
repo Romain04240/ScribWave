@@ -158,7 +158,11 @@ xcrun notarytool store-credentials "ScribWave-Notary"
 ```
 
 Le préflight lit les pièces, compare l’inventaire arm64 au rapport et lie
-la qualification au commit propre et à l’archive exacte. Il valide la
+la qualification au commit propre et à l’archive exacte. Un build
+`release` exige un checkout propre. Le packager contrôle le commit au
+début et à la fin, inscrit le commit et l’empreinte de l’exécutable dans
+`BuildProvenance.json` et inclut ce reçu dans son inventaire. Le préflight
+refuse un reçu absent, un build debug ou un reçu d’un autre commit. Il valide la
 forme des paramètres de signature sans consulter le trousseau ni Apple.
 
 ```sh

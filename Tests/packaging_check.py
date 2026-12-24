@@ -84,6 +84,18 @@ class PackagingCheck(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "changed framework binary"):
             self.audit()
 
+    def test_build_receipt_records_exact_executable_and_cannot_be_reissued_in_place(self):
+        packaging.write_build_receipt(self.app, "a" * 40, "release", "arm64")
+        report = self.audit()
+        self.assertEqual(report["buildProvenance"]["sourceCommit"], "a" * 40)
+        self.assertEqual(report["buildProvenance"]["executableSHA256"],
+                         report["files"][packaging.MAIN_EXECUTABLE]["sha256"])
+        with self.assertRaises(FileExistsError):
+            packaging.write_build_receipt(self.app, "b" * 40, "release", "arm64")
+        self.write(packaging.MAIN_EXECUTABLE, self.mach_header + b"changed executable")
+        with self.assertRaisesRegex(ValueError, "Build provenance does not match"):
+            self.audit()
+
     def test_unreviewed_luxtts_bundle(self):
         (self.resources / "FluidAudio_LuxTtsG2pResources.bundle").mkdir()
         with self.assertRaisesRegex(ValueError, "LuxTtsG2pResources"):

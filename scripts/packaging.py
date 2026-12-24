@@ -19,6 +19,8 @@ MACH_MAGICS = {
     b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca", b"\xca\xfe\xba\xbf", b"\xbf\xba\xfe\xca",
 }
 MODEL_SUFFIXES = {".gguf", ".mlmodel", ".mlmodelc", ".mlpackage", ".onnx", ".safetensors", ".tflite"}
+BUILD_RECEIPT = "BuildProvenance.json"
+MAIN_EXECUTABLE = "Contents/MacOS/ScribWave"
 
 
 def digest(path):
@@ -27,6 +29,16 @@ def digest(path):
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             hasher.update(chunk)
         return hasher.hexdigest()
+
+
+def write_build_receipt(app, revision, configuration, architecture):
+    if not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise ValueError("A full Git commit is required for build provenance")
+    receipt = {"sourceCommit": revision, "configuration": configuration, "architecture": architecture,
+               "executableSHA256": digest(app / MAIN_EXECUTABLE)}
+    with (app / "Contents/Resources" / BUILD_RECEIPT).open("x") as stream:
+        json.dump(receipt, stream, indent=2, sort_keys=True)
+        stream.write("\n")
 
 
 def require_digest(path, expected):
@@ -106,7 +118,7 @@ def audit_bundle(manifest, app, architecture, *, signed=False):
     contents = app / "Contents"
     resources = contents / "Resources"
     frameworks = contents / "Frameworks"
-    main_path = "Contents/MacOS/ScribWave"
+    main_path = MAIN_EXECUTABLE
     framework_paths = {f"Contents/Frameworks/{path}": value for path, value in manifest["frameworkBinaries"].items()}
     expected_code = {main_path, *framework_paths}
     allowed_links = {
@@ -125,7 +137,11 @@ def audit_bundle(manifest, app, architecture, *, signed=False):
     check_names(contents, content_names)
     check_names(contents / "MacOS", {"ScribWave"})
     check_names(frameworks, {"Sparkle.framework", "llama.framework"})
-    check_names(resources, {"AppIcon.icns", "Licenses", *manifest["resourceBundles"]}, allow_localizations=True)
+    resource_names = {"AppIcon.icns", "Licenses", *manifest["resourceBundles"]}
+    build_receipt = resources / BUILD_RECEIPT
+    if build_receipt.exists() or build_receipt.is_symlink():
+        resource_names.add(BUILD_RECEIPT)
+    check_names(resources, resource_names, allow_localizations=True)
     metadata = plistlib.loads((contents / "Info.plist").read_bytes())
     if (metadata.get("CFBundleIdentifier") != "fr.blancconseil.scribwave"
             or metadata.get("CFBundleExecutable") != "ScribWave"):
@@ -170,7 +186,21 @@ def audit_bundle(manifest, app, architecture, *, signed=False):
     for source in (ROOT / "LICENSES/third-party").rglob("*"):
         if source.is_file():
             require_digest(licenses / "AdaptedSource" / source.relative_to(ROOT / "LICENSES/third-party"), digest(source))
-    return {"architecture": architecture, "files": installed}
+    report = {"architecture": architecture, "files": installed}
+    if BUILD_RECEIPT in resource_names:
+        if build_receipt.is_symlink() or not build_receipt.is_file():
+            raise ValueError("Invalid build provenance file")
+        provenance = json.loads(build_receipt.read_text())
+        if (not isinstance(provenance, dict)
+                or set(provenance) != {"sourceCommit", "configuration", "architecture", "executableSHA256"}
+                or not re.fullmatch(r"[a-f0-9]{40}", str(provenance["sourceCommit"]))
+                or provenance["configuration"] not in ("debug", "release")
+                or provenance["architecture"] != architecture
+                or not re.fullmatch(r"[a-f0-9]{64}", str(provenance["executableSHA256"]))
+                or (not signed and provenance["executableSHA256"] != installed[main_path]["sha256"])):
+            raise ValueError("Build provenance does not match the staged executable")
+        report["buildProvenance"] = provenance
+    return report
 
 
 def main():
@@ -181,6 +211,11 @@ def main():
     notices = modes.add_parser("notices", help="stage verified notices from pinned build inputs")
     notices.add_argument("scratch", type=Path)
     notices.add_argument("resources", type=Path)
+    receipt = modes.add_parser("build-receipt", help="record the executable and source commit during packaging")
+    receipt.add_argument("app", type=Path)
+    receipt.add_argument("revision")
+    receipt.add_argument("configuration", choices=["debug", "release"])
+    receipt.add_argument("architecture", choices=["arm64", "x86_64"])
     verify = modes.add_parser("verify", help="read and verify a staged application bundle")
     verify.add_argument("app", type=Path)
     verify.add_argument("--arch", choices=["arm64", "x86_64"], default="arm64")
@@ -191,6 +226,8 @@ def main():
         check_inputs(manifest, ROOT / "Package.resolved", args.cache if args.mode == "inputs" else None)
         if args.mode == "notices":
             copy_notices(manifest, args.scratch, args.resources)
+        elif args.mode == "build-receipt":
+            write_build_receipt(args.app, args.revision, args.configuration, args.architecture)
         elif args.mode == "verify":
             report = audit_bundle(manifest, args.app, args.arch)
             if args.report:
