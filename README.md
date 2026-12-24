@@ -1,70 +1,30 @@
-<div align="center">
+# DictaLibre (working name)
 
-![BetterWispr: hold to talk, release to type](docs/assets/hero.png)
+**Free, open-source, local-first dictation for macOS.**
 
-# BetterWispr
+> This independent project is in preparation. No new build or public release has been qualified yet.
 
-**Free, open-source voice dictation for macOS.** Hold **⌥ Space**, speak, release, and the text lands in the app you're typing in.
+## Why this project exists
 
-Transcription runs on your Mac with Whisper, NVIDIA Parakeet, Cohere Transcribe or Apple speech. Your voice leaves your Mac only if you select an API connection or Codex subscription transcription.
+BetterWispr began as an open-source dictation application. In December 2026, its maintainer announced a paid version and stopped publishing the new source code. We respect that decision. We are continuing from the last open-source snapshot selected for this project, so that people who rely on local dictation can continue to use, study and improve it together.
 
-[Download](https://github.com/opennookorg/betterwispr/releases/latest) · [Website](https://betterwispr.com) · [Changelog](CHANGELOG.md)
+Our commitment is to keep the community application free to use, without a required paid license, and to publish its source code and improvements under Apache-2.0. Contributors are credited, participation is voluntary, and changes are discussed openly. Optional third-party cloud providers may have their own charges; they are not required for local dictation.
 
-[![Buy me a coffee](https://shieldcn.dev/badge/Buy%20me%20a%20coffee-Support-FFDD00.svg?logo=buymeacoffee&variant=branded)](https://buymeacoffee.com/code_kartik)
+This is an independent continuation, not an official release of BetterWispr. It does not include proprietary source code from the commercial releases. We thank the original creator Kartik Labhshetwar and every contributor to the historical project.
 
-</div>
+## What we will preserve and improve
 
-## Features
+- Local speech-to-text, with offline-capable models and explicit opt-in for external services.
+- Translation on demand, reversible microphone shortcut and the existing accessibility-first workflow.
+- A future expanded review capsule for correcting spelling and punctuation before pasting, plus transparent local learning from confirmed corrections.
+- Reliable audio capture, clear failure states and preservation of dictated text.
 
-- **Dictate anywhere** with hold-to-talk or toggle, on a shortcut you choose.
-- **Dictate and format** (**fn ⌃**) shapes English text for the app: an email, a Slack message, a plain AI prompt. Uses Claude Code, Codex, an API connection or Ollama.
-- **Clean up selected text** in any app with your cleanup provider.
-- **On-device models**: Parakeet (English, Japanese, 25 European languages), Whisper (about 100 languages), Cohere Transcribe (14 languages, macOS 15+) and Apple speech.
-- **Vocabulary and corrections**: fix a word once and it's spelled right next time.
-- **Voice commands** such as "comma", "new line" and "scratch that".
-- **Meeting notes** without a bot: live transcript, on-device speaker labels, summaries, and Ask with cited answers.
-- **Calendar**: see your Mac's calendars, join calls and take notes in one click. Read-only.
-- **Transcribe files and links** to timestamped text or Markdown.
-- **Send to Claude** and **Send keys** press Return (or your key) after pasting. Off by default.
-- **Connected apps** let MCP apps like Claude and Cursor read your meetings. Off by default, read-only.
-- **Bring your own model**: Sarvam AI, Smallest AI or any OpenAI-compatible endpoint.
+These are goals; the historical code has not been rebranded, rebuilt or qualified as DictaLibre yet. Do not install a build under this name until the independent identity, updates, permissions and privacy configuration are verified.
 
-## Getting started
+## Provenance and license
 
-Requires macOS 14 or later. Apple Silicon recommended.
+The starting tree is BetterWispr commit [`9e7ce8ef`](https://github.com/opennookorg/betterwispr/commit/9e7ce8ef71428796128b757c610fd10c89f89540) of 21 December 2026, which includes Romain's merged [PR #113](https://github.com/opennookorg/betterwispr/pull/113). The original license and copyright notices are retained, as is Git history. See [origin and publication checklist](docs/community/PROVENANCE.md) and [LICENSE](LICENSE). Third-party dependencies and their licenses remain subject to their own terms.
 
-1. Download the DMG from [Releases](https://github.com/opennookorg/betterwispr/releases/latest) and drag BetterWispr to Applications.
-2. Open it, follow the welcome guide and pick a model in **Models**.
-3. Grant **Microphone** and **Accessibility** access.
-4. Click into any text field, hold **⌥ Space**, speak and release.
+## Français
 
-If paste can't safely reach the app, the text is copied to your clipboard instead.
-
-## Privacy
-
-- **Anonymous usage counts, on by default.** They report counts, never content: app, macOS and chip versions, duration and word-count buckets per dictation, the speech model, whether formatting ran, failure codes, model installs, meeting start and stop, onboarding steps and setting names. Never audio, transcripts, clipboard, window titles, file paths, meeting content, prompts or keys. Turn them off in **Settings › Privacy**; the switch deletes queued events at once. Full list, retention and opt-out: [PRIVACY.md](PRIVACY.md).
-- Settings, vocabulary and history are stored locally in `~/Library/Application Support/BetterWispr/` (not encrypted). History can be turned off.
-- Built-in models use the network only when you download one. BetterWispr never falls back to a cloud provider on its own.
-- API keys are stored in the macOS Keychain. With an API connection, your audio goes to that provider.
-- Codex subscription transcription uses an unofficial ChatGPT endpoint. See [setup](docs/codex-subscription.md).
-- Audio is deleted after each recording. A failed dictation is kept for up to 7 days so you can retry it from History.
-
-## Troubleshooting
-
-- **Paste stopped working after an update**: remove and re-add BetterWispr in System Settings → Privacy & Security → Accessibility.
-- **Apple on-device model unavailable**: install Parakeet or Whisper instead.
-- **First transcription is slow**: large models take time to load the first time.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Star history
-
-<p align="center">
-  <a href="https://www.star-history.com/#opennookorg/betterwispr&Date"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=opennookorg/betterwispr&type=Date&theme=dark" /><img alt="Star history of opennookorg/betterwispr" src="https://api.star-history.com/svg?repos=opennookorg/betterwispr&type=Date" /></picture></a>
-</p>
-
-## License
-
-[Apache-2.0](LICENSE). Third-party code and model weights keep their own terms.
+DictaLibre (nom de travail) poursuit indépendamment la version libre de BetterWispr. L'application communautaire a vocation à rester gratuite, open source et locale par défaut. Aucun achat ni compte ne sera nécessaire pour la dictée locale. La reconnaissance des contributeurs et une gouvernance transparente sont au cœur du projet. Les éventuels services externes restent facultatifs et peuvent avoir leur propre coût. Le projet est en préparation : aucune nouvelle version distribuable n'est encore qualifiée.
