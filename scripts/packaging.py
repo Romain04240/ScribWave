@@ -87,10 +87,12 @@ def check_names(folder, expected, allow_localizations=False):
 
 
 def inspect_mach(path, architecture, main, allowed_links):
-    archs = subprocess.check_output(["/usr/bin/xcrun", "lipo", "-archs", str(path)], text=True).split()
+    archs = subprocess.check_output(["/usr/bin/xcrun", "lipo", "-archs", str(path)],
+                                    text=True, stderr=subprocess.PIPE).split()
     if architecture not in archs or (main and archs != [architecture]):
         raise ValueError(f"wrong binary architecture: {path.name} ({', '.join(archs)})")
-    output = subprocess.check_output(["/usr/bin/xcrun", "otool", "-arch", architecture, "-L", str(path)], text=True)
+    output = subprocess.check_output(["/usr/bin/xcrun", "otool", "-arch", architecture, "-L", str(path)],
+                                     text=True, stderr=subprocess.PIPE)
     links = [line.strip().split(" (", 1)[0] for line in output.splitlines()[1:] if line.startswith("\t")]
     for link in links:
         if (link not in allowed_links and not link.startswith(SYSTEM_LIBRARIES)
@@ -99,7 +101,8 @@ def inspect_mach(path, architecture, main, allowed_links):
     return {"architectures": archs, "links": links}
 
 
-def audit_bundle(manifest, app, architecture):
+def audit_bundle(manifest, app, architecture, *, signed=False):
+    """Inventory a bundle. Signed input also requires external signature and payload checks."""
     contents = app / "Contents"
     resources = contents / "Resources"
     frameworks = contents / "Frameworks"
@@ -114,7 +117,12 @@ def audit_bundle(manifest, app, architecture):
 
     if app.is_symlink() or contents.is_symlink() or (contents / "Info.plist").is_symlink():
         raise ValueError("the app, Contents and Info.plist must be in the staged bundle")
-    check_names(contents, {"Frameworks", "Info.plist", "MacOS", "Resources"})
+    content_names = {"Frameworks", "Info.plist", "MacOS", "Resources"}
+    if signed:
+        content_names.add("_CodeSignature")
+        if (contents / "CodeResources").is_file():
+            content_names.add("CodeResources")
+    check_names(contents, content_names)
     check_names(contents / "MacOS", {"ScribWave"})
     check_names(frameworks, {"Sparkle.framework", "llama.framework"})
     check_names(resources, {"AppIcon.icns", "Licenses", *manifest["resourceBundles"]}, allow_localizations=True)
@@ -149,7 +157,7 @@ def audit_bundle(manifest, app, architecture):
         if "architectures" not in installed.get(path, {}):
             raise ValueError(f"missing Mach-O binary: {path}")
     for path, expected in framework_paths.items():
-        if installed[path]["sha256"] != expected:
+        if not signed and installed[path]["sha256"] != expected:
             raise ValueError(f"changed framework binary: {path}")
 
     licenses = resources / "Licenses"

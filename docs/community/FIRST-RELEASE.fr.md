@@ -104,11 +104,11 @@ qualifie pas la génération des nouveaux.
 
 - [x] `codesign`, `spctl`, `notarytool` 1.1.4 et `stapler` sont disponibles.
   L’ancien exécutable privé inspecté porte une signature ad hoc.
-- [ ] Confirmer auprès du responsable release l’identité **Developer ID
-  Application** autorisée pour ScribWave et le profil `notarytool` validé
-  pour la même équipe. Le pipeline ne déclare aucun de ces éléments. Leur
-  disponibilité n’a pas été vérifiée. Les métadonnées du ZIP et les outils
-  disponibles n’établissent pas la disponibilité d’un compte ou d’une clé.
+- [x] Le responsable release a confirmé le 24 décembre une identité
+  **Developer ID Application** valide et l’accès à un profil local
+  `notarytool` de l’équipe Apple autorisée. La configuration sera fournie
+  hors dépôt. Cette vérification portait sur l’accès au profil, avant tout
+  essai de notarisation ScribWave.
 - [ ] Conserver l’inventaire pré-signature et son rapport de paquet. Vérifier
   les entitlements de l’app et de chaque helper, le runtime renforcé et la
   signature horodatée. Signer les helpers puis les frameworks puis l’app
@@ -127,11 +127,65 @@ qualifie pas la génération des nouveaux.
   compilation et vérifier les noms des pièces et leurs liens. Faire
   relire le candidat et les notes avant l’action GitHub.
 
+### Point d’entrée privé
+
+Le responsable prépare le reçu JSON ci-dessous hors dépôt après lecture
+du rapport `ScribWave.package-contents.json`, des résultats de test, de
+l’essai physique et de l’archive de sources. Renseigner le commit exact
+et les deux empreintes SHA-256. Les trois validations passent à `true`
+uniquement après les contrôles correspondants.
+
+```json
+{
+  "sourceCommit": "<commit complet du build qualifié>",
+  "packagingReportSHA256": "<SHA-256 du rapport JSON produit par le packager>",
+  "correspondingSourceSHA256": "<SHA-256 de l’archive des sources correspondantes>",
+  "targetedTestsPassed": false,
+  "desktopQualificationPassed": false,
+  "correspondingSourceReviewed": false
+}
+```
+
+Fournir `SCRIBWAVE_SIGN_IDENTITY` et `SCRIBWAVE_NOTARY_PROFILE` dans
+l’environnement local. Le premier contient le nom complet de l’identité
+`Developer ID Application: … (TEAMID)`. Le second contient uniquement le
+nom du profil déjà autorisé. Si ce profil devient indisponible, Apple
+permet de configurer une entrée du trousseau depuis un terminal interactif.
+Saisir les informations dans les invites Apple, hors du chat et du dépôt.
+
+```sh
+xcrun notarytool store-credentials "ScribWave-Notary"
+```
+
+Le préflight lit les pièces, compare l’inventaire arm64 au rapport et lie
+la qualification au commit propre et à l’archive exacte. Il valide la
+forme des paramètres de signature sans consulter le trousseau ni Apple.
+
+```sh
+bash scripts/release.sh --preflight \
+  --app "$scribwave_candidate_app" \
+  --packaging-report "$scribwave_package_report" \
+  --qualification "$scribwave_review_json" \
+  --corresponding-source "$scribwave_corresponding_source"
+```
+
+Une fois le candidat qualifié et la phase Apple autorisée, réutiliser
+cette commande avec `--sign-and-notarize` à la place de `--preflight` et
+ajouter `--output-dir "$scribwave_private_release_dir"`, un dossier neuf
+sous un parent existant. Le script travaille sur une copie, applique les
+trois entitlements vérifiés à l’app et signe les frameworks et helpers
+sans entitlements ajoutés. Il ne finalise le dossier qu’après acceptation
+par Apple, validation du ticket dans le ZIP extrait, contrôle Gatekeeper
+et comparaison des inventaires. Le résultat privé contient l’archive,
+les sources correspondantes, les deux inventaires, le reçu de contrôle
+et les empreintes. La publication GitHub reste une action séparée.
+
 ## Sparkle
 
 Avec les réglages actuels, la distribution manuelle qualifiée et le flux
-de mise à jour sont deux jalons. Les tests de la commande de livraison et de
-l’updater confirment que les points d’entrée actuels échouent en mode fermé.
+de mise à jour sont deux jalons. Le point d’entrée de préparation du
+ZIP refuse les paquets sans qualification. Celui des mises à jour reste
+inactif.
 Le build source garde `ScribWaveUpdatesEnabled=false`. La préversion manuelle
 peut conserver cet état si ses notes l’indiquent.
 

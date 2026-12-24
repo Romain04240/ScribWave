@@ -4,8 +4,9 @@
 
 The first qualification target is a local macOS application with an arm64
 main executable. The upstream llama and Sparkle frameworks and the Sparkle
-helpers still carry their original arm64 and x86_64 slices. The release and
-update-test commands remain disabled.
+helpers still carry their original arm64 and x86_64 slices. The
+[private signing phase](FIRST-RELEASE.fr.md#point-dentrée-privé) requires a
+qualified candidate. The update-test command remains inactive.
 
 ## Reviewed build and payload
 

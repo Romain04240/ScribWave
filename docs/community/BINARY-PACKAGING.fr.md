@@ -5,7 +5,8 @@
 La première cible est une application macOS locale avec un exécutable
 principal arm64. Les frameworks Sparkle et llama et les auxiliaires
 Sparkle conservent les tranches arm64 et x86_64 des archives d’origine.
-Les commandes de publication et d’essai des mises à jour sont désactivées.
+La préparation du ZIP signé requiert un candidat qualifié. L’essai des
+mises à jour reste désactivé.
 
 Le [manifeste](../../Resources/Packaging.json) fixe les cinq dépendances
 SwiftPM, les empreintes des trois archives, de la bibliothèque statique
