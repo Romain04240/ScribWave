@@ -1422,3 +1422,7 @@
 "Check the target app before pasting again." = "Check the target app before pasting again.";
 "Check the target app before pasting again. You can copy your dictation here." = "Check the target app before pasting again. You can copy your dictation here.";
 "Allow Accessibility for automatic paste, or copy your dictation." = "Allow Accessibility for automatic paste, or copy your dictation.";
+"Open the dashboard. Right-click for dictation controls." = "Open the dashboard. Right-click for dictation controls.";
+"Open dictation menu" = "Open dictation menu";
+"Say the translation language first" = "Say the translation language first";
+"Begin the dictation with a translation command, then say the message. The opening command sets the target language." = "Begin the dictation with a translation command, then say the message. The opening command sets the target language.";

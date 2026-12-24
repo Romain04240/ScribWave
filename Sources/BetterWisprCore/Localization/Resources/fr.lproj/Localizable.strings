@@ -1422,3 +1422,7 @@
 "Check the target app before pasting again." = "Vérifiez l’application cible avant de coller à nouveau.";
 "Check the target app before pasting again. You can copy your dictation here." = "Vérifiez l’application cible avant de coller à nouveau. Vous pouvez copier votre dictée ici.";
 "Allow Accessibility for automatic paste, or copy your dictation." = "Autorisez l’accessibilité pour le collage automatique, ou copiez votre dictée.";
+"Open the dashboard. Right-click for dictation controls." = "Ouvrez le tableau de bord. Faites un clic droit pour les commandes de dictée.";
+"Open dictation menu" = "Ouvrir le menu de dictée";
+"Say the translation language first" = "Dites d’abord la langue de traduction";
+"Begin the dictation with a translation command, then say the message. The opening command sets the target language." = "Commencez la dictée par une commande de traduction, puis dictez le message. La commande initiale définit la langue cible.";

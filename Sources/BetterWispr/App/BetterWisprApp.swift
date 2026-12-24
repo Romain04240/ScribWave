@@ -6,6 +6,8 @@ import SwiftUI
 
 struct BetterWisprApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         Window(ScribWaveIdentity.name, id: "dashboard") {
@@ -51,26 +53,18 @@ struct BetterWisprApp: App {
                 WelcomeGuideButton(model: delegate.model)
             }
         }
+        .onChange(of: scenePhase, initial: true) {
+            delegate.connectDashboard { [openWindow] in
+                openWindow(id: "dashboard")
+                NSApplication.shared.activate(ignoringOtherApps: true)
+            }
+        }
+
         Window(ProjectWindow.history.title, id: ProjectWindow.history.rawValue) {
             ReleaseHistoryView(updater: delegate.model.updater)
         }
         .defaultSize(width: 640, height: 640)
         .commandsRemoved()
-
-        MenuBarExtra {
-            MenuContents(model: delegate.model)
-        } label: {
-            Label {
-                Text(ScribWaveIdentity.name)
-            } icon: {
-                if delegate.model.phase == .recording {
-                    Image(systemName: "mic.fill")
-                } else {
-                    Image(nsImage: BrandGlyph.menuBarImage)
-                }
-            }
-            .modifier(DashboardOpenRoute(delegate: delegate))
-        }
     }
 }
 
@@ -116,77 +110,6 @@ private struct WelcomeGuideButton: View {
     }
 }
 
-private struct MenuContents: View {
-    let model: AppModel
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some View {
-        Text(status)
-        Button { model.toggleRecording() } label: {
-            Text(model.phase == .recording ? L10n.tr("Finish Dictation") : L10n.tr("Start Dictation"))
-            Text(model.settings.shortcut.displayName)
-        }
-        .disabled(model.phase == .preparing || model.phase == .transcribing)
-        if model.isBusy { Button(L10n.tr("Cancel")) { model.cancelRecording() } }
-        Menu {
-            TranslationLanguageChoices(selection: model.nextTranslationLanguage, select: model.setNextTranslationLanguage)
-        } label: {
-            Text(model.nextTranslationLanguage.map {
-                L10n.tr("Translate next dictation to %@", TranslationLanguageChoices.name(for: $0))
-            } ?? L10n.tr("Translate next dictation"))
-        }
-        Toggle(L10n.tr("Voice translation commands"), isOn: Binding(
-            get: { model.settings.voiceTranslationCommands },
-            set: { model.setVoiceTranslationCommands($0) }
-        ))
-        Button(model.meetings.capturingID == nil ? L10n.tr("Start Meeting Notes") : L10n.tr("Stop Meeting")) {
-            guard model.meetings.capturingID == nil else { return model.meetings.stop() }
-            model.startNotetaker()
-        }
-        Divider()
-        Picker(L10n.tr("Model"), selection: Binding(
-            get: { model.selectedModel.id },
-            set: { id in
-                if let speechModel = model.models.first(where: { $0.id == id }) { model.selectModel(speechModel) }
-            }
-        )) {
-            ForEach(model.models.filter(model.isModelInstalled)) { speechModel in
-                Text(speechModel.localizedName).tag(speechModel.id)
-            }
-        }
-        .disabled(model.isBusy)
-        MicrophonePicker(model: model) { Text(L10n.tr("Microphone")) }
-        Divider()
-        Button(L10n.tr("Open Dashboard"), action: openDashboard)
-        Button(L10n.tr("Settings…")) {
-            model.selectedPage = .settings
-            openDashboard()
-        }
-        .keyboardShortcut(",")
-        if let version = model.updater.pendingVersion {
-            Button(L10n.tr("Install ScribWave %@…", String(version))) { model.updater.installUpdate() }
-        }
-        Divider()
-        Button(L10n.tr("Quit ScribWave")) { NSApplication.shared.terminate(nil) }.keyboardShortcut("q")
-    }
-
-    private var status: String {
-        switch model.phase {
-        case .recording: L10n.tr("Listening…")
-        case .transcribing: model.statusMessage.isEmpty ? L10n.tr("Transcribing…") : model.statusMessage
-        case .preparing: L10n.tr("Preparing…")
-        case .asking: L10n.tr("Waiting for your answer…")
-        case .translationFailed: L10n.tr("Couldn’t translate dictation")
-        case .idle, .failed, .unpasted, .cancelled, .completed, .sending: L10n.tr("ScribWave: Ready")
-        }
-    }
-
-    private func openDashboard() {
-        openWindow(id: "dashboard")
-        NSApplication.shared.activate(ignoringOtherApps: true)
-    }
-}
-
 struct TranslationLanguageChoices: View {
     let selection: String?
     let select: (String?) -> Void
@@ -222,6 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     private var capsule: CapsuleController?
     private var notetaker: NotetakerController?
+    private var statusMenu: StatusMenuController?
     private var started = false
     private var dashboardRequested = false
 
@@ -276,6 +200,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notetaker = NotetakerController(model: model)
         model.onShowNotetaker = { [weak self] in self?.notetaker?.show($0) }
         model.startDictationShortcut()
+        let menu = StatusMenuController(model: model, openDashboard: { [weak self] in self?.requestDashboard() })
+        menu.start()
+        statusMenu = menu
         capsule?.update()
     }
 
