@@ -16,11 +16,20 @@ public protocol TextOutputIntegration {
 
 @MainActor
 public struct ClipboardIntegration: TextOutputIntegration {
+    static let transientType = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
+
     public init() {}
     public func deliver(_ text: String, to target: NSRunningApplication?) async throws -> OutputResult {
-        NSPasteboard.general.clearContents()
-        guard NSPasteboard.general.setString(text, forType: .string) else { throw OutputError.clipboard }
+        try Self.write(text, to: .general)
         return .copied
+    }
+
+    static func write(_ text: String, to pasteboard: NSPasteboard, temporary: Bool = false) throws {
+        let item = NSPasteboardItem()
+        guard item.setString(text, forType: .string),
+              !temporary || item.setData(Data(), forType: transientType) else { throw OutputError.clipboard }
+        pasteboard.clearContents()
+        guard pasteboard.writeObjects([item]) else { throw OutputError.clipboard }
     }
 }
 
@@ -49,9 +58,9 @@ public struct FocusedAppIntegration: TextOutputIntegration {
         let previousItems = Self.clipboardItems(pasteboard, pending: Self.pendingRestore?.contents)
         Self.pendingRestore?.task.cancel()
         Self.pendingRestore = nil
-        _ = try await ClipboardIntegration().deliver(text, to: target)
-        let ourChange = pasteboard.changeCount
         let isScreenSharing = target.bundleIdentifier == Self.screenSharing
+        let temporary = try stageClipboard(text, on: pasteboard, isScreenSharing: isScreenSharing)
+        let ourChange = pasteboard.changeCount
         if isScreenSharing, !(await Self.sendClipboard(through: target, while: {
             !Task.isCancelled && pasteboard.changeCount == ourChange
                 && NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier
@@ -61,9 +70,12 @@ public struct FocusedAppIntegration: TextOutputIntegration {
         guard pasteboard.changeCount == ourChange,
               NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier,
               Self.focusMatches(expectedFocus, current: Self.focusedElement(in: target)),
-              let events = Self.pasteKeystroke() else { return .copiedForManualPaste }
+              let events = Self.pasteKeystroke() else {
+            if temporary { try Self.retainClipboard(text, on: pasteboard, ifUnchanged: ourChange) }
+            return .copiedForManualPaste
+        }
         for event in events { event.postToPid(target.processIdentifier) }
-        if !keepsCopy, !isScreenSharing {
+        if temporary {
             Self.pendingRestore = ((previousItems, ourChange), Task {
                 // ponytail: applications expose no paste acknowledgement; allow 750 ms before restoring.
                 try? await Task.sleep(for: .milliseconds(750))
@@ -76,6 +88,18 @@ public struct FocusedAppIntegration: TextOutputIntegration {
             })
         }
         return .pasted(into: target.localizedName ?? L10n.tr("your app"))
+    }
+
+    func stageClipboard(_ text: String, on pasteboard: NSPasteboard, isScreenSharing: Bool) throws -> Bool {
+        let temporary = !keepsCopy && !isScreenSharing
+        try ClipboardIntegration.write(text, to: pasteboard, temporary: temporary)
+        return temporary
+    }
+
+    /// Makes a failed automatic paste available as a regular copy, provided nothing else copied in the meantime.
+    static func retainClipboard(_ text: String, on pasteboard: NSPasteboard, ifUnchanged changeCount: Int) throws {
+        guard pasteboard.changeCount == changeCount else { return }
+        try ClipboardIntegration.write(text, to: pasteboard)
     }
 
     /// Posts `keystroke` to `target` only while it is still the frontmost app with the field the dictation started in.
