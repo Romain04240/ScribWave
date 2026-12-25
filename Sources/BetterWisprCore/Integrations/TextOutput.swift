@@ -10,6 +10,8 @@ public enum OutputResult: Sendable, Equatable {
     case pasteNotAttempted
     case pasteUnconfirmed
     case pasted(into: String)
+    /// The new text was observed, with an inconsistent document-wide count.
+    case pastedAtBoundary(into: String)
 }
 
 @MainActor
@@ -140,7 +142,8 @@ public struct FocusedAppIntegration: TextOutputIntegration {
         let evidence = try await verify()
         logger.notice("Paste verification: evidence=\(evidence.rawValue, privacy: .public)")
         switch evidence {
-        case .confirmed, .confirmedAtBoundary: return .pasted(into: name())
+        case .confirmed: return .pasted(into: name())
+        case .confirmedAtBoundary: return .pastedAtBoundary(into: name())
         default: return .pasteUnconfirmed
         }
     }
@@ -178,22 +181,20 @@ public struct FocusedAppIntegration: TextOutputIntegration {
             evidence = .selectionNotAtInsertionEnd
             guard caret.length == 0, caret.location == original.location + length else { continue }
             var confirmation = PasteEvidence.confirmed
-            if let before = previousCharacterCount, before >= 0 {
-                guard let after = characterCount(), after >= 0 else {
-                    evidence = .characterCountUnavailable
+            guard let before = previousCharacterCount, before >= 0,
+                  let after = characterCount(), after >= 0 else {
+                evidence = .characterCountUnavailable
+                continue
+            }
+            if after - before != length - original.length {
+                // The requested range must start at the old end and be covered
+                // by the new count. The count may include unseen trailing content.
+                guard !requiresExactCount, original.length == 0, before == original.location,
+                      after >= caret.location else {
+                    evidence = .characterCountMismatch
                     continue
                 }
-                if after - before != length - original.length {
-                    // Allow one extra trailing unit (e.g. a paragraph marker) only when
-                    // the entire requested range starts beyond the old content. Never
-                    // inspect that extra unit or relax a send rule.
-                    guard !requiresExactCount, original.length == 0, before == original.location,
-                          after > caret.location, after - caret.location == 1 else {
-                        evidence = .characterCountMismatch
-                        continue
-                    }
-                    confirmation = .confirmedAtBoundary
-                }
+                confirmation = .confirmedAtBoundary
             }
             guard stillCurrent() else { return .contextChanged }
             guard let inserted = insertedText(CFRange(location: original.location, length: length)) else {
@@ -202,6 +203,11 @@ public struct FocusedAppIntegration: TextOutputIntegration {
             }
             if inserted.utf16.elementsEqual(text.utf16) {
                 guard stillCurrent() else { return .contextChanged }
+                if confirmation == .confirmedAtBoundary {
+                    evidence = .selectionNotAtInsertionEnd
+                    guard let end = selection(), end.location == caret.location, end.length == 0 else { continue }
+                    guard stillCurrent() else { return .contextChanged }
+                }
                 return confirmation
             }
             evidence = .insertedRangeMismatch

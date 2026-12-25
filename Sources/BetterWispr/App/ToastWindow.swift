@@ -27,7 +27,7 @@ extension Toast {
                                            message: L10n.tr("No paste shortcut was issued."), systemImage: "text.cursor")
         case .pasteUnconfirmed: self.init(title: L10n.tr("Paste shortcut issued"),
                                          message: L10n.tr("Check the target app before pasting again."), systemImage: "text.cursor")
-        case .pasted(let app): self.init(title: L10n.tr("Pasted"), message: L10n.tr("Sent to %@.", String(app)), systemImage: "text.cursor")
+        case .pasted(let app), .pastedAtBoundary(let app): self.init(title: L10n.tr("Pasted"), message: L10n.tr("Sent to %@.", String(app)), systemImage: "text.cursor")
         }
     }
 

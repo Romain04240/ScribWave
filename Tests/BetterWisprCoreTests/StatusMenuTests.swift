@@ -44,4 +44,22 @@ struct StatusMenuTests {
         #expect(items.count == 6)
         #expect(items.last?.title == L10n.tr("Quit ScribWave"))
     }
+
+    @Test func menuExposesClosedPasteRecoveryWithoutRevealingDictationText() throws {
+        _ = NSApplication.shared
+        let workspace = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: workspace) }
+        let model = AppModel(store: LocalStore(directory: workspace), startsServices: false)
+        model.settings.soundEffects = false
+        let controller = StatusMenuController(model: model) {}
+        #expect(!controller.makeMenu().items.contains { $0.title == L10n.tr("Recover Dictations") })
+
+        model.showPasteRecovery("Synthetic private text", commandPosted: true, needsAccessibility: false)
+        model.dismissCard()
+        let recovery = try #require(controller.makeMenu().items.first { $0.title == L10n.tr("Recover Dictations") }?.submenu)
+        #expect(recovery.items.map(\.title) == [L10n.tr("Copy dictation %@ from this session", "1")])
+        #expect(model.pasteRecoveryCopies == ["Synthetic private text"])
+        #expect(model.phase == .idle)
+    }
+
 }

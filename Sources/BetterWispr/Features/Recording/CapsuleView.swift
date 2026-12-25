@@ -5,6 +5,7 @@ struct CapsuleView: View {
     @Bindable var model: AppModel
     let hover: CapsuleHover
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @State private var highlightedTranslationLanguage: String?
     @FocusState private var translationListFocused: Bool
 
@@ -22,7 +23,7 @@ struct CapsuleView: View {
     private var position: CapsulePlacement { atTop ? .bottomCenter : model.settings.capsulePlacement }
     private var showsCard: Bool {
         switch model.phase {
-        case .cancelled, .completed, .unpasted, .failed, .sending, .asking, .translationFailed: true
+        case .cancelled, .completed, .unpasted, .pasteUnverified, .failed, .sending, .asking, .translationFailed: true
         default: failure != nil || meetingPrompt != nil
         }
     }
@@ -36,6 +37,10 @@ struct CapsuleView: View {
     private var isSide: Bool { !position.restsAtBottom }
     /// A side capsule is a column that reads top to bottom, so its cards are narrow and its content stacks.
     private var cardWidth: CGFloat { isSide ? 196 : 360 }
+
+    private var pausesPasteCountdown: Bool {
+        model.shouldPausePasteCountdown(pointerInside: hover.isHovering, voiceOverEnabled: voiceOverEnabled)
+    }
 
     var body: some View {
         Group {
@@ -69,6 +74,9 @@ struct CapsuleView: View {
         .animation(spring, value: meetingPrompt)
         .animation(spring, value: hover.isHovering)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hover.target)
+        .onChange(of: pausesPasteCountdown, initial: true) { _, paused in
+            model.setPasteCountdownPaused(paused)
+        }
         .onChange(of: failure) {
             guard let failure else { return }
             let status = (failure.clipboardText == nil || !failure.clipboardContainsText) ? "" : L10n.tr("Text copied") + ". "
@@ -91,6 +99,10 @@ struct CapsuleView: View {
             case .cancelled:
                 AccessibilityNotification.Announcement(model.canUndoCancellation ? L10n.tr("Transcript cancelled. Undo is available for five seconds.") : L10n.tr("Transcript cancelled.")).post()
             case .completed(let message): AccessibilityNotification.Announcement(message).post()
+            case .pasteUnverified:
+                AccessibilityNotification.Announcement(
+                    L10n.tr("Paste shortcut issued") + ". " + AppModel.unverifiedPasteGuidance
+                ).post()
             case .sending: AccessibilityNotification.Announcement(L10n.tr("Sending. Dictate again to add more first.")).post()
             case .asking(let question): AccessibilityNotification.Announcement("\(question.title) \(question.message)").post()
             case .translationFailed:
@@ -155,6 +167,10 @@ struct CapsuleView: View {
                 failureCard(DictationFailure(title: L10n.tr("Couldn’t translate dictation"), message: recovery.message),
                             translationSource: recovery.source)
                     .transition(swap)
+            } else if let text = model.unverifiedPaste {
+                unpastedCard(text, guidance: AppModel.unverifiedPasteGuidance,
+                             clipboardContainsText: false, title: L10n.tr("Paste shortcut issued"))
+                    .transition(swap)
             } else if let text = model.unpasted {
                 unpastedCard(text)
                     .transition(swap)
@@ -190,12 +206,12 @@ struct CapsuleView: View {
         }
         .background {
             if !showsToolbar {
-                CapsuleGlass(cornerRadius: surfaceRadius, followsCountdown: showsCard && model.cardDeadline != nil)
+                CapsuleGlass(cornerRadius: surfaceRadius, followsCountdown: showsCard && model.cardCountdown != nil)
             }
         }
         .overlay {
-            if showsCard, let deadline = model.cardDeadline {
-                CapsuleCountdown(deadline: deadline, duration: model.cardDuration, cornerRadius: surfaceRadius)
+            if showsCard, let countdown = model.cardCountdown {
+                CapsuleCountdown(countdown: countdown, cornerRadius: surfaceRadius)
                     .allowsHitTesting(false)
             }
         }
@@ -1240,8 +1256,10 @@ struct CapsuleProgressContour: Shape {
         return fraction >= 1 ? outline : outline.trimmedPath(from: 0, to: fraction)
     }
 
-    static func remaining(deadline: Date, duration: Double, at now: Date, reduceMotion: Bool) -> Double {
-        reduceMotion ? 1 : max(0, min(1, deadline.timeIntervalSince(now) / max(duration, 0.01)))
+    static func remaining(_ countdown: CapsuleCardCountdown, at now: ContinuousClock.Instant, reduceMotion: Bool) -> Double {
+        if reduceMotion { return 1 }
+        guard countdown.duration > .zero else { return 0 }
+        return max(0, min(1, countdown.remaining(at: now) / countdown.duration))
     }
 }
 
@@ -1276,23 +1294,29 @@ private struct CapsuleCountdownOutline: InsettableShape {
 }
 
 private struct CapsuleCountdown: View {
-    let deadline: Date
-    let duration: Double
+    let countdown: CapsuleCardCountdown
     let cornerRadius: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
-            let fraction = CapsuleProgressContour.remaining(deadline: deadline, duration: duration, at: context.date,
-                                                            reduceMotion: reduceMotion)
-            ZStack {
-                CapsuleProgressContour(cornerRadius: cornerRadius, fraction: 1)
-                    .stroke(ScribWavePalette.mint.opacity(0.18), lineWidth: CapsuleProgressContour.lineWidth)
-                CapsuleProgressContour(cornerRadius: cornerRadius, fraction: fraction)
-                    .stroke(ScribWavePalette.mint, style: StrokeStyle(lineWidth: CapsuleProgressContour.lineWidth, lineCap: .round))
+        Group {
+            if reduceMotion || countdown.deadline == nil {
+                outline(at: .now)
+            } else {
+                TimelineView(.periodic(from: .now, by: 1.0 / 30)) { _ in outline(at: .now) }
             }
         }
-            .accessibilityHidden(true)
+        .accessibilityHidden(true)
+    }
+
+    private func outline(at now: ContinuousClock.Instant) -> some View {
+        let fraction = CapsuleProgressContour.remaining(countdown, at: now, reduceMotion: reduceMotion)
+        return ZStack {
+            CapsuleProgressContour(cornerRadius: cornerRadius, fraction: 1)
+                .stroke(ScribWavePalette.mint.opacity(0.18), lineWidth: CapsuleProgressContour.lineWidth)
+            CapsuleProgressContour(cornerRadius: cornerRadius, fraction: fraction)
+                .stroke(ScribWavePalette.mint, style: StrokeStyle(lineWidth: CapsuleProgressContour.lineWidth, lineCap: .round))
+        }
     }
 }
 

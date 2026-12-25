@@ -105,7 +105,8 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
 @MainActor
 @Test func expectedCaretWithUnreadableInsertedRangeDoesNotConfirmPaste() async throws {
     let evidence = try await FocusedAppIntegration.waitForPaste(
-        "ScribWave", replacing: CFRange(location: 0, length: 0), stillCurrent: { true },
+        "ScribWave", replacing: CFRange(location: 0, length: 0),
+        previousCharacterCount: 0, characterCount: { 9 }, stillCurrent: { true },
         selection: { CFRange(location: 9, length: 0) }, insertedText: { _ in nil },
         wait: {}
     )
@@ -175,7 +176,7 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
     func verify(strict: Bool) async throws -> FocusedAppIntegration.PasteEvidence {
         try await FocusedAppIntegration.waitForPaste(
             dictation, replacing: CFRange(location: start, length: 0), previousCharacterCount: start,
-            characterCount: { first.string.utf16.count + 1 }, requiresExactCount: strict,
+            characterCount: { first.string.utf16.count + 8 }, requiresExactCount: strict,
             stillCurrent: { (try? reader.resolve(.delivery(captured)).get().editor) === first },
             selection: { CFRange(location: first.selectedRange().location, length: first.selectedRange().length) },
             insertedText: { range in
@@ -204,7 +205,7 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
     #expect(reads.isEmpty)
     current = first
     let accepted = try await attempt()
-    #expect(accepted == .pasted(into: "Fixture editor"))
+    #expect(accepted == .pastedAtBoundary(into: "Fixture editor"))
     let strict = try await verify(strict: true)
     #expect(strict == .characterCountMismatch)
     #expect(reads == [NSRange(location: start, length: dictation.utf16.count)])
@@ -218,7 +219,7 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
     typealias Evidence = FocusedAppIntegration.PasteEvidence
     let text = "🌊abc"
     let length = text.utf16.count
-    func probe(before: Int = 4, after: Int?, replacing: Int = 0, caret: Int = 9,
+    func probe(before: Int? = 4, after: Int?, replacing: Int = 0, caret: Int = 9,
                value: String? = nil, expectingRead: Bool = false) async throws -> Evidence {
         try await FocusedAppIntegration.waitForPaste(
             text, replacing: CFRange(location: 4, length: replacing), previousCharacterCount: before,
@@ -235,8 +236,34 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
     #expect(try await probe(after: 10, expectingRead: true) == .insertedRangeUnavailable)
     #expect(try await probe(after: 10, caret: 8) == .selectionNotAtInsertionEnd)
     #expect(try await probe(after: nil) == .characterCountUnavailable)
-    #expect(try await probe(after: 11) == .characterCountMismatch)
+    #expect(try await probe(before: nil, after: 9) == .characterCountUnavailable)
+    #expect(try await probe(after: 26, value: text, expectingRead: true) == .confirmedAtBoundary)
+    #expect(try await probe(after: 8) == .characterCountMismatch)
     #expect(try await probe(before: 5, after: 9) == .characterCountMismatch)
     #expect(try await probe(before: 5, after: 10, replacing: 1) == .characterCountMismatch)
     #expect(try await probe(before: 9, after: 9) == .characterCountMismatch)
+}
+
+
+@MainActor
+@Test func pasteBoundaryChecksTheCaretAgainAndDoesNotRepeatTheShortcut() async throws {
+    let text = "🌊abc"
+    let initial = CFRange(location: 4, length: 0)
+    var caret = CFRange(location: 9, length: 0)
+    var posts = 0
+    let result = try await FocusedAppIntegration.issuePaste(into: { "Fixture" }) {
+        posts += 1
+        return nil
+    } verify: {
+        try await FocusedAppIntegration.waitForPaste(
+            text, replacing: initial, previousCharacterCount: 4, characterCount: { 26 },
+            requiresExactCount: false, stillCurrent: { true }, selection: { caret },
+            insertedText: { range in
+                #expect(range.location == 4 && range.length == 5)
+                caret = initial
+                return text
+            }, wait: {})
+    }
+    #expect(result == .pasteUnconfirmed)
+    #expect(posts == 1)
 }

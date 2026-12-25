@@ -1445,3 +1445,7 @@
 "Already added ScribWave with Choose Apps? Remove only its entry with − and add it again. This replaces the per-app choices." = "Already added ScribWave with Choose Apps? Remove only its entry with − and add it again. This replaces the per-app choices.";
 "Open Privacy & Security" = "Open Privacy & Security";
 "View Apple’s illustrated guide" = "View Apple’s illustrated guide";
+
+"Check the target app. You can still copy this dictation from the ScribWave menu during this session." = "Check the target app. You can still copy this dictation from the ScribWave menu during this session.";
+"Copy dictation %@ from this session" = "Copy dictation %@ from this session";
+"Recover Dictations" = "Recover Dictations";

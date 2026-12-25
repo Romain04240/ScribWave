@@ -81,6 +81,7 @@ final class StatusMenuController: NSObject {
         }
 
         menu.addItem(translationMenu())
+        if !model.pasteRecoveryCopies.isEmpty { menu.addItem(pasteRecoveryMenu()) }
         menu.addItem(.separator())
         let isTakingNotes = model.meetings.capturingID != nil
         menu.addItem(item(isTakingNotes ? L10n.tr("Stop Meeting") : L10n.tr("Start Meeting Notes")) { [weak model] in
@@ -100,6 +101,16 @@ final class StatusMenuController: NSObject {
         quit.keyEquivalent = "q"
         menu.addItem(quit)
         return menu
+    }
+
+    private func pasteRecoveryMenu() -> NSMenuItem {
+        let submenu = NSMenu()
+        submenu.autoenablesItems = false
+        for (index, text) in model.pasteRecoveryCopies.enumerated().reversed() {
+            let title = L10n.tr("Copy dictation %@ from this session", String(index + 1))
+            submenu.addItem(item(title) { [weak model] in model?.copyText(text) })
+        }
+        return group(L10n.tr("Recover Dictations"), submenu: submenu)
     }
 
     private func microphoneMenu() -> NSMenuItem {

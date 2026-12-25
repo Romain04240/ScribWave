@@ -33,12 +33,22 @@ struct ScribWaveVisualTests {
     }
 
     @Test func contourClampsTimeAndStaysStillWithReduceMotion() {
-        let start = Date(timeIntervalSince1970: 0)
-        let deadline = start.addingTimeInterval(6)
-        #expect(CapsuleProgressContour.remaining(deadline: deadline, duration: 6, at: start, reduceMotion: false) == 1)
-        #expect(CapsuleProgressContour.remaining(deadline: deadline, duration: 6, at: start + 3, reduceMotion: false) == 0.5)
-        #expect(CapsuleProgressContour.remaining(deadline: deadline, duration: 6, at: deadline + 1, reduceMotion: false) == 0)
-        #expect(CapsuleProgressContour.remaining(deadline: deadline, duration: 6, at: start + 3, reduceMotion: true) == 1)
+        let start = ContinuousClock.now
+        var countdown = CapsuleCardCountdown(seconds: 6, now: start)
+        func progress(_ time: Duration, reduceMotion: Bool = false) -> Double {
+            CapsuleProgressContour.remaining(countdown, at: start.advanced(by: time), reduceMotion: reduceMotion)
+        }
+        #expect(CapsuleProgressContour.lineWidth == 2.25)
+        #expect(progress(.zero) == 1)
+        #expect(progress(.seconds(3)) == 0.5)
+        #expect(progress(.seconds(7)) == 0)
+        #expect(progress(.seconds(3), reduceMotion: true) == 1)
+        countdown.setPaused(true, at: start.advanced(by: .seconds(3)))
+        #expect(countdown.deadline == nil)
+        #expect(progress(.seconds(20)) == 0.5)
+        countdown.setPaused(false, at: start.advanced(by: .seconds(20)))
+        #expect(countdown.deadline == start.advanced(by: .seconds(23)))
+        #expect(progress(.seconds(23)) == 0)
     }
 
     @Test func copyingAndUnavailablePasteDisplayDifferentStatuses() {
@@ -58,18 +68,43 @@ struct ScribWaveVisualTests {
         model.settings.soundEffects = false
         let text = "Synthetic capsule text"
         model.showPasteRecovery(text, commandPosted: true, needsAccessibility: false)
-        let unverified = try #require(model.failure)
-        #expect(unverified.title == L10n.tr("Paste shortcut issued"))
-        #expect(unverified.clipboardText == text)
-        #expect(!unverified.clipboardContainsText)
-        #expect(model.cardDeadline == nil)
+        #expect(model.unverifiedPaste == text)
+        #expect(model.failure == nil)
+        #expect(model.cardDeadline != nil)
         #expect(!model.isBusy)
+        #expect(model.shouldPausePasteCountdown(pointerInside: true, voiceOverEnabled: false))
+        #expect(model.shouldPausePasteCountdown(pointerInside: false, voiceOverEnabled: true))
+        #expect(!model.shouldPausePasteCountdown(pointerInside: false, voiceOverEnabled: false))
 
-        model.showPasteRecovery(text, commandPosted: false, needsAccessibility: false)
+        let deadline = try #require(model.cardDeadline)
+        let pauseAt = deadline.advanced(by: .seconds(-2))
+        model.setPasteCountdownPaused(true, at: pauseAt)
+        model.dismissExpiredCard(at: deadline.advanced(by: .seconds(1)))
+        #expect(model.unverifiedPaste == text)
+        #expect(model.cardCountdown?.remaining(at: deadline) == .seconds(2))
+
+        model.setPasteCountdownPaused(false, at: deadline)
+        let resumedDeadline = try #require(model.cardDeadline)
+        #expect(resumedDeadline == deadline.advanced(by: .seconds(2)))
+        model.dismissExpiredCard(at: resumedDeadline.advanced(by: .milliseconds(-1)))
+        #expect(model.phase == .pasteUnverified(text))
+        model.dismissExpiredCard(at: resumedDeadline)
+        #expect(model.phase == .idle)
+        #expect(model.cardCountdown == nil)
+        #expect(!model.shouldPausePasteCountdown(pointerInside: true, voiceOverEnabled: true))
+        #expect(model.pasteRecoveryCopies == [text])
+
+        let second = "A later dictation"
+        model.showPasteRecovery(second, commandPosted: false, needsAccessibility: true)
         let refused = try #require(model.failure)
         #expect(refused.title == L10n.tr("Automatic paste unavailable"))
-        #expect(refused.clipboardText == text)
+        #expect(refused.needsAccessibility)
+        #expect(refused.clipboardText == second)
+        #expect(!refused.clipboardContainsText)
         #expect(model.cardDeadline == nil)
+        model.dismissCard()
+        #expect(model.pasteRecoveryCopies == [text, second])
+        #expect(model.history.isEmpty)
         #expect(Toast(.pasteNotAttempted).title != Toast(.pasteUnconfirmed).title)
     }
 

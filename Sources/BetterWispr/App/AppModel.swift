@@ -18,6 +18,7 @@ enum RecordingPhase: Equatable {
     case sending
     case failed(DictationFailure)
     case unpasted(String)
+    case pasteUnverified(String)
     case translationFailed
     /// Waiting, with no timeout, for the user to approve what happens to a long dictation.
     case asking(DictationQuestion)
@@ -90,18 +91,12 @@ struct DictationFailure: Equatable {
                          needsAccessibility: true, clipboardText: text)
     }
 
-    static func pasteRecovery(_ text: String, commandPosted: Bool, needsAccessibility: Bool) -> DictationFailure {
-        let message: String
-        if commandPosted {
-            message = L10n.tr("Check the target app before pasting again. You can copy your dictation here.")
-        } else if needsAccessibility {
-            message = L10n.tr("Allow Accessibility for automatic paste, or copy your dictation.")
-        } else {
-            message = L10n.tr("No paste shortcut was issued. Copy your dictation to paste it manually.")
-        }
-        return DictationFailure(title: commandPosted ? L10n.tr("Paste shortcut issued") : L10n.tr("Automatic paste unavailable"),
-                                message: message, needsAccessibility: needsAccessibility,
-                                clipboardText: text, clipboardContainsText: false)
+    static func pasteRecovery(_ text: String, needsAccessibility: Bool) -> DictationFailure {
+        let message = needsAccessibility
+            ? L10n.tr("Allow Accessibility for automatic paste, or copy your dictation.")
+            : L10n.tr("No paste shortcut was issued. Copy your dictation to paste it manually.")
+        return DictationFailure(title: L10n.tr("Automatic paste unavailable"), message: message,
+                                needsAccessibility: needsAccessibility, clipboardText: text, clipboardContainsText: false)
     }
 }
 
@@ -189,6 +184,32 @@ struct ModelInstallation: Equatable {
     }
 }
 
+struct CapsuleCardCountdown {
+    let duration: Duration
+    private(set) var deadline: ContinuousClock.Instant?
+    private var pausedRemaining: Duration?
+
+    init(seconds: Double, now: ContinuousClock.Instant = .now) {
+        duration = .seconds(seconds)
+        deadline = now.advanced(by: duration)
+    }
+
+    func remaining(at now: ContinuousClock.Instant) -> Duration {
+        if let deadline { return max(.zero, now.duration(to: deadline)) }
+        return pausedRemaining ?? .zero
+    }
+
+    mutating func setPaused(_ paused: Bool, at now: ContinuousClock.Instant) {
+        if paused, deadline != nil {
+            pausedRemaining = remaining(at: now)
+            deadline = nil
+        } else if !paused, let pausedRemaining {
+            deadline = now.advanced(by: pausedRemaining)
+            self.pausedRemaining = nil
+        }
+    }
+}
+
 @MainActor @Observable
 final class AppModel {
     static let onboardingVersion = 1
@@ -202,7 +223,7 @@ final class AppModel {
     var phase: RecordingPhase = .idle {
         didSet {
             cardDismissal?.cancel()
-            cardDeadline = nil
+            cardCountdown = nil
             if phase != .recording { showsTranslationLanguages = false }
             if phase.isBusy != oldValue.isBusy {
                 scheduleIdleUnload()
@@ -235,8 +256,11 @@ final class AppModel {
             onPresentationChange?()
         }
     }
-    private(set) var cardDeadline: Date?
-    private(set) var cardDuration = 0.0
+    private(set) var cardCountdown: CapsuleCardCountdown?
+    var cardDeadline: ContinuousClock.Instant? { cardCountdown?.deadline }
+    /// Manual recovery for the current session, independent of history and clipboard preferences.
+    private(set) var pasteRecoveryCopies: [String] = []
+    static let unverifiedPasteGuidance = L10n.tr("Check the target app. You can still copy this dictation from the ScribWave menu during this session.")
     private var cancelledRecording: DictationRecording?
     var canUndoCancellation: Bool { phase == .cancelled && cancelledRecording != nil }
     /// The dictation that just failed to transcribe; Try again transcribes it instead of recording a new one.
@@ -376,6 +400,10 @@ final class AppModel {
     var needsOnboarding: Bool { storageIsReadable && settings.completedOnboardingVersion < Self.onboardingVersion }
     var failure: DictationFailure? { if case .failed(let failure) = phase { failure } else { nil } }
     var unpasted: String? { if case .unpasted(let text) = phase { text } else { nil } }
+    var unverifiedPaste: String? { if case .pasteUnverified(let text) = phase { text } else { nil } }
+    var hasTimedPasteRecovery: Bool {
+        cardCountdown != nil && (unverifiedPaste != nil || unpasted != nil || failure?.clipboardText != nil)
+    }
     var totalWords: Int { history.reduce(0) { $0 + $1.wordCount } }
     var totalDuration: TimeInterval { history.reduce(0) { $0 + $1.duration } }
 
@@ -824,8 +852,7 @@ final class AppModel {
         pendingReturnApp = app.processIdentifier
         pendingNotSent = notSent
         phase = .sending
-        cardDuration = delay / .seconds(1)
-        cardDeadline = Date().addingTimeInterval(cardDuration)
+        cardCountdown = CapsuleCardCountdown(seconds: delay / .seconds(1))
         pendingReturn = Task { [weak self] in
             try? await Task.sleep(for: delay)
             guard let self, !Task.isCancelled else { return }
@@ -952,7 +979,7 @@ final class AppModel {
                 return .copied
             }
             switch try await FocusedAppIntegration(keepsCopy: false, expectedFocus: selection?.element).deliver(replacement, to: app) {
-            case .pasted(let name): return .replaced(in: name)
+            case .pasted(let name), .pastedAtBoundary(let name): return .replaced(in: name)
             case .copied, .copiedForManualPaste: return .copied
             case .pasteNotAttempted: return .pasteNotAttempted(replacement)
             case .pasteUnconfirmed: return .pasteUnconfirmed(replacement)
@@ -1491,7 +1518,7 @@ final class AppModel {
                 }
                 let returnDelay = translationLanguage == nil && recording.settings.sendsAfterPaste && !recording.holdsBackReturn ? recording.settings.sendDelay : nil
                 let paste = FocusedAppIntegration(keepsCopy: writingSettings.copyToClipboard,
-                                                 expectedFocus: recording.targetElement, requiresExactCount: returnDelay != nil)
+                                                 expectedFocus: recording.targetElement, requiresExactCount: false)
                 let integration: (any TextOutputIntegration)? = writingSettings.autoPaste
                     ? paste : writingSettings.copyToClipboard ? ClipboardIntegration() : nil
                 let continues = recording.continuesIn != nil && recording.continuesIn == recording.target?.processIdentifier
@@ -1518,6 +1545,7 @@ final class AppModel {
                 }
                 let outcome = switch result {
                 case .pasted: "confirmed"
+                case .pastedAtBoundary: "confirmedAtBoundary"
                 case .pasteNotAttempted: "notAttempted"
                 case .pasteUnconfirmed: "postedUnverified"
                 case .copiedForManualPaste, .copied: "copied"
@@ -1528,11 +1556,15 @@ final class AppModel {
                 if result == .pasteUnconfirmed || result == .pasteNotAttempted {
                     self.showPasteRecovery(delivered, commandPosted: result == .pasteUnconfirmed,
                                            needsAccessibility: !AXIsProcessTrusted())
-                } else if result == .copiedForManualPaste && !AXIsProcessTrusted() { self.fail(.pasteBlocked(delivered)) }
-                else if result == .copiedForManualPaste {
-                    self.statusMessage = ""
-                    self.present(.unpasted(output), for: Self.unpastedCardSeconds)
-                    self.playFeedback(.attention)
+                } else if result == .copiedForManualPaste {
+                    self.pasteRecoveryCopies.append(delivered)
+                    if !AXIsProcessTrusted() {
+                        self.fail(.pasteBlocked(delivered))
+                    } else {
+                        self.statusMessage = ""
+                        self.present(.unpasted(output), for: Self.unpastedCardSeconds)
+                        self.playFeedback(.attention)
+                    }
                 } else {
                     self.statusMessage = ""
                     switch result {
@@ -1553,6 +1585,9 @@ final class AppModel {
                         } else {
                             watchCorrections()
                         }
+                    case .pastedAtBoundary:
+                        // Exact new text was observed. Do not infer readiness to send or learn.
+                        self.phase = .idle
                     case .copied: self.present(.completed(L10n.tr("Copied to clipboard")), for: 1.6)
                     case nil: self.present(.completed(L10n.tr("Transcript ready")), for: 1.6)
                     case .copiedForManualPaste, .pasteNotAttempted, .pasteUnconfirmed: break
@@ -2910,27 +2945,31 @@ final class AppModel {
     }
 
     func showPasteRecovery(_ text: String, commandPosted: Bool, needsAccessibility: Bool) {
-        fail(.pasteRecovery(text, commandPosted: commandPosted, needsAccessibility: needsAccessibility),
-             reportsFailure: !commandPosted)
+        pasteRecoveryCopies.append(text)
+        if commandPosted {
+            continuesIn = nil
+            statusMessage = ""
+            present(.pasteUnverified(text), for: Self.unpastedCardSeconds)
+        } else {
+            fail(.pasteRecovery(text, needsAccessibility: needsAccessibility))
+        }
     }
 
-    private func fail(_ failure: DictationFailure, reportsFailure: Bool = true) {
+    private func fail(_ failure: DictationFailure) {
         var failure = failure
         if continuesIn != nil {
             // This dictation took over the send from the one before, which stays pasted.
             failure.message += L10n.tr(" Your earlier dictation was pasted but not sent.")
             continuesIn = nil
         }
-        if reportsFailure {
-            Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "Dictation").error("Dictation failed: \(failure.title, privacy: .public) \(failure.message, privacy: .public)")
-        }
+        Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "Dictation").error("Dictation failed: \(failure.title, privacy: .public) \(failure.message, privacy: .public)")
         statusMessage = failure.message
         if failure.clipboardText != nil && !failure.clipboardContainsText {
             phase = .failed(failure)
         } else {
             present(.failed(failure), for: 6)
         }
-        if reportsFailure { playFeedback(.attention) }
+        playFeedback(.attention)
     }
 
     func playFeedback(_ cue: DictationSound) {
@@ -2944,13 +2983,35 @@ final class AppModel {
     /// Shows a capsule card that closes itself unless another phase replaced it first.
     private func present(_ card: RecordingPhase, for seconds: Double) {
         phase = card
-        cardDuration = seconds
-        cardDeadline = Date().addingTimeInterval(seconds)
-        let dismissal = ContinuousClock.now.advanced(by: .seconds(seconds))
+        cardCountdown = CapsuleCardCountdown(seconds: seconds)
+        scheduleCardDismissal()
+    }
+
+    func shouldPausePasteCountdown(pointerInside: Bool, voiceOverEnabled: Bool) -> Bool {
+        hasTimedPasteRecovery && (pointerInside || voiceOverEnabled)
+    }
+
+    func setPasteCountdownPaused(_ paused: Bool, at now: ContinuousClock.Instant = .now) {
+        guard hasTimedPasteRecovery, var countdown = cardCountdown else { return }
+        let isPaused = countdown.deadline == nil
+        guard isPaused != paused else { return }
+        countdown.setPaused(paused, at: now)
+        cardCountdown = countdown
+        scheduleCardDismissal()
+    }
+
+    func dismissExpiredCard(at now: ContinuousClock.Instant = .now) {
+        guard let deadline = cardDeadline, now >= deadline else { return }
+        dismissCard()
+    }
+
+    private func scheduleCardDismissal() {
+        cardDismissal?.cancel()
+        guard let deadline = cardDeadline else { return }
         cardDismissal = Task { [weak self] in
-            try? await Task.sleep(until: dismissal, tolerance: .zero, clock: .continuous)
-            guard !Task.isCancelled, let self, self.phase == card else { return }
-            self.dismissCard()
+            try? await Task.sleep(until: deadline, tolerance: .zero, clock: .continuous)
+            guard !Task.isCancelled, let self, self.cardDeadline == deadline else { return }
+            self.dismissExpiredCard()
         }
     }
 }
