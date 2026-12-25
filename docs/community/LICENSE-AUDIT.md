@@ -3,7 +3,12 @@
 Reviewed 24 December 2026 against `Package.resolved` and the pinned package
 manifests, including the Swift 6.2 manifest selected for FluidAudio. The source
 licenses below were inspected at their pinned revisions. Binary release
-metadata was checked against the manifest checksums. This review did not build an app, inspect the contents of the three binary archives, re-create the binaries or qualify Corresponding Source. The [native source cutover](../../COPYRIGHT.md) has a separate scope. This remains an open binary distribution audit.
+metadata was checked against the manifest checksums. The follow-up also
+checked the cached archives, their macOS native payloads and the notices
+installed by the local packager. The exact inputs, staged checks and open
+distribution obligations are in the [binary qualification record](BINARY-PACKAGING.md).
+The [native source cutover](../../COPYRIGHT.md) has a separate scope.
+Corresponding Source and binary distribution remain open.
 
 ## Source publication boundary
 
@@ -31,25 +36,21 @@ and makes no license grant for the excluded material.
 | --- | --- |
 | Argmax OSS Swift 1.1.0 · `1e2a163` | `MIT`. Its tokenizer code carries `Apache-2.0` notices. The app links WhisperKit and SpeakerKit. The server dependencies are conditional on `BUILD_ALL` and absent from this lockfile. Keep the server option off for this distribution. [License](https://github.com/argmaxinc/argmax-oss-swift/blob/1e2a163736dfa5a198e637ae44c114e1c6d5cc2d/LICENSE) · [Notices](https://github.com/argmaxinc/argmax-oss-swift/blob/1e2a163736dfa5a198e637ae44c114e1c6d5cc2d/NOTICES) · [Manifest](https://github.com/argmaxinc/argmax-oss-swift/blob/1e2a163736dfa5a198e637ae44c114e1c6d5cc2d/Package.swift) |
 | Swift Argument Parser 1.8.2 · `6a52f32` | `Apache-2.0 WITH Swift-exception`. Resolved for Argmax’s CLI target and recorded in the build inputs. The native app’s targets do not depend on that CLI. Preserve its full text if shipped. [License and exception](https://github.com/apple/swift-argument-parser/blob/6a52f3251125d74daf04fcbd5e6f08a75d074382/LICENSE.txt) |
-| FluidAudio 0.18.7 · `a4a2679` | Top-level `Apache-2.0`. The manifest includes FastCluster (`BSD-2-Clause` notice), VBx (`Apache-2.0` notice), and default traits for diarization, TTS and NeMo. The LuxTTS bundle and the NeMo binary have separate obligations, detailed below. [License](https://github.com/FluidInference/FluidAudio/blob/a4a2679591e9c9c2fa73c417f60c5cdc1930bdfb/LICENSE) · [Swift 6.2 manifest](https://github.com/FluidInference/FluidAudio/blob/a4a2679591e9c9c2fa73c417f60c5cdc1930bdfb/Package%40swift-6.2.swift) · [Dependency notices](https://github.com/FluidInference/FluidAudio/tree/a4a2679591e9c9c2fa73c417f60c5cdc1930bdfb/ThirdPartyLicenses) |
+| FluidAudio 0.18.7 · `a4a2679` | Top-level `Apache-2.0`. ScribWave opts into the `Diarizer` and `NemoTextProcessing` traits. The packager copies the FastCluster (`BSD-2-Clause`) and VBx notices (which retain the original copyright and attribution). The LuxTTS data and the NeMo library have separate provenance, detailed below. [License](https://github.com/FluidInference/FluidAudio/blob/a4a2679591e9c9c2fa73c417f60c5cdc1930bdfb/LICENSE) · [Swift 6.2 manifest](https://github.com/FluidInference/FluidAudio/blob/a4a2679591e9c9c2fa73c417f60c5cdc1930bdfb/Package%40swift-6.2.swift) · [Dependency notices](https://github.com/FluidInference/FluidAudio/tree/a4a2679591e9c9c2fa73c417f60c5cdc1930bdfb/ThirdPartyLicenses) |
 | llama.swift 2.10549.0 · `716419d` and llama.cpp `b10549` | Both top-level licenses are `MIT`. The llama.cpp license in the repository matches the upstream tag byte-for-byte. The manifest checksum for the XCFramework matches GitHub’s reported release digest. Inventory linked components of the actual macOS slice and include their notices and corresponding build sources. [Wrapper manifest](https://github.com/mattt/llama.swift/blob/716419d4d7aa542fce301e809cde7234c68ddbc6/Package.swift) · [Wrapper license](https://github.com/mattt/llama.swift/blob/716419d4d7aa542fce301e809cde7234c68ddbc6/LICENSE.md) · [llama.cpp license](https://github.com/ggml-org/llama.cpp/blob/b10549/LICENSE) · [Binary release](https://github.com/ggml-org/llama.cpp/releases/tag/b10549) |
 | Sparkle 2.10.0 · `eef1a53` | `MIT` with bundled external notices for bsdiff/bspatch and the signature verifier (two-clause BSD terms), sais-lite (`MIT`) and the Ed25519 C implementation (`Zlib` terms). The manifest checksum matches the SwiftPM archive’s reported release digest. Keep the complete external notices. Updater activation is a separate gate. [Full pinned license](https://github.com/sparkle-project/Sparkle/blob/eef1a539a373c1f1a320624b1130fc5de7b2e100/LICENSE) · [Manifest](https://github.com/sparkle-project/Sparkle/blob/eef1a539a373c1f1a320624b1130fc5de7b2e100/Package.swift) · [Binary release](https://github.com/sparkle-project/Sparkle/releases/tag/2.10.0) |
 
 ### FluidAudio obligations identified
 
 **LuxTTS pronunciation data.** FluidAudio’s default TTS trait includes
-`LuxTtsG2pResources`, and ScribWave’s current packaging loop copies SwiftPM
-resource bundles. The pinned license notice identifies eSpeak NG material
+`LuxTtsG2pResources`. The pinned notice identifies eSpeak NG material
 (`GPL-3.0-or-later`), FrequencyWords (`CC-BY-SA-4.0`) and an English word
-list (`Unlicense`). The current script copies FluidAudio’s top-level
-Apache license and does not install the specific LuxTTS notice. A compatible
-GPL version can be selected for material offered under GPL-3.0-or-later, and
-Creative Commons recognizes one-way BY-SA 4.0 to GPLv3 compatibility for
-qualifying adaptations. The specific data attribution and preferred form
-for modification still need to be accounted for. First check whether the
-unused TTS feature and its data bundle can be excluded and verify the result
-in the actual distributable. If included, ship the applicable notices and
-obtain the source inputs, revisions and generation steps. [Pinned LuxTTS notice](https://github.com/FluidInference/FluidAudio/blob/a4a2679591e9c9c2fa73c417f60c5cdc1930bdfb/ThirdPartyLicenses/LuxTtsEnglishG2P-LICENSE.md) · [Creative Commons compatibility](https://creativecommons.org/compatible-licenses/).
+list (`Unlicense`). ScribWave does not call the synthesis backends, now
+opts out of the TTS trait, and rejects unexpected resource bundles.
+The actual application build still needs to confirm this exclusion.
+If TTS is included in a future build, review the original data attribution,
+source inputs and generation steps before redistribution.
+[Pinned LuxTTS notice](https://github.com/FluidInference/FluidAudio/blob/a4a2679591e9c9c2fa73c417f60c5cdc1930bdfb/ThirdPartyLicenses/LuxTtsEnglishG2P-LICENSE.md).
 
 **NeMo text processing.** FluidAudio enables NemoTextProcessing by default
 on macOS, with a pinned v0.3.4 XCFramework. The build script links Rust with
@@ -59,10 +60,10 @@ third-party notice records permissive licenses for static dependencies,
 including `rustfst` 1.3.1 and `flate2` 1.1.9. The tag lockfile also
 records `lazy_static` 1.5.0, `miniz_oxide` 0.8.9, `nom` 7.1.3,
 `bitflags` 2.13.0 and `anyhow` 1.0.103. The build command does not
-pass `--locked`. Confirm the actual build inputs, the notices and the
-source for the grammar artifacts and Rust dependencies before shipping.
-The current packaging script does not explicitly copy the NeMo and
-FastCluster notices. [Build script](https://github.com/FluidInference/text-processing-rs/blob/v0.3.4/build-xcframework.sh) · [Cargo.lock](https://github.com/FluidInference/text-processing-rs/blob/v0.3.4/Cargo.lock) · [Notice](https://github.com/FluidInference/text-processing-rs/blob/v0.3.4/NOTICE) · [Third-party licenses](https://github.com/FluidInference/text-processing-rs/blob/v0.3.4/THIRD-PARTY-LICENSES.md).
+pass `--locked`. The packager now copies the exact NeMo notices and a
+Rust notice inventory derived from the macOS archive members and the two
+locked dependency graphs. Grammar regeneration and reproduction of the
+released binary are still open. [Pinned build script](https://github.com/FluidInference/text-processing-rs/blob/2e0856474b82fd0a8b6f8d1820639b999331c7fe/build-xcframework.sh) · [Rust source inventory](../../LICENSES/NeMo/Rust-SOURCES.json).
 
 ## Models and other downloads
 

@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "pins": {
+    "argmax-oss-swift": {
+      "location": "https://github.com/argmaxinc/argmax-oss-swift.git",
+      "revision": "1e2a163736dfa5a198e637ae44c114e1c6d5cc2d",
+      "version": "1.1.0"
+    },
+    "fluidaudio": {
+      "location": "https://github.com/FluidInference/FluidAudio.git",
+      "revision": "a4a2679591e9c9c2fa73c417f60c5cdc1930bdfb",
+      "version": "0.18.7"
+    },
+    "llama.swift": {
+      "location": "https://github.com/mattt/llama.swift",
+      "revision": "716419d4d7aa542fce301e809cde7234c68ddbc6",
+      "version": "2.10549.0"
+    },
+    "sparkle": {
+      "location": "https://github.com/sparkle-project/Sparkle",
+      "revision": "7653e0fd5fedeac1951de8059ca891396f8b808c",
+      "version": "2.11.1"
+    },
+    "swift-argument-parser": {
+      "location": "https://github.com/apple/swift-argument-parser.git",
+      "revision": "6a52f3251125d74daf04fcbd5e6f08a75d074382",
+      "version": "1.8.2"
+    }
+  },
+  "resourceBundles": [
+    "ScribWave_BetterWispr.bundle",
+    "ScribWave_BetterWisprCore.bundle"
+  ],
+  "archives": {
+    "NeMo": {
+      "url": "https://github.com/FluidInference/text-processing-rs/releases/download/v0.3.4/NemoTextProcessing.xcframework.zip",
+      "sha256": "fdfebc5ce0938624435aa217d5425394f0b946cc0dd47bd01b66917e671be851",
+      "source": "https://github.com/FluidInference/text-processing-rs/tree/2e0856474b82fd0a8b6f8d1820639b999331c7fe",
+      "staticLibrary": "fluidaudio/NemoTextProcessing/NemoTextProcessing.xcframework/macos-arm64_x86_64/libtext_processing_rs.a",
+      "staticLibrarySHA256": "deba4a39feb923ba7732dc1e76c8abbf40da4de83e4a1b3c4fd63fea9c22ee62"
+    },
+    "Sparkle": {
+      "url": "https://github.com/sparkle-project/Sparkle/releases/download/2.11.1/Sparkle-for-Swift-Package-Manager.zip",
+      "sha256": "a2117a9371eae8058cee212525e16c0613b553ab068e66e70642e3b0a3ef9628",
+      "source": "https://github.com/sparkle-project/Sparkle/tree/7653e0fd5fedeac1951de8059ca891396f8b808c"
+    },
+    "llama.cpp": {
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b10549/llama-b10549-xcframework.zip",
+      "sha256": "636709d4a7b49ac7f2ed6dc8a4de3f278c257cac7248fe40d6a513f671e4bff4",
+      "source": "https://github.com/ggml-org/llama.cpp/tree/b2e5e9b28b2484fbf94b543432ece638996a8b97"
+    }
+  },
+  "frameworkBinaries": {
+    "Sparkle.framework/Versions/B/Sparkle": "df5f55efcd44396c6488b3e69e8f0a7146e9f956faa88018310fc56a7b28ad98",
+    "Sparkle.framework/Versions/B/Autoupdate": "50dfa1e02044ebd7d94e6adbb499046ada5ac0ffe06ae5e5fc9557b08fdcb4e9",
+    "Sparkle.framework/Versions/B/Updater.app/Contents/MacOS/Updater": "f5c5ed7a8471c68abaaa4f426c38f24b55e76b8335359bcdfb008eaed703ceff",
+    "llama.framework/Versions/A/llama": "50c1ff767da21528de1d3fd4436d2033b3096cc44ff57bea483f916e6e7b8fd4"
+  },
+  "checkoutNotices": [
+    {
+      "checkout": "argmax-oss-swift",
+      "path": "LICENSE",
+      "destination": "Argmax-MIT.txt",
+      "sha256": "b8673adf319f1d6905c5c38cf69513f8857930fb3445566fa9839c6948bb85c4"
+    },
+    {
+      "checkout": "argmax-oss-swift",
+      "path": "NOTICES",
+      "destination": "Argmax-NOTICES.txt",
+      "sha256": "8af554e910833382a04c73b2d9eaef669e031335c867de14b5cf631bd2239913"
+    },
+    {
+      "checkout": "FluidAudio",
+      "path": "LICENSE",
+      "destination": "FluidAudio-Apache-2.0.txt",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "checkout": "FluidAudio",
+      "path": "ThirdPartyLicenses/fastcluster-LICENSE.md",
+      "destination": "FastCluster-BSD-2-Clause.md",
+      "sha256": "67594dbe4a7477719c8160373e7767c2c319ef966a6042f76846a18af02cde0a"
+    },
+    {
+      "checkout": "FluidAudio",
+      "path": "ThirdPartyLicenses/vbx-LICENSE.md",
+      "destination": "VBx-Apache-2.0.md",
+      "sha256": "08e57fdb5187c816e937916f1e176aadb400ca76f4b3b493d69730ec8f10dd80"
+    },
+    {
+      "checkout": "swift-argument-parser",
+      "path": "LICENSE.txt",
+      "destination": "Swift-Argument-Parser-Apache-2.0.txt",
+      "sha256": "770af8291f708538d8ff885a0bbc4e045cd700531741c4f99528d435c14d7f55"
+    },
+    {
+      "checkout": "Sparkle",
+      "path": "LICENSE",
+      "destination": "Sparkle-MIT.txt",
+      "sha256": "389a4e4e9a32f059775b13a06e25a591445ba229d2838d26dd3e7c0c45127cfe"
+    },
+    {
+      "checkout": "llama.swift",
+      "path": "LICENSE.md",
+      "destination": "llama.swift-MIT.txt",
+      "sha256": "2f9b695627d569a3ce452b2c03fdd34310df78c8ea94edfafd9ce38381e5b502"
+    }
+  ],
+  "repositoryNotices": {
+    "GPL-3.0-only.txt": {
+      "path": "LICENSE",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    "LICENSE-Apache-2.0.txt": {
+      "path": "LICENSES/Apache-2.0.txt",
+      "sha256": "a460c2e478c7fcf5a83a0dc7513b0b4fe9147730fca461bfc55e914b6823842a"
+    },
+    "codex-asr-MIT.txt": {
+      "path": "Resources/Licenses/codex-asr-MIT.txt",
+      "sha256": "784afe5f69940480412f820f4e016f6ac129bbbcc972f98f30d14e238c3504ee"
+    },
+    "llama.cpp-MIT.txt": {
+      "path": "Resources/Licenses/llama.cpp-MIT.txt",
+      "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+    },
+    "NeMo/LICENSE": {
+      "path": "LICENSES/NeMo/LICENSE",
+      "sha256": "ac84752611bfcb8e2f472b17f9cb18f5321c9a75c2a5445b766725b1de67790b"
+    },
+    "NeMo/NOTICE": {
+      "path": "LICENSES/NeMo/NOTICE",
+      "sha256": "886143044515319a91f4447f9b447bb89089b4c9af847300f4b8de830c805852"
+    },
+    "NeMo/THIRD-PARTY-LICENSES.md": {
+      "path": "LICENSES/NeMo/THIRD-PARTY-LICENSES.md",
+      "sha256": "14d21dbb0deb74aa7775f5803c36609aa6ef0c38c94fb03dbc95efb3645f7678"
+    },
+    "NeMo/Rust-NOTICES.txt": {
+      "path": "LICENSES/NeMo/Rust-NOTICES.txt",
+      "sha256": "3b5cd597ad31021db52503a5a61bf63735749e2196f4ad478c4a9a8a6442842c"
+    },
+    "NeMo/Rust-SOURCES.json": {
+      "path": "LICENSES/NeMo/Rust-SOURCES.json",
+      "sha256": "b3285b1abd6b25b24ab1e710a3700ad1d020f143b18a19bc912bc35bc3396c8f"
+    }
+  }
+}

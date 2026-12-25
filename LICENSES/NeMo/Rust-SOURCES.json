@@ -1,0 +1,592 @@
+{
+  "rustCompilerSource": "https://github.com/rust-lang/rust/tree/0ef1bc386059596dada8fb65b50425aab2ea637a",
+  "runtimeObjectNames": [
+    "addr2line",
+    "adler2",
+    "alloc",
+    "anyhow",
+    "bimap",
+    "bitflags",
+    "cfg_if",
+    "compiler_builtins",
+    "core",
+    "crc32fast",
+    "either",
+    "flate2",
+    "generic_array",
+    "getrandom",
+    "gimli",
+    "hashbrown",
+    "itertools",
+    "lazy_static",
+    "libc",
+    "memchr",
+    "miniz_oxide",
+    "nom",
+    "num_traits",
+    "object",
+    "ordered_float",
+    "panic_unwind",
+    "ppv_lite86",
+    "rand",
+    "rand_chacha",
+    "rand_core",
+    "rustc_demangle",
+    "rustc_std_workspace_alloc",
+    "rustc_std_workspace_core",
+    "rustfst",
+    "serde",
+    "serde_core",
+    "simd_adler32",
+    "std",
+    "std_detect",
+    "superslice",
+    "typenum",
+    "unwind",
+    "zerocopy"
+  ],
+  "registryCrates": [
+    {
+      "name": "addr2line",
+      "version": "0.27.1",
+      "checksum": "e567177890eb1617b1f774005b66b26b2377afd138a2ca37aae7d8f0c81429d4",
+      "sourceLock": [
+        "Rust library/Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/addr2line/addr2line-0.27.1.crate",
+      "license": "Apache-2.0 OR MIT",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE-MIT": "e99d88d232bf57d70f0fb87f6b496d44b6653f99f8a63d250a54c61ea4bcde40"
+      }
+    },
+    {
+      "name": "adler2",
+      "version": "2.0.1",
+      "checksum": "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa",
+      "sourceLock": [
+        "NeMo Cargo.lock",
+        "Rust library/Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/adler2/adler2-2.0.1.crate",
+      "license": "0BSD OR MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-0BSD": "861399f8c21c042b110517e76dc6b63a2b334276c8cf17412fc3c8908ca8dc17",
+        "LICENSE-APACHE": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+        "LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      }
+    },
+    {
+      "name": "anyhow",
+      "version": "1.0.103",
+      "checksum": "2a4385e2e34eb35d6b3efe798b9eb88096925d87726c0798709bf56d9ed84af3",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/anyhow/anyhow-1.0.103.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      }
+    },
+    {
+      "name": "bimap",
+      "version": "0.6.3",
+      "checksum": "230c5f1ca6a325a32553f8640d31ac9b49f2411e901e427570154868b46da4f7",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/bimap/bimap-0.6.3.crate",
+      "license": "Apache-2.0/MIT",
+      "noticeSHA256": {
+        "LICENSE_APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE_MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      }
+    },
+    {
+      "name": "bitflags",
+      "version": "2.13.0",
+      "checksum": "b4388bee8683e3d04af747c73422af53102d2bd24d9eadb6cbc100baef4b43f8",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/bitflags/bitflags-2.13.0.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE-MIT": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+      }
+    },
+    {
+      "name": "cfg-if",
+      "version": "1.0.4",
+      "checksum": "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801",
+      "sourceLock": [
+        "NeMo Cargo.lock",
+        "Rust library/Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/cfg-if/cfg-if-1.0.4.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE-MIT": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+      }
+    },
+    {
+      "name": "crc32fast",
+      "version": "1.5.0",
+      "checksum": "9481c1c90cbf2ac953f07c8d4a58aa3945c425b7185c9154d67a65e4230da511",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/crc32fast/crc32fast-1.5.0.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+        "LICENSE-MIT": "61d383b05b87d78f94d2937e2580cce47226d17823c0430fbcad09596537efcf"
+      }
+    },
+    {
+      "name": "either",
+      "version": "1.16.0",
+      "checksum": "91622ff5e7162018101f2fea40d6ebf4a78bbe5a49736a2020649edf9693679e",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/either/either-1.16.0.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE-MIT": "7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545"
+      }
+    },
+    {
+      "name": "flate2",
+      "version": "1.1.9",
+      "checksum": "843fba2746e448b37e26a819579957415c8cef339bf08564fe8b7ddbd959573c",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/flate2/flate2-1.1.9.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE-MIT": "025436edff4cfcdde17a5811fdea78892d8482efd1abdec5a17872d07a4f2112"
+      }
+    },
+    {
+      "name": "generic-array",
+      "version": "1.4.3",
+      "checksum": "c2e55f16dcf0e9c00efbe2e655ffe45fc98e7066b52bc92f8a79e64060a79351",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/generic-array/generic-array-1.4.3.crate",
+      "license": "MIT",
+      "noticeSHA256": {
+        "LICENSE": "c09aae9d3c77b531f56351a9947bc7446511d6b025b3255312d3e3442a9a7583"
+      }
+    },
+    {
+      "name": "getrandom",
+      "version": "0.4.3",
+      "checksum": "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/getrandom/getrandom-0.4.3.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "aaff376532ea30a0cd5330b9502ad4a4c8bf769c539c87ffe78819d188a18ebf",
+        "LICENSE-MIT": "523a42c25d245dde9c015f882cec7f4555aad883382a6cf19b4b7d9b2cd5419b"
+      }
+    },
+    {
+      "name": "gimli",
+      "version": "0.34.0",
+      "checksum": "1033caf0b349c518623b5396bfb2cf0bddf44f0306d543a250e5743297aafd10",
+      "sourceLock": [
+        "Rust library/Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/gimli/gimli-0.34.0.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE-MIT": "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0"
+      }
+    },
+    {
+      "name": "hashbrown",
+      "version": "0.17.1",
+      "checksum": "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a",
+      "sourceLock": [
+        "Rust library/Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/hashbrown/hashbrown-0.17.1.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE-MIT": "ff8f68cb076caf8cefe7a6430d4ac086ce6af2ca8ce2c4e5a2004d4552ef52a2"
+      }
+    },
+    {
+      "name": "itertools",
+      "version": "0.14.0",
+      "checksum": "2b192c782037fadd9cfa75548310488aabdbf3d2da73885b31bd0abd03351285",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/itertools/itertools-0.14.0.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE-MIT": "7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545"
+      }
+    },
+    {
+      "name": "lazy_static",
+      "version": "1.5.0",
+      "checksum": "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/lazy_static/lazy_static-1.5.0.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE-MIT": "0621878e61f0d0fda054bcbe02df75192c28bde1ecc8289cbd86aeba2dd72720"
+      }
+    },
+    {
+      "name": "libc",
+      "version": "0.2.186",
+      "checksum": "68ab91017fe16c622486840e4c83c9a37afeff978bd239b5293d61ece587de66",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/libc/libc-0.2.186.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "LICENSE-MIT": "123a331b5dbf04c30097fa43b8f858bc85df671fe776de498d01f3d6b7c1f69e"
+      }
+    },
+    {
+      "name": "libc",
+      "version": "0.2.189",
+      "checksum": "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2",
+      "sourceLock": [
+        "Rust library/Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/libc/libc-0.2.189.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "LICENSE-MIT": "123a331b5dbf04c30097fa43b8f858bc85df671fe776de498d01f3d6b7c1f69e"
+      }
+    },
+    {
+      "name": "memchr",
+      "version": "2.8.3",
+      "checksum": "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98",
+      "sourceLock": [
+        "NeMo Cargo.lock",
+        "Rust library/Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/memchr/memchr-2.8.3.crate",
+      "license": "Unlicense OR MIT",
+      "noticeSHA256": {
+        "COPYING": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+        "LICENSE-MIT": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+        "UNLICENSE": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+      }
+    },
+    {
+      "name": "miniz_oxide",
+      "version": "0.8.9",
+      "checksum": "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/miniz_oxide/miniz_oxide-0.8.9.crate",
+      "license": "MIT OR Zlib OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE": "4108245a1f2df9d4e94df8abed5b4ba0759bb2f9b40a6b939f1be141077ae50b",
+        "LICENSE-APACHE.md": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+        "LICENSE-MIT.md": "799e9ca9d179295ef372f25d3769cdda7d25bb2668add6a6a1e22d1e4c678b8d",
+        "LICENSE-ZLIB.md": "0a54e647fe54104658b5e563c04c6f9edf251710e47bce692e0bd990a4ddaa39"
+      }
+    },
+    {
+      "name": "miniz_oxide",
+      "version": "0.9.1",
+      "checksum": "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c",
+      "sourceLock": [
+        "Rust library/Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/miniz_oxide/miniz_oxide-0.9.1.crate",
+      "license": "MIT OR Zlib OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE": "4108245a1f2df9d4e94df8abed5b4ba0759bb2f9b40a6b939f1be141077ae50b",
+        "LICENSE-APACHE.md": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+        "LICENSE-MIT.md": "799e9ca9d179295ef372f25d3769cdda7d25bb2668add6a6a1e22d1e4c678b8d",
+        "LICENSE-ZLIB.md": "0a54e647fe54104658b5e563c04c6f9edf251710e47bce692e0bd990a4ddaa39"
+      }
+    },
+    {
+      "name": "nom",
+      "version": "7.1.3",
+      "checksum": "d273983c5a657a70a3e8f2a01329822f3b8c8172b73826411a55751e404a0a4a",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/nom/nom-7.1.3.crate",
+      "license": "MIT",
+      "noticeSHA256": {
+        "LICENSE": "4dbda04344456f09a7a588140455413a9ac59b6b26a1ef7cdf9c800c012d87f0"
+      }
+    },
+    {
+      "name": "num-traits",
+      "version": "0.2.19",
+      "checksum": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/num-traits/num-traits-0.2.19.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE-MIT": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+      }
+    },
+    {
+      "name": "object",
+      "version": "0.39.1",
+      "checksum": "2e5a6c098c7a3b6547378093f5cc30bc54fd361ce711e05293a5cc589562739b",
+      "sourceLock": [
+        "Rust library/Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/object/object-0.39.1.crate",
+      "license": "Apache-2.0 OR MIT",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE-MIT": "0b74dfa0bcee5c420c6b7f67b4b2658f9ab8388c97b8e733975f2cecbdd668a6"
+      }
+    },
+    {
+      "name": "ordered-float",
+      "version": "5.3.0",
+      "checksum": "b7d950ca161dc355eaf28f82b11345ed76c6e1f6eb1f4f4479e0323b9e2fbd0e",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/ordered-float/ordered-float-5.3.0.crate",
+      "license": "MIT",
+      "noticeSHA256": {
+        "LICENSE-MIT": "f7715d38a3fa1b4ac97c5729740752505a39cb92ee83ab5b102aeb5eaa7cdea4"
+      }
+    },
+    {
+      "name": "ppv-lite86",
+      "version": "0.2.21",
+      "checksum": "85eae3c4ed2f50dcfe72643da4befc30deadb458a9b590d720cde2f2b1e97da9",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/ppv-lite86/ppv-lite86-0.2.21.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "0218327e7a480793ffdd4eb792379a9709e5c135c7ba267f709d6f6d4d70af0a",
+        "LICENSE-MIT": "4cada0bd02ea3692eee6f16400d86c6508bbd3bafb2b65fed0419f36d4f83e8f"
+      }
+    },
+    {
+      "name": "rand",
+      "version": "0.9.4",
+      "checksum": "44c5af06bb1b7d3216d91932aed5265164bf384dc89cd6ba05cf59a35f5f76ea",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/rand/rand-0.9.4.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "COPYRIGHT": "90eb64f0279b0d9432accfa6023ff803bc4965212383697eee27a0f426d5f8d5",
+        "LICENSE-APACHE": "35242e7a83f69875e6edeff02291e688c97caafe2f8902e4e19b49d3e78b4cab",
+        "LICENSE-MIT": "209fbbe0ad52d9235e37badf9cadfe4dbdc87203179c0899e738b39ade42177b"
+      }
+    },
+    {
+      "name": "rand",
+      "version": "0.9.5",
+      "checksum": "b9ef1d0d795eb7d84685bca4f72f3649f064e6641543d3a8c415898726a57b41",
+      "sourceLock": [
+        "Rust library/Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/rand/rand-0.9.5.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "COPYRIGHT": "90eb64f0279b0d9432accfa6023ff803bc4965212383697eee27a0f426d5f8d5",
+        "LICENSE-APACHE": "35242e7a83f69875e6edeff02291e688c97caafe2f8902e4e19b49d3e78b4cab",
+        "LICENSE-MIT": "209fbbe0ad52d9235e37badf9cadfe4dbdc87203179c0899e738b39ade42177b"
+      }
+    },
+    {
+      "name": "rand_chacha",
+      "version": "0.9.0",
+      "checksum": "d3022b5f1df60f26e1ffddd6c66e8aa15de382ae63b3a0c1bfc0e4d3e3f325cb",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/rand_chacha/rand_chacha-0.9.0.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "COPYRIGHT": "90eb64f0279b0d9432accfa6023ff803bc4965212383697eee27a0f426d5f8d5",
+        "LICENSE-APACHE": "35242e7a83f69875e6edeff02291e688c97caafe2f8902e4e19b49d3e78b4cab",
+        "LICENSE-MIT": "209fbbe0ad52d9235e37badf9cadfe4dbdc87203179c0899e738b39ade42177b"
+      }
+    },
+    {
+      "name": "rand_core",
+      "version": "0.9.5",
+      "checksum": "76afc826de14238e6e8c374ddcc1fa19e374fd8dd986b0d2af0d02377261d83c",
+      "sourceLock": [
+        "NeMo Cargo.lock",
+        "Rust library/Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/rand_core/rand_core-0.9.5.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "COPYRIGHT": "90eb64f0279b0d9432accfa6023ff803bc4965212383697eee27a0f426d5f8d5",
+        "LICENSE-APACHE": "6df43f6f4b5d4587f3d8d71e45532c688fd168afa5fe89d571cb32fa09c4ef51",
+        "LICENSE-MIT": "209fbbe0ad52d9235e37badf9cadfe4dbdc87203179c0899e738b39ade42177b"
+      }
+    },
+    {
+      "name": "rustc-demangle",
+      "version": "0.1.28",
+      "checksum": "b74b56ffa8bb2830709a538c2cbcae9aa062db0d2a42563bfb09bdaae44020eb",
+      "sourceLock": [
+        "Rust library/Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/rustc-demangle/rustc-demangle-0.1.28.crate",
+      "license": "MIT/Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE-MIT": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+      }
+    },
+    {
+      "name": "rustfst",
+      "version": "1.3.1",
+      "checksum": "3096239ad3664245480c50bf34a6ed45af5f40c0f6258d4b28a4c8082813a519",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/rustfst/rustfst-1.3.1.crate",
+      "license": "MIT/Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE": "b8c6443f8bdf5057fa1f3477b783b0757988691fecf0afe187f37189c17e9f52",
+        "LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+        "LICENSE-APACHE": "769f80b5bcb42ed0af4e4d2fd74e1ac9bf843cb80c5a29219d1ef3544428a6bb"
+      },
+      "vcsSource": "https://github.com/Garvys/rustfst/tree/8e1391df1ef3dfb85e309dd4ee8af45251d28c9f"
+    },
+    {
+      "name": "serde",
+      "version": "1.0.228",
+      "checksum": "9a8e94ea7f378bd32cbbd37198a4a91436180c5bb472411e48b5ec2e2124ae9e",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/serde/serde-1.0.228.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      }
+    },
+    {
+      "name": "serde_core",
+      "version": "1.0.228",
+      "checksum": "41d385c7d4ca58e59fc732af25c3983b67ac852c1a25000afe1175de458b67ad",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/serde_core/serde_core-1.0.228.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      }
+    },
+    {
+      "name": "simd-adler32",
+      "version": "0.3.9",
+      "checksum": "703d5c7ef118737c72f1af64ad2f6f8c5e1921f818cdcb97b8fe6fc69bf66214",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/simd-adler32/simd-adler32-0.3.9.crate",
+      "license": "MIT",
+      "noticeSHA256": {
+        "LICENSE.md": "42a35170233e83e18856792e748de4c1ce4a63b2afce9a370c89ef3fe23f9f2d"
+      }
+    },
+    {
+      "name": "superslice",
+      "version": "1.0.0",
+      "checksum": "ab16ced94dbd8a46c82fd81e3ed9a8727dac2977ea869d217bcc4ea1f122e81f",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/superslice/superslice-1.0.0.crate",
+      "license": "Apache-2.0",
+      "noticeSHA256": {
+        "LICENCE": "5ad8c213095c573921d7388edf93f6a9f54490b8ebf3b165ae8ef1947cf70846"
+      }
+    },
+    {
+      "name": "typenum",
+      "version": "1.20.1",
+      "checksum": "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/typenum/typenum-1.20.1.crate",
+      "license": "MIT OR Apache-2.0",
+      "noticeSHA256": {
+        "LICENSE": "db11fec9946737df39ca3898d9cd8c10ec6f6c3a884a6802b0ad0b81b4e8f23a",
+        "LICENSE-APACHE": "516b24e051bf5630880ebbd55c40a25ce9552ebaf8970a53e8976eb70e522406",
+        "LICENSE-MIT": "a825bd853ab71619a4923d7b4311221427848070ff44d990da39b0b274c1683f"
+      }
+    },
+    {
+      "name": "zerocopy",
+      "version": "0.8.53",
+      "checksum": "75726053136156d419e285b9b7eddaaea9e3fea6ce32eed44a89901f0bd98de1",
+      "sourceLock": [
+        "NeMo Cargo.lock"
+      ],
+      "url": "https://static.crates.io/crates/zerocopy/zerocopy-0.8.53.crate",
+      "license": "BSD-2-Clause OR Apache-2.0 OR MIT",
+      "noticeSHA256": {
+        "LICENSE-APACHE": "9d185ac6703c4b0453974c0d85e9eee43e6941009296bb1f5eb0b54e2329e9f3",
+        "LICENSE-BSD": "83c1763356e822adde0a2cae748d938a73fdc263849ccff6b27776dff213bd32",
+        "LICENSE-MIT": "1a2f5c12ddc934d58956aa5dbdd3255fe55fd957633ab7d0d39e4f0daa73f7df"
+      }
+    }
+  ],
+  "archiveArchitectures": [
+    "arm64",
+    "x86_64"
+  ],
+  "rustVersion": "1.100.0",
+  "toolchainNotices": {
+    "COPYRIGHT": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+    "LICENSE-MIT": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+    "LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+    "library/compiler-builtins/LICENSE.txt": "ab6eec6caf0fa5775e411c7a8bc6a45c4ef2956b0980b157ab74fc5cd62a928b"
+  }
+}

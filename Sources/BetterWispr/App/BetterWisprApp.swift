@@ -1,10 +1,13 @@
 // Modified for ScribWave. See NOTICE.
 import AppKit
 import BetterWisprCore
+import CoreServices
 import SwiftUI
 
 struct BetterWisprApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         Window(ScribWaveIdentity.name, id: "dashboard") {
@@ -23,6 +26,7 @@ struct BetterWisprApp: App {
             }
             .frame(minWidth: 760, minHeight: 520)
             .environment(\.appTheme, delegate.model.settings.theme)
+            .modifier(DashboardOpenRoute(delegate: delegate))
             .animation(.easeInOut(duration: 0.4), value: delegate.model.needsOnboarding)
         }
         .defaultSize(width: 920, height: 680)
@@ -30,7 +34,7 @@ struct BetterWisprApp: App {
             SidebarCommands()
             CommandGroup(after: .appInfo) {
                 ProjectUpdateButton(updater: delegate.model.updater)
-                ProjectWindowButton(.contributors)
+                ProjectCreditsButton(model: delegate.model)
                 ProjectWindowButton(.history)
             }
             CommandGroup(after: .saveItem) {
@@ -49,31 +53,46 @@ struct BetterWisprApp: App {
                 WelcomeGuideButton(model: delegate.model)
             }
         }
-        Window(ProjectWindow.contributors.title, id: ProjectWindow.contributors.rawValue) {
-            ContributorsView()
+        .onChange(of: scenePhase, initial: true) {
+            delegate.connectDashboard { [openWindow] in
+                openWindow(id: "dashboard")
+                NSApplication.shared.activate(ignoringOtherApps: true)
+            }
         }
-        .defaultSize(width: 560, height: 600)
-        .commandsRemoved()
 
         Window(ProjectWindow.history.title, id: ProjectWindow.history.rawValue) {
             ReleaseHistoryView(updater: delegate.model.updater)
         }
         .defaultSize(width: 640, height: 640)
         .commandsRemoved()
+    }
+}
 
-        MenuBarExtra {
-            MenuContents(model: delegate.model)
-        } label: {
-            Label {
-                Text(ScribWaveIdentity.name)
-            } icon: {
-                if delegate.model.phase == .recording {
-                    Image(systemName: "mic.fill")
-                } else {
-                    Image(nsImage: BrandGlyph.menuBarImage)
-                }
+private struct DashboardOpenRoute: ViewModifier {
+    let delegate: AppDelegate
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+        content.onAppear {
+            delegate.connectDashboard { [openWindow] in
+                openWindow(id: "dashboard")
+                NSApplication.shared.activate(ignoringOtherApps: true)
             }
         }
+    }
+}
+
+private struct ProjectCreditsButton: View {
+    let model: AppModel
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button(L10n.tr("Contributors")) {
+            model.selectedPage = .about
+            openWindow(id: "dashboard")
+            NSApplication.shared.activate(ignoringOtherApps: true)
+        }
+        .disabled(model.needsOnboarding)
     }
 }
 
@@ -88,81 +107,6 @@ private struct WelcomeGuideButton: View {
             NSApplication.shared.activate(ignoringOtherApps: true)
         }
         .disabled(model.needsOnboarding)
-    }
-}
-
-private struct MenuContents: View {
-    let model: AppModel
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some View {
-        Text(status)
-        Button { model.toggleRecording() } label: {
-            Text(model.phase == .recording ? L10n.tr("Finish Dictation") : L10n.tr("Start Dictation"))
-            Text(model.settings.shortcut.displayName)
-        }
-        .disabled(model.phase == .preparing || model.phase == .transcribing)
-        if model.isBusy { Button(L10n.tr("Cancel")) { model.cancelRecording() } }
-        Menu {
-            TranslationLanguageChoices(selection: model.nextTranslationLanguage, select: model.setNextTranslationLanguage)
-        } label: {
-            Text(model.nextTranslationLanguage.map {
-                L10n.tr("Translate next dictation to %@", TranslationLanguageChoices.name(for: $0))
-            } ?? L10n.tr("Translate next dictation"))
-        }
-        Toggle(L10n.tr("Voice translation commands"), isOn: Binding(
-            get: { model.settings.voiceTranslationCommands },
-            set: { model.setVoiceTranslationCommands($0) }
-        ))
-        Button(model.meetings.capturingID == nil ? L10n.tr("Start Meeting Notes") : L10n.tr("Stop Meeting")) {
-            guard model.meetings.capturingID == nil else { return model.meetings.stop() }
-            model.startNotetaker()
-        }
-        Divider()
-        Picker(L10n.tr("Model"), selection: Binding(
-            get: { model.selectedModel.id },
-            set: { id in
-                if let speechModel = model.models.first(where: { $0.id == id }) { model.selectModel(speechModel) }
-            }
-        )) {
-            ForEach(model.models.filter(model.isModelInstalled)) { speechModel in
-                Text(speechModel.localizedName).tag(speechModel.id)
-            }
-        }
-        .disabled(model.isBusy)
-        MicrophonePicker(model: model) { Text(L10n.tr("Microphone")) }
-        Divider()
-        Button(L10n.tr("Open Dashboard"), action: openDashboard)
-        Button(L10n.tr("Settings…")) {
-            model.selectedPage = .settings
-            openDashboard()
-        }
-        .keyboardShortcut(",")
-        if let version = model.updater.pendingVersion {
-            Button(L10n.tr("Install ScribWave %@…", String(version))) { model.updater.installUpdate() }
-        } else {
-            ProjectUpdateButton(updater: model.updater)
-        }
-        ProjectWindowButton(.contributors)
-        ProjectWindowButton(.history)
-        Divider()
-        Button(L10n.tr("Quit ScribWave")) { NSApplication.shared.terminate(nil) }.keyboardShortcut("q")
-    }
-
-    private var status: String {
-        switch model.phase {
-        case .recording: L10n.tr("Listening…")
-        case .transcribing: model.statusMessage.isEmpty ? L10n.tr("Transcribing…") : model.statusMessage
-        case .preparing: L10n.tr("Preparing…")
-        case .asking: L10n.tr("Waiting for your answer…")
-        case .translationFailed: L10n.tr("Couldn’t translate dictation")
-        case .idle, .failed, .unpasted, .cancelled, .completed, .sending: L10n.tr("ScribWave: Ready")
-        }
-    }
-
-    private func openDashboard() {
-        openWindow(id: "dashboard")
-        NSApplication.shared.activate(ignoringOtherApps: true)
     }
 }
 
@@ -201,7 +145,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     private var capsule: CapsuleController?
     private var notetaker: NotetakerController?
+    private var statusMenu: StatusMenuController?
     private var started = false
+    private var dashboardRequested = false
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         model.applyDockVisibility()
@@ -209,7 +155,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         start()
-        if model.settings.showInDock { NSApplication.shared.activate(ignoringOtherApps: true) }
+    }
+
+    func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
+        guard Self.isInteractiveOpen(NSAppleEventManager.shared().currentAppleEvent) else { return false }
+        requestDashboard()
+        return true
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        requestDashboard()
+        return false
+    }
+
+    static func isInteractiveOpen(_ event: NSAppleEventDescriptor?) -> Bool {
+        guard let event, event.eventClass == AEEventClass(kCoreEventClass),
+              event.eventID == AEEventID(kAEOpenApplication) else { return false }
+        let launchReason = event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue
+        for backgroundReason in [AEKeyword(keyAELaunchedAsLogInItem), AEKeyword(keyAELaunchedAsServiceItem)] {
+            if event.paramDescriptor(forKeyword: backgroundReason) != nil || launchReason == backgroundReason {
+                return false
+            }
+        }
+        return true
+    }
+
+    func connectDashboard(_ open: @escaping () -> Void) {
+        model.onShowDashboard = open
+        if dashboardRequested { requestDashboard() }
+    }
+
+    private func requestDashboard() {
+        dashboardRequested = model.onShowDashboard == nil
+        model.onShowDashboard?()
     }
 
     func start() {
@@ -222,6 +200,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notetaker = NotetakerController(model: model)
         model.onShowNotetaker = { [weak self] in self?.notetaker?.show($0) }
         model.startDictationShortcut()
+        let menu = StatusMenuController(model: model, openDashboard: { [weak self] in self?.requestDashboard() })
+        menu.start()
+        statusMenu = menu
         capsule?.update()
     }
 

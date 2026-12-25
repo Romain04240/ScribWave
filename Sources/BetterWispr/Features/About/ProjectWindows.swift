@@ -1,15 +1,13 @@
-// ScribWave adds dedicated windows for project credits and release history.
+// ScribWave adds a dedicated window for release history.
 import AppKit
 import BetterWisprCore
 import SwiftUI
 
 enum ProjectWindow: String {
-    case contributors
     case history = "release-history"
 
     var title: String {
         switch self {
-        case .contributors: L10n.tr("Contributors")
         case .history: L10n.tr("What’s New")
         }
     }
@@ -19,13 +17,17 @@ struct ProjectWindowButton: View {
     let window: ProjectWindow
     @Environment(\.openWindow) private var openWindow
 
-    init(_ window: ProjectWindow) { self.window = window }
+    init(_ window: ProjectWindow) {
+        self.window = window
+    }
 
     var body: some View {
-        Button(window.title) {
-            openWindow(id: window.rawValue)
-            NSApplication.shared.activate(ignoringOtherApps: true)
-        }
+        Button(window.title, action: open)
+    }
+
+    private func open() {
+        openWindow(id: window.rawValue)
+        NSApplication.shared.activate(ignoringOtherApps: true)
     }
 }
 
@@ -43,32 +45,6 @@ struct ProjectUpdateButton: View {
             }
         }
         .disabled(updater.isConfigured && !updater.canCheckForUpdates)
-    }
-}
-
-struct ContributorsView: View {
-    var body: some View {
-        Form {
-            Section(L10n.tr("Original author")) {
-                ForEach(ContributorCredits.original) { credit in creditRow(credit) }
-            }
-            Section {
-                Text(L10n.tr("These credits recognize work on the historical BetterWispr project."))
-                    .foregroundStyle(.secondary)
-                ForEach(ContributorCredits.historical) { credit in creditRow(credit) }
-            } header: {
-                Text(L10n.tr("Historical BetterWispr contributors"))
-            }
-            Section(L10n.tr("ScribWave contributors")) {
-                ForEach(ContributorCredits.scribWave) { credit in creditRow(credit) }
-            }
-        }
-        .formStyle(.grouped)
-        .frame(minWidth: 380, minHeight: 360)
-    }
-
-    private func creditRow(_ credit: ContributorCredit) -> some View {
-        Link(credit.name, destination: credit.source)
     }
 }
 

@@ -1,2 +1,2 @@
 En développement
-La première version de ScribWave est en préparation. Cette version de travail introduit une identité et un espace de données indépendants, ainsi que des fenêtres dédiées aux crédits et à l’historique des mises à jour.
+La première version de ScribWave est en préparation. Cette version de travail introduit une identité et un espace de données indépendants, ainsi que des crédits dans À propos et une fenêtre dédiée à l’historique des mises à jour.

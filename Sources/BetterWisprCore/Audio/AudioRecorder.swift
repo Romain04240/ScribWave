@@ -65,13 +65,16 @@ public final class AudioRecorder {
     private var progress: AudioCaptureProgress?
     private var recordingURL: URL?
     private var starting = false
+    private var finishing = false
     private var recordingID: UUID?
     private var meter = VoiceLevelMeter()
-    private var digitalSilence = DigitalSilence()
-    private var restartedSilentInput = false
     private var mainThreadLag: TimeInterval = 0
 
-    public init() {}
+    private let microphoneAuthorization: MicrophoneAuthorization
+
+    public init(microphoneAuthorization: MicrophoneAuthorization = .system) {
+        self.microphoneAuthorization = microphoneAuthorization
+    }
 
     /// `onSamples` receives 16 kHz mono copies of each buffer on the capture worker; the recorded file is unchanged.
     public func start(onSamples: (@Sendable ([Float]) -> Void)? = nil) async throws {
@@ -80,12 +83,7 @@ public final class AudioRecorder {
         defer { starting = false }
         let id = UUID()
         recordingID = id
-        let allowed: Bool
-        switch AVCaptureDevice.authorizationStatus(for: .audio) {
-        case .authorized: allowed = true
-        case .notDetermined: allowed = await AVCaptureDevice.requestAccess(for: .audio)
-        default: allowed = false
-        }
+        let allowed = await microphoneAuthorization.authorize()
         try Task.checkCancellation()
         guard recordingID == id else { throw CancellationError() }
         guard allowed else { throw AudioRecordingError.permissionDenied }
@@ -107,10 +105,21 @@ public final class AudioRecorder {
         }
     }
 
+    /// Enables dropout reporting once the dictation UI is ready to handle an interrupted recording.
+    public func watchForDictationInputLoss() {
+        writer?.watchForBluetoothDropouts()
+    }
+
+    /// Hands ownership of any interruption to finish before the caller changes its recording phase.
+    public func prepareToFinish() {
+        finishing = true
+        inputObserver?.cancel()
+    }
+
     /// Completes the in-flight audio buffer before finalizing a normal dictation.
     public func finish() async throws -> RecordedAudio {
         guard let id = recordingID, let progress, writer != nil else { throw AudioRecordingError.notRecording }
-        inputObserver?.cancel()
+        prepareToFinish()
         do {
             try await progress.wait(through: ProcessInfo.processInfo.systemUptime)
             guard recordingID == id else { throw CancellationError() }
@@ -193,10 +202,10 @@ public final class AudioRecorder {
         let capture = progress.begin()
         let tap = tap
         inputObserver?.observeDevice(input.deviceID)
-        digitalSilence = DigitalSilence()
+        writer.beginInput(isBluetooth: AudioInputs.isBluetooth(input.deviceID))
         try await input.start { @Sendable [weak self] buffer, time in
             let end = AudioCaptureProgress.endTime(time, frames: buffer.frameLength, sampleRate: sampleRate)
-            let loudness = writer.write(buffer)
+            let (loudness, signal) = writer.writeMonitored(buffer)
             let atLimit = writer.reachedFrameLimit
             tap?.receive(buffer)
             progress.receive(through: end, generation: capture)
@@ -205,7 +214,17 @@ public final class AudioRecorder {
             Task { @MainActor [weak self] in
                 guard let self, self.recordingID == id, progress.generation == capture else { return }
                 self.logMainThreadLag(behind: end)
-                self.restartInputIfSilent(loudness, duration: duration, session: id)
+                if signal == .interrupted, !self.finishing {
+                    self.reportCaptureFailure()
+                    return
+                }
+                if signal == .restart, !self.finishing {
+                    Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "MicrophoneCapture").notice("Restarting input after 2s of digital silence")
+                    Task { @MainActor [weak self] in
+                        guard progress.generation == capture else { return }
+                        await self?.followMicrophone(session: id, restarting: true)
+                    }
+                }
                 let values = loudness.map { self.meter.update(rms: $0, over: step) }
                 self.onLevel?(VoiceLevels(values: values, start: .now.addingTimeInterval(-step * Double(max(0, values.count - 1))), step: step))
                 if atLimit { self.onFrameLimit?() }
@@ -231,30 +250,37 @@ public final class AudioRecorder {
         mainThreadLag = max(mainThreadLag, lag)
     }
 
-    /// Restarts once when AirPods, taken over from another device just after capture starts, send only exact zeros.
-    private func restartInputIfSilent(_ loudness: [Float], duration: TimeInterval, session id: UUID) {
-        guard !restartedSilentInput, digitalSilence.reaches(2, after: loudness, over: duration) else { return }
-        restartedSilentInput = true
-        Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "MicrophoneCapture").notice("Restarting input after 2s of digital silence")
-        Task { await followMicrophone(session: id, restarting: true) }
-    }
-
     /// Audio Queue converts native rate changes itself.
     private func followMicrophone(session id: UUID, restarting: Bool = false) async {
-        guard recordingID == id, !changingInput else { return }
+        guard recordingID == id, !changingInput, !finishing else { return }
         guard restarting || input?.isRunning != true || AudioInputs.resolve(microphone)?.id != device?.id else { return }
         haltMicrophone()
+        if writer?.inputInterrupted == true {
+            reportCaptureFailure()
+            return
+        }
         do {
             try await runMicrophone(session: id)
         } catch {
             guard recordingID == id else { return }
             recoveryError = error
             recoveryAttempts += 1
+            guard !finishing else { return }
             if recoveryAttempts < 3 {
                 inputObserver?.scheduleCheck()
             } else {
-                do { _ = try stopKeepingAudio() } catch { onError?(error) }
+                reportCaptureFailure()
             }
+        }
+    }
+
+    private func reportCaptureFailure() {
+        do {
+            let audio = try stopKeepingAudio()
+            try? FileManager.default.removeItem(at: audio.url)
+        } catch {
+            if let onError { onError(error) }
+            else { (error as? RecordingInterruption)?.discardAudio() }
         }
     }
 
@@ -273,8 +299,7 @@ public final class AudioRecorder {
         progress = nil
         recoveryAttempts = 0
         recoveryError = nil
-        digitalSilence = DigitalSilence()
-        restartedSilentInput = false
+        finishing = false
         mainThreadLag = 0
         writer = nil
         tap = nil
@@ -284,14 +309,45 @@ public final class AudioRecorder {
     }
 }
 
-/// Measures exact digital silence from an input's start; any real microphone's noise floor ends it for good.
-struct DigitalSilence {
-    private var elapsed: TimeInterval? = 0
+/// A single startup retry, then Bluetooth dropout detection based on consecutive exact-zero samples.
+struct InputSignalMonitor {
+    enum Action: Equatable { case restart, interrupted }
 
-    mutating func reaches(_ limit: TimeInterval, after loudness: [Float], over duration: TimeInterval) -> Bool {
-        guard !loudness.isEmpty, let elapsed else { return false }
-        self.elapsed = loudness.allSatisfy { $0 == 0 } ? elapsed + duration : nil
-        return (self.elapsed ?? 0) >= limit
+    var watchesBluetoothDropouts = false
+    private var bluetooth = false
+    private var heardSignal = false
+    private var restarted = false
+    private var silentFrames = 0
+    private(set) var action: Action?
+
+    mutating func beginInput(isBluetooth: Bool) {
+        bluetooth = isBluetooth
+        heardSignal = false
+        silentFrames = 0
+        action = nil
+    }
+
+    mutating func observe(_ slices: [(frames: Int, rms: Float)], limit: Int) -> Action? {
+        guard action == nil else { return nil }
+        let watchesDropouts = bluetooth && watchesBluetoothDropouts
+        for slice in slices {
+            guard slice.rms == 0 else {
+                heardSignal = true
+                silentFrames = 0
+                continue
+            }
+            guard watchesDropouts || (!heardSignal && !restarted) else { continue }
+            silentFrames += slice.frames
+            guard silentFrames >= limit else { continue }
+            if !heardSignal, !restarted {
+                restarted = true
+                action = .restart
+            } else {
+                action = .interrupted
+            }
+            return action
+        }
+        return nil
     }
 }
 
@@ -382,6 +438,7 @@ final class RecordingWriter: @unchecked Sendable {
     private var activeFrames: AVAudioFramePosition = 0
     private var maximumRMS: Float = 0
     private var error: (any Error)?
+    private var inputSignal = InputSignalMonitor()
     private let formatter = FormatConverter()
     let sampleRate: Double
     private let threshold: Float
@@ -395,26 +452,44 @@ final class RecordingWriter: @unchecked Sendable {
     }
 
     var reachedFrameLimit: Bool { lock.withLock { frames >= frameLimit } }
+    var inputInterrupted: Bool { lock.withLock { inputSignal.action == .interrupted } }
 
-    func write(_ input: AVAudioPCMBuffer) -> [Float] {
+    func beginInput(isBluetooth: Bool) {
+        lock.withLock { inputSignal.beginInput(isBluetooth: isBluetooth) }
+    }
+
+    func watchForBluetoothDropouts() {
+        lock.withLock { inputSignal.watchesBluetoothDropouts = true }
+    }
+
+    func write(_ input: AVAudioPCMBuffer) -> [Float] { write(input, monitorsSignal: false).0 }
+
+    func writeMonitored(_ input: AVAudioPCMBuffer) -> ([Float], InputSignalMonitor.Action?) {
+        write(input, monitorsSignal: true)
+    }
+
+    private func write(_ input: AVAudioPCMBuffer, monitorsSignal: Bool) -> ([Float], InputSignalMonitor.Action?) {
         lock.lock()
         defer { lock.unlock() }
-        guard let file, error == nil, frames < frameLimit, input.frameLength > 0 else { return [] }
+        guard let file, error == nil, frames < frameLimit, input.frameLength > 0 else { return ([], nil) }
         let buffer: AVAudioPCMBuffer
         do {
             buffer = try formatter.convert(input, to: file.processingFormat)
-            guard buffer.frameLength > 0 else { return [] }
+            guard buffer.frameLength > 0 else { return ([], nil) }
             try file.write(from: buffer)
         } catch {
             self.error = error
-            return []
+            return ([], nil)
         }
         let length = Int(buffer.frameLength)
         frames += AVAudioFramePosition(length)
         let slices = VoiceLevelMeter.slices(of: buffer)
         maximumRMS = max(maximumRMS, slices.map(\.rms).max() ?? 0)
         for slice in slices where slice.rms >= threshold { activeFrames += AVAudioFramePosition(slice.frames) }
-        return slices.map(\.rms)
+        // Finalization takes this same lock, so it sees the failure even if the UI callback is still queued.
+        let signal = monitorsSignal ? inputSignal.observe(slices, limit: Int((2 * sampleRate).rounded(.up))) : nil
+        if signal == .interrupted { error = AudioRecordingError.inputStalled }
+        return (slices.map(\.rms), signal)
     }
 
     func finish() -> (duration: TimeInterval, hasSpeech: Bool, error: (any Error)?) {

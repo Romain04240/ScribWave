@@ -5,6 +5,7 @@ import SwiftUI
 struct AboutView: View {
     @Bindable var updater: AppUpdater
     let shortcut: DictationShortcut
+    var displayedVersion: String = AboutView.version
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? L10n.tr("Development")
     private let repository = ScribWaveIdentity.repository
 
@@ -14,7 +15,7 @@ struct AboutView: View {
                 VStack(spacing: 10) {
                     BrandMark(size: 72)
                     Text(ScribWaveIdentity.name).font(.title.weight(.semibold))
-                    Text(L10n.tr("Version %@", String(Self.version)))
+                    Text(L10n.tr("Version %@", displayedVersion))
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                     Text(L10n.tr("Dictation for your Mac. Press %@ in any app, speak, and your words appear where you’re typing. Speech runs on this Mac by default. Choosing an API connection or Codex subscription transcription sends audio to that provider.", String(shortcut.displayName)))
@@ -25,6 +26,8 @@ struct AboutView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
             }
+
+            contributors
 
             Section {
                 if updater.isConfigured {
@@ -63,12 +66,48 @@ struct AboutView: View {
                 Text(L10n.tr("ScribWave is a free community project. The maintained app source is licensed under GPL version 3 only."))
                     .foregroundStyle(.secondary)
             }
-
-            Section(L10n.tr("Credits")) {
-                ProjectWindowButton(.contributors)
-            }
         }
         .formStyle(.grouped)
         .toggleStyle(.switch)
+    }
+
+    private var contributors: some View {
+        Section {
+            Text(L10n.tr("The following people contributed to BetterWispr. The links identify the work inherited by ScribWave and other contributions from BetterWispr’s history."))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            ForEach(ContributorCredits.all) { credit in
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(credit.name)
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(credit.contributions) { contribution in
+                        contributionRow(contribution, contributor: credit.name)
+                    }
+                }
+                .padding(.vertical, 3)
+            }
+        } header: {
+            Text(L10n.tr("Contributors"))
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    private func contributionRow(_ contribution: ContributorCredit.Contribution, contributor: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L10n.tr(contribution.summary))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(contribution.inherited ? L10n.tr("Inherited source") : L10n.tr("BetterWispr history"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 6)
+            Link(contribution.reference, destination: contribution.source)
+                .font(.callout.monospacedDigit())
+                .accessibilityLabel(L10n.tr("Contribution %@ by %@", contribution.reference, contributor))
+        }
     }
 }

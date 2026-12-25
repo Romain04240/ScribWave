@@ -46,3 +46,18 @@ private func catalogModel(_ id: String) throws -> SpeechModel {
     #expect(!apple.isUnavailable(appleSpeechAvailable: true))
     #expect(others.allSatisfy { !$0.isUnavailable(appleSpeechAvailable: false) })
 }
+
+@MainActor @Test func onboardingPracticeExplainsMissingModelAndMicrophone() throws {
+    let parakeet = try catalogModel("parakeet-ultra")
+    let apple = try catalogModel("apple")
+    #expect(OnboardingView.practiceReadiness(selected: parakeet, isInstalled: false,
+                                             appleSpeechAvailable: true, microphoneGranted: true) == .chooseModel)
+    #expect(OnboardingView.practiceReadiness(selected: apple, isInstalled: true,
+                                             appleSpeechAvailable: false, microphoneGranted: true) == .chooseModel)
+    #expect(OnboardingView.practiceReadiness(selected: .codex, isInstalled: true,
+                                             appleSpeechAvailable: true, microphoneGranted: true) == .chooseModel)
+    #expect(OnboardingView.practiceReadiness(selected: parakeet, isInstalled: true,
+                                             appleSpeechAvailable: false, microphoneGranted: false) == .needsMicrophone)
+    #expect(OnboardingView.practiceReadiness(selected: parakeet, isInstalled: true,
+                                             appleSpeechAvailable: false, microphoneGranted: true) == .ready)
+}

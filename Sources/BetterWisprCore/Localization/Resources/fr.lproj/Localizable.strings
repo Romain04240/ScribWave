@@ -1299,10 +1299,6 @@
 
 /* ScribWave project windows */
 "Contributors" = "Contributeurs";
-"Original author" = "Auteur initial";
-"These credits recognize work on the historical BetterWispr project." = "Ces crédits reconnaissent les contributions au projet historique BetterWispr.";
-"Historical BetterWispr contributors" = "Contributeurs historiques de BetterWispr";
-"ScribWave contributors" = "Contributeurs de ScribWave";
 "ScribWave releases" = "Versions de ScribWave";
 "BetterWispr release archive" = "Archives des versions de BetterWispr";
 "Release notes are unavailable in this build." = "Les notes de version sont indisponibles dans cette version de travail.";
@@ -1310,3 +1306,200 @@
 "ScribWave is a free community project. The maintained app source is licensed under GPL version 3 only." = "ScribWave est un projet communautaire gratuit. Le code source maintenu de l’application est sous GPL version 3 seule.";
 "ScribWave does not send usage telemetry." = "ScribWave n’envoie aucune télémétrie d’usage.";
 "ScribWave" = "ScribWave";
+
+/* Local workspace migration */
+"Import from BetterWispr…" = "Importer depuis BetterWispr…";
+"Import from BetterWispr" = "Importer depuis BetterWispr";
+"Choose a local BetterWispr workspace.json file. ScribWave will show what can be imported before changing its workspace. The BetterWispr file stays untouched." = "Choisissez un fichier local workspace.json de BetterWispr. ScribWave affiche ce qui peut être importé avant de modifier son espace de données. Le fichier BetterWispr reste intact.";
+"Reading the selected workspace…" = "Lecture de l’espace de données sélectionné…";
+"This import covers dictation history, vocabulary and learned corrections, and compatible preferences at their default values. Meetings, file transcriptions, audio, models, accounts, and keys stay in BetterWispr." = "L’import couvre l’historique des dictées, le vocabulaire et les corrections apprises, ainsi que les préférences compatibles encore à leur valeur par défaut. Les réunions, les transcriptions de fichiers, l’audio, les modèles, les comptes et les clés restent dans BetterWispr.";
+"Choose Workspace…" = "Choisir un espace de données…";
+"Restore Before Import…" = "Restaurer l’état avant l’import…";
+"Import Selected" = "Importer la sélection";
+"Restore ScribWave’s workspace?" = "Restaurer l’espace de données de ScribWave ?";
+"Restore Workspace" = "Restaurer l’espace de données";
+"ScribWave will restore the workspace saved just before this import." = "ScribWave restaurera son espace de données tel qu’il était avant cet import.";
+"New %@ · Already present %@ · Kept existing %@" = "Nouveaux %@ · Déjà présents %@ · Valeurs conservées %@";
+"Import complete. A verified backup can restore ScribWave to its previous state until the workspace changes." = "Import terminé. Une sauvegarde vérifiée permet de revenir à l’état précédent tant que l’espace de données reste inchangé.";
+"Everything selected is already present or kept in ScribWave." = "Les éléments sélectionnés sont déjà présents ou la version existante a été conservée.";
+"ScribWave’s workspace was restored." = "L’espace de données de ScribWave a été restauré.";
+"ScribWave could not access or write the workspace. No import or restore was completed." = "ScribWave n’a pas pu accéder à l’espace de données ou y écrire. L’import ou la restauration a été interrompu.";
+"Vocabulary and learned corrections" = "Vocabulaire et corrections apprises";
+"Dictation history" = "Historique des dictées";
+"Compatible preferences" = "Préférences compatibles";
+"Choose the BetterWispr workspace.json file." = "Choisissez le fichier workspace.json de BetterWispr.";
+"Choose a workspace outside ScribWave’s data folder." = "Choisissez un espace de données situé hors du dossier de ScribWave.";
+"Choose a regular local workspace file and folders without links." = "Choisissez un fichier local ordinaire, dans un dossier sans lien symbolique.";
+"This BetterWispr workspace format is unsupported." = "Ce format d’espace de données BetterWispr n’est pas pris en charge.";
+"This file is not a complete BetterWispr workspace." = "Ce fichier ne contient pas un espace de données BetterWispr complet.";
+"ScribWave’s saved workspace could not be read. Restore it separately before importing." = "L’espace de données de ScribWave est illisible. Restaurez-le séparément avant l’import.";
+"ScribWave’s workspace changed. Open a new preview or reopen ScribWave if the problem persists." = "L’espace de données de ScribWave a changé. Ouvrez un nouvel aperçu ou relancez ScribWave si le problème persiste.";
+"A workspace file changed while it was being read. Try again." = "Un fichier de l’espace de données a changé pendant la lecture. Réessayez.";
+"This workspace exceeds the 64 MB import limit." = "Cet espace de données dépasse la limite d’import de 64 Mo.";
+"ScribWave’s history settings would discard imported dictations. Review those settings or skip history." = "Les réglages de l’historique entraîneraient la suppression de dictées importées. Vérifiez ces réglages ou laissez l’historique décoché.";
+"There is no import backup for the current workspace." = "Il n’existe aucune sauvegarde d’import pour l’état actuel de cet espace de données.";
+"The import backup could not be verified." = "La sauvegarde d’import n’a pas pu être vérifiée.";
+"Finish the current dictation and save any pending text before importing or restoring." = "Terminez la dictée en cours et enregistrez le texte en attente avant d’importer ou de restaurer.";
+
+/* Microphone permission actions */
+"Requesting Microphone Access…" = "Demande d’accès au microphone…";
+"Open Microphone Settings" = "Ouvrir les réglages du microphone";
+"Microphone Access Restricted" = "Accès au microphone restreint";
+
+/* Workspace discovery and onboarding feedback */
+"Import complete" = "Import terminé";
+"Import report and restore…" = "Bilan de l’import et restauration…";
+"Preview a workspace to see what can be imported. BetterWispr’s file stays untouched." = "Prévisualisez un espace de données pour voir ce qui peut être importé. Le fichier BetterWispr reste intact.";
+"No workspace was found in BetterWispr’s usual location." = "Aucun espace de données trouvé à l’emplacement habituel de BetterWispr.";
+"BetterWispr workspace found" = "Espace BetterWispr détecté";
+"BetterWispr workspaces found" = "Espaces BetterWispr détectés";
+"Preview" = "Prévisualiser";
+"Preview workspace at %@" = "Prévisualiser l’espace de données %@";
+"Choose a workspace.json file…" = "Choisir un fichier workspace.json…";
+"Choose what to import" = "Choisir les éléments à importer";
+"A verified backup is available to restore the workspace until it changes." = "La sauvegarde vérifiée permet de restaurer l’espace ScribWave tant qu’il n’a pas changé.";
+"Added %@ · Skipped %@" = "Ajouts %@ · Éléments ignorés %@";
+"Added %@ · Already present %@ · Kept existing %@" = "Ajouts %@ · Déjà présents %@ · Données existantes conservées %@";
+"In System Settings → Privacy & Security → Accessibility, enable ScribWave. If it isn’t listed, add the ScribWave app you opened." = "Dans Réglages Système → Confidentialité et sécurité → Accessibilité, autorisez ScribWave. Si l’app ne figure pas dans la liste, ajoutez la copie de ScribWave que vous avez ouverte.";
+"Choose an available local speech model, download one, or finish setup and try later." = "Choisissez un modèle de dictée local déjà disponible, téléchargez-en un ou terminez la configuration pour essayer plus tard.";
+"Allow microphone access to try dictation." = "Autorisez le microphone pour essayer la dictée.";
+"Choose a speech model…" = "Choisir un modèle de dictée…";
+"Finish without trying" = "Terminer sans essayer";
+
+/* Onboarding import rollback */
+"Could not save onboarding progress" = "Impossible d’enregistrer la progression de l’accueil";
+"You can restore this import after continuing setup. New dictations, vocabulary edits or changes to other settings can make the backup unavailable." = "Vous pouvez annuler cet import après avoir poursuivi la configuration. Une nouvelle dictée ou une modification du vocabulaire ou des autres réglages peut rendre la sauvegarde indisponible.";
+
+/* ScribWave interface */
+"Bring over history, vocabulary and compatible settings." = "Importez l’historique, le vocabulaire et les réglages compatibles.";
+"Close" = "Fermer";
+"Dictation" = "Dictée";
+"Text copied" = "Texte copié";
+"Automatic paste unavailable" = "Collage automatique indisponible";
+"Allow Accessibility for automatic paste, or paste now with ⌘V." = "Autorisez ScribWave dans Accessibilité pour le collage automatique, ou collez avec ⌘V.";
+"Text copied. Automatic paste unavailable. Press Command V to paste it." = "Texte copié. Collage automatique indisponible. Appuyez sur Commande V pour coller.";
+"Click where the text should go, then paste with ⌘V." = "Cliquez à l’endroit souhaité, puis collez avec ⌘V.";
+"Copy again" = "Recopier";
+"Text copied. Paste into your app with ⌘V." = "Texte copié. Collez-le dans votre app avec ⌘V.";
+"Workspace location" = "Emplacement de l’espace de travail";
+
+/* ScribWave vocabulary and credits */
+"Correct the name ScribWave" = "Corriger le nom ScribWave";
+"Corrects “ScreamWave” and “scriptwave” to “ScribWave” in dictation. On by default. Your vocabulary takes priority." = "Corrige « ScreamWave » et « scriptwave » en « ScribWave » dans les dictées. Activé par défaut. Votre vocabulaire est prioritaire.";
+"The following people contributed to BetterWispr. The links identify the work inherited by ScribWave and other contributions from BetterWispr’s history." = "Les personnes ci-dessous ont contribué à BetterWispr. Les liens distinguent les contributions reprises dans la base de ScribWave et les autres travaux historiques de BetterWispr.";
+"Inherited source" = "Base héritée";
+"BetterWispr history" = "Historique BetterWispr";
+"Contribution %@ by %@" = "Contribution %@ de %@";
+"Optional Claude Code sign-in for notes" = "Connexion facultative via Claude Code pour les notes";
+"Recovery of dictations after a failed transcription or quit" = "Récupération des dictées après un échec de transcription ou une fermeture";
+"Music mode for coding sessions" = "Mode musique pour les sessions de programmation";
+"Cohere Transcribe 2 and Transcribe 2 Nano support" = "Prise en charge de Cohere Transcribe 2 et Transcribe 2 Nano";
+"Seven settings tabs and a refreshed main window" = "Sept onglets de réglages et refonte de la fenêtre principale";
+"Optional final period removal for dictation in any language" = "Suppression facultative du point final dans toutes les langues de dictée";
+"Microphone mute while taking meeting notes" = "Coupure du microphone pendant la prise de notes de réunion";
+"Two-modifier dictation shortcuts" = "Raccourcis de dictée avec deux touches de modification";
+"A setting to show or hide the Dock icon" = "Réglage d’affichage de l’icône dans le Dock";
+"Automatic deletion of dictation history after a chosen period" = "Suppression automatique de l’historique des dictées après un délai choisi";
+"Dictation with a Codex subscription" = "Transcription des dictées avec un abonnement Codex";
+"Conversion of spoken numbers to digits across languages" = "Conversion des nombres dictés en chiffres dans plusieurs langues";
+"Transcription and editing while dictation is still recording" = "Transcription et édition pendant l’enregistrement de la dictée";
+"Stopping live audio conversion at the sample limit" = "Arrêt de la conversion audio en direct à la limite d’échantillons";
+"Teams call detection on Core Audio I/O changes" = "Détection des appels Teams lors des changements d’entrées et sorties Core Audio";
+"Created the original BetterWispr application" = "Création de l’application BetterWispr d’origine";
+"Showing Apple Speech only when it is available" = "Affichage d’Apple Speech uniquement lorsqu’il est disponible";
+"Co-authored per-app send keys after automatic paste" = "Coécriture des raccourcis d’envoi par application après le collage automatique";
+"Optional Return key after pasting into a Claude prompt" = "Appui facultatif sur Retour après le collage dans une invite Claude";
+"Muting other apps during dictation" = "Coupure du son des autres applications pendant la dictée";
+"Action to clear saved dictation history" = "Action d’effacement de l’historique des dictées";
+"Multiple dictation triggers and Fn interception" = "Plusieurs déclencheurs de dictée et interception de la touche Fn";
+"French localization and translation tools" = "Localisation française et outils de traduction";
+"On-demand dictation translation and reversible microphone-key shortcut" = "Traduction de dictée à la demande et raccourci réversible avec la touche du microphone";
+"Using Fn alone as the dictation shortcut" = "Utilisation de la touche Fn seule comme raccourci de dictée";
+"Keeping the capsule dark over light backgrounds on macOS 26" = "Maintien de la capsule sombre sur fond clair sous macOS 26";
+"Optional global shortcut to cancel dictation" = "Raccourci global facultatif pour annuler la dictée";
+"Turkish in the spoken-language picker" = "Ajout du turc au sélecteur de langue parlée";
+"Paste not confirmed" = "Collage non confirmé";
+"Check the target app before pasting again." = "Vérifiez l’application cible avant de coller à nouveau.";
+"Check the target app before pasting again. You can copy your dictation here." = "Vérifiez l’application cible avant de coller à nouveau. Vous pouvez copier votre dictée ici.";
+"Allow Accessibility for automatic paste, or copy your dictation." = "Autorisez l’accessibilité pour le collage automatique, ou copiez votre dictée.";
+"Open the dashboard. Right-click for dictation controls." = "Ouvrez le tableau de bord. Faites un clic droit pour les commandes de dictée.";
+"Open dictation menu" = "Ouvrir le menu de dictée";
+"Say the translation language first" = "Dites d’abord la langue de traduction";
+"Begin the dictation with a translation command, then say the message. The opening command sets the target language." = "Commencez la dictée par une commande de traduction, puis dictez le message. La commande initiale définit la langue cible.";
+"Review ScribWave %@ update…" = "Consulter la mise à jour ScribWave %@…";
+"ScribWave %@ is available." = "ScribWave %@ est disponible.";
+"Review update" = "Consulter la mise à jour";
+"Paste shortcut issued" = "Raccourci de collage émis";
+"No paste shortcut was issued." = "Aucun raccourci de collage n’a été émis.";
+"No paste shortcut was issued. Copy your dictation to paste it manually." = "Aucun raccourci de collage n’a été émis. Copiez votre dictée pour la coller manuellement.";
+
+/* Automatic paste setup on macOS 27.3 and later. */
+"Automatic paste across apps" = "Collage automatique dans les apps";
+"ScribWave uses this permission to find the active text field and paste your dictation. macOS grants broader control and data access with this option. You can skip it and copy your dictations manually." = "Cette autorisation permet à ScribWave de repérer le champ actif et d’y coller votre dictée. macOS accorde aussi des droits plus larges sur les apps et les données. Vous pouvez passer cette étape et copier vos dictées manuellement.";
+"Find the permission" = "Trouver l’autorisation";
+"In Privacy & Security, open System & App Protection Override. Click + and choose ScribWave from Applications." = "Dans Confidentialité et sécurité, ouvrez Ignorer les protections du système et des apps. Cliquez sur +, puis choisissez ScribWave dans le dossier Applications.";
+"Choose access across apps" = "Choisir l’accès à l’ensemble des apps";
+"Select Override System Protections. Choose Apps limits access to individual apps and can prompt again." = "Sélectionnez Ignorer les protections du système. L’option Choisir des apps limite l’accès aux apps sélectionnées et peut afficher de nouvelles demandes.";
+"Review and confirm" = "Lire les avertissements et confirmer";
+"Scroll through all five macOS warnings and acknowledge each one if you agree. Click Allow System & App Protection Override and authenticate with your Mac password." = "Faites défiler les cinq avertissements de macOS et validez chacun si vous acceptez. Cliquez ensuite sur Autoriser la dérogation à la protection du système et des apps, puis saisissez le mot de passe de votre Mac.";
+"Already added ScribWave with Choose Apps? Remove only its entry with − and add it again. This replaces the per-app choices." = "Vous avez déjà ajouté ScribWave avec Choisir des apps ? Retirez uniquement son entrée avec −, puis ajoutez-la de nouveau. Cette opération remplace vos choix par app.";
+"Open Privacy & Security" = "Ouvrir Confidentialité et sécurité";
+"View Apple’s illustrated guide" = "Voir le guide illustré d’Apple";
+
+"Check the target app. You can still copy this dictation from the ScribWave menu during this session." = "Vérifiez le champ de destination. Vous pouvez retrouver cette dictée dans le menu ScribWave pendant cette session.";
+"Copy dictation %@ from this session" = "Copier la dictée %@ de cette session";
+"Recover Dictations" = "Récupérer les dictées";
+
+// Paste recovery help
+"Paste help" = "Aide au collage";
+"Check paste access in Paste help, or paste now with ⌘V." = "Vérifiez les autorisations dans Aide au collage, ou collez avec ⌘V.";
+"Paste access is unavailable. Open Paste help or copy your dictation." = "Collage non autorisé. Ouvrez Aide au collage ou copiez votre dictée.";
+"Already listed but paste still fails? Remove only ScribWave with −, add the current app from Applications again, and review the access choice. On macOS, a previously granted entry can stop working after an update. Restart ScribWave if needed and try in an unsent draft." = "ScribWave figure déjà dans la liste mais le collage échoue ? Retirez uniquement son entrée avec −, ajoutez à nouveau l’app actuelle depuis Applications et vérifiez le type d’accès. Une autorisation peut cesser de fonctionner après une mise à jour macOS ou de l’app. Relancez ScribWave si nécessaire et essayez dans un brouillon non envoyé.";
+"First check whether the dictation is already in your target app. If it is not, click the text field and use Copy in the capsule or recovery menu, then press ⌘V." = "Vérifiez d’abord si la dictée apparaît déjà dans l’app cible. Sinon, cliquez dans le champ de texte, utilisez Copier dans la capsule ou le menu de récupération, puis appuyez sur ⌘V.";
+"Check Accessibility access" = "Vérifier l’accès à l’accessibilité";
+"If ScribWave is already enabled and paste still fails, remove only its entry with −, add ScribWave again from Applications, and enable it. Restart the app if needed and test in an unsent draft." = "Si ScribWave est déjà autorisé mais que le collage échoue, retirez uniquement son entrée avec −, ajoutez à nouveau ScribWave depuis Applications et activez-le. Relancez l’app si nécessaire et essayez dans un brouillon non envoyé.";
+"Granting Accessibility lets ScribWave control other apps. This is optional; manual copying remains available." = "L’autorisation Accessibilité permet à ScribWave de contrôler d’autres apps. Elle est facultative ; le collage manuel reste possible.";
+"An uncertain paste does not prove a permission problem. Do not paste twice without checking the destination. ScribWave never changes these permissions for you." = "Un collage non confirmé ne prouve pas un problème d’autorisation. Ne collez pas deux fois sans vérifier la destination. ScribWave ne modifie jamais ces autorisations à votre place.";
+
+// Dashboard help center
+"Help" = "Aide";
+"Getting started" = "Premiers pas";
+"Your work" = "Vos usages";
+"Personalize and learn" = "Personnaliser et découvrir";
+"Dictation and shortcuts" = "Dictée et raccourcis";
+"Start, finish or cancel a dictation." = "Commencer, terminer ou annuler une dictée.";
+"Restore permissions or recover text safely." = "Réautoriser le collage ou récupérer le texte sans risque.";
+"See the current setup and recent activity." = "Retrouver votre configuration et votre activité récente.";
+"Understand your local dictation statistics." = "Comprendre vos statistiques locales de dictée.";
+"Record and review meeting notes." = "Enregistrer et consulter les notes de réunion.";
+"Connect a calendar for meeting context." = "Connecter un calendrier pour contextualiser les réunions.";
+"Turn an existing recording into text." = "Transformer un enregistrement existant en texte.";
+"Find, copy or export earlier dictations." = "Retrouver, copier ou exporter les dictées précédentes.";
+"Choose a speech model and manage local downloads." = "Choisir un moteur de dictée et gérer les téléchargements locaux.";
+"Teach useful names, terms and corrections." = "Ajouter des noms, termes et corrections utiles.";
+"Adapt formatting, cleanup and writing modes." = "Adapter la mise en forme, le nettoyage et les modes d’écriture.";
+"Manage shortcuts, microphone, appearance and permissions." = "Gérer les raccourcis, le microphone, l’apparence et les autorisations.";
+"Learn about the project, credits and license." = "Découvrir le projet, les contributeurs et la licence.";
+"Place the cursor in the destination app. Use your configured keyboard shortcut or the microphone button in the floating capsule to start dictation." = "Placez le curseur dans l’app de destination. Utilisez votre raccourci clavier ou le microphone de la capsule flottante pour commencer la dictée.";
+"With hold-to-talk, hold the shortcut while speaking and release it to finish. With toggle mode, use the shortcut again to finish. Escape cancels a recording." = "En mode maintien pour parler, gardez le raccourci enfoncé en parlant et relâchez-le pour terminer. En mode bascule, utilisez à nouveau le raccourci. Échap annule l’enregistrement.";
+"Configure the shortcut, microphone, and dictation behavior in Settings. If the transcription does not paste, check Paste help." = "Configurez le raccourci, le microphone et le comportement de la dictée dans Réglages. Si le texte ne se colle pas, consultez Aide au collage.";
+"Home shows readiness, recent dictations and shortcuts to models and permissions. If a local model or permission is missing, its setup action takes you to the relevant control." = "Accueil présente l’état de préparation, les dernières dictées et les raccourcis vers les modèles et les autorisations. Si un modèle local ou une autorisation manque, une action vous permet de le configurer.";
+"Insights summarizes the dictations saved in local history. Disabling history or removing older entries changes the statistics." = "Statistiques résume les dictées enregistrées dans l’historique local. Désactiver l’historique ou retirer des entrées anciennes modifie ces chiffres.";
+"Start the notetaker for a meeting you are authorized to record. Choose the appropriate audio and models, then stop the recording when finished." = "Démarrez la prise de notes pour une réunion que vous êtes autorisé à enregistrer. Choisissez les sources audio et modèles adaptés, puis arrêtez l’enregistrement à la fin.";
+"Review the transcript and meeting notes in Notetaker. Recording and calendar access are optional; tell other participants when required." = "Consultez la transcription et les notes dans Prise de notes. L’enregistrement et l’accès au calendrier sont facultatifs ; informez les autres participants lorsque c’est nécessaire.";
+"Calendar is optional. Enable its permission in Settings and choose the calendars you want ScribWave to show. The calendar itself does not authorize recording." = "Le calendrier est facultatif. Autorisez son accès dans Réglages et choisissez les calendriers à afficher dans ScribWave. Le calendrier ne constitue pas une autorisation d’enregistrer.";
+"Choose an existing supported audio or video file and a transcription model. Review the transcript before copying or exporting it. Local models process on your Mac; an external provider receives the audio if selected." = "Choisissez un fichier audio ou vidéo compatible et un modèle de transcription. Relisez le texte avant de le copier ou l’exporter. Les modèles locaux traitent l’audio sur votre Mac ; si vous choisissez un fournisseur externe, il reçoit l’audio.";
+"History shows the dictations you chose to keep on this Mac. Open an entry to review, copy or export it. You can turn off history or change how long it is retained in Settings." = "Historique affiche les dictées que vous avez choisi de conserver sur ce Mac. Ouvrez une entrée pour la relire, la copier ou l’exporter. Dans Réglages, vous pouvez désactiver l’historique ou modifier sa durée de conservation.";
+"A failed automatic paste can also be recovered from the ScribWave menu during the current session, even with history disabled." = "Une dictée dont le collage automatique a échoué peut aussi être récupérée depuis le menu ScribWave pendant la session actuelle, même sans historique.";
+"Choose a speech model compatible with your Mac and dictation language. Download a local model before using it. Local models keep audio on the Mac; a selected external provider may receive your audio." = "Choisissez un moteur compatible avec votre Mac et la langue dictée. Téléchargez le modèle local avant de l’utiliser. Les modèles locaux gardent l’audio sur le Mac ; un fournisseur externe sélectionné peut recevoir votre audio.";
+"Use Models to see what is installed, switch the active model or manage its downloads." = "Dans Modèles, retrouvez les moteurs installés, changez de moteur actif ou gérez les téléchargements.";
+"Add names, unusual words, or phrases that are often misrecognized. Use corrections for recurring mistakes; your personal entries take priority over built-in spelling hints." = "Ajoutez les noms, mots inhabituels ou expressions souvent mal reconnus. Utilisez les corrections pour les erreurs récurrentes : vos entrées personnelles sont prioritaires sur les indications intégrées.";
+"Use Style to configure writing modes or cleanup for supported languages and apps. Formatting and translation depend on the selected provider and compatible models. Review text before sending it." = "Dans Style, configurez les modes d’écriture ou le nettoyage pour les langues et apps compatibles. La mise en forme et la traduction dépendent du fournisseur et des modèles choisis. Relisez le texte avant de l’envoyer.";
+"Customize your shortcuts, microphone, appearance, history retention and optional integrations. Use the permission section to manage microphone, accessibility and calendar access; these are controlled by macOS." = "Personnalisez les raccourcis, le microphone, l’apparence, la conservation de l’historique et les intégrations facultatives. La section des autorisations permet de gérer l’accès au microphone, à l’accessibilité et au calendrier ; ces droits sont contrôlés par macOS.";
+"The optional BetterWispr import previews compatible history, vocabulary and settings before importing. It leaves the original workspace unchanged." = "L’import facultatif depuis BetterWispr prévisualise l’historique, le vocabulaire et les réglages compatibles avant l’importation. L’espace de travail original reste intact.";
+"About identifies ScribWave and acknowledges contributors. Release history lists changes. The official application is free of charge and the maintained source is under GPLv3; upstream and dependency credits remain preserved." = "À propos présente ScribWave et rend hommage aux contributeurs. Nouveautés répertorie les changements. L’application officielle est gratuite et le code maintenu est sous GPLv3 ; les crédits historiques et ceux des dépendances sont conservés.";
+"Using ScribWave" = "Utiliser ScribWave";
+"Find out what each feature does and jump straight to its settings." = "Découvrez à quoi sert chaque fonction et accédez directement aux sections correspondantes.";
+"All help topics" = "Tous les sujets d’aide";
+"Current shortcut: %@" = "Raccourci actuel : %@";
+"Go to %@" = "Ouvrir %@";

@@ -3,12 +3,12 @@ import BetterWisprCore
 import SwiftUI
 
 enum AppPage: String, CaseIterable, Identifiable {
-    case overview, insights, meetings, calendar, transcribe, history, models, vocabulary, style, settings, about
+    case overview, insights, meetings, calendar, transcribe, history, models, vocabulary, style, settings, help, about
 
     static let sections: [(title: String?, pages: [AppPage])] = [
         (nil, [.overview, .insights, .meetings, .calendar, .transcribe, .history]),
         (L10n.tr("Personalize"), [.models, .vocabulary, .style]),
-        (L10n.tr("App"), [.settings, .about]),
+        (L10n.tr("App"), [.settings, .help, .about]),
     ]
 
     var id: String { rawValue }
@@ -24,6 +24,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .vocabulary: L10n.tr("Vocabulary")
         case .style: L10n.tr("Style")
         case .settings: L10n.tr("Settings")
+        case .help: L10n.tr("Help")
         case .about: L10n.tr("About")
         }
     }
@@ -39,6 +40,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .vocabulary: "character.book.closed"
         case .style: "textformat"
         case .settings: "gearshape"
+        case .help: "questionmark.circle"
         case .about: "info.circle"
         }
     }
@@ -46,14 +48,14 @@ enum AppPage: String, CaseIterable, Identifiable {
 
 struct DashboardView: View {
     @Bindable var model: AppModel
-    @Environment(\.openWindow) private var openWindow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         NavigationSplitView {
             List(selection: Binding<AppPage?>(
                 get: { model.selectedPage },
-                set: { if let page = $0 { model.selectedPage = page } }
+                set: { if let page = $0 { model.selectDashboardPage(page) } }
             )) {
                 ForEach(AppPage.sections, id: \.pages) { section in
                     Section {
@@ -64,6 +66,14 @@ struct DashboardView: View {
                         if let title = section.title { Text(title) }
                     }
                 }
+            }
+            .tint(ScribWavePalette.accent(for: scheme))
+            .safeAreaInset(edge: .top, spacing: 0) {
+                ScribWaveWordmark(size: 29)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 15)
+                    .padding(.vertical, 12)
+                    .background(.bar)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 HStack(spacing: 6) {
@@ -102,12 +112,6 @@ struct DashboardView: View {
         .onExitCommand {
             if model.isBusy { model.cancelRecording() }
         }
-        .onAppear {
-            model.onShowDashboard = { [openWindow] in
-                openWindow(id: "dashboard")
-                NSApplication.shared.activate(ignoringOtherApps: true)
-            }
-        }
     }
 
     @ViewBuilder private var page: some View {
@@ -122,6 +126,7 @@ struct DashboardView: View {
         case .vocabulary: VocabularyView(model: model)
         case .style: StyleView(model: model)
         case .settings: SettingsView(model: model)
+        case .help: HelpCenterView(model: model)
         case .about: AboutView(updater: model.updater, shortcut: model.settings.shortcut)
         }
     }

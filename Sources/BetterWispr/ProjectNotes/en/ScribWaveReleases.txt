@@ -1,2 +1,2 @@
 In development
-ScribWave’s first release is in preparation. This build introduces an independent identity and workspace, plus dedicated windows for contributors and release history.
+ScribWave’s first release is in preparation. This build introduces an independent identity and workspace, plus contributor credits in About and a dedicated release history window.

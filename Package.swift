@@ -13,8 +13,10 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/argmaxinc/argmax-oss-swift.git", exact: "1.1.0"),
-        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.7"),
-        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0"),
+        // Keep diarization and NeMo normalization. ScribWave uses no synthesis backend.
+        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.7",
+                 traits: ["Diarizer", "NemoTextProcessing"]),
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.1"),
         .package(url: "https://github.com/mattt/llama.swift", exact: "2.10549.0")
     ],
     targets: [

@@ -19,10 +19,10 @@ help: ## Show this help
 
 dev: test run ## Local testing: build, run all checks, then launch the debug app
 
-setup-notary: ## Report signing availability
-	@bash scripts/release.sh --setup-notary
+setup-notary: ## Show the local notarization setup command
+	@printf '%s\n' 'Use an approved profile or run xcrun notarytool store-credentials "ScribWave-Notary" interactively.'
 
-ship: ## Report release availability
+ship: ## Refuse a release without explicit qualification inputs
 	@bash scripts/release.sh
 
 build: ## Debug app bundle

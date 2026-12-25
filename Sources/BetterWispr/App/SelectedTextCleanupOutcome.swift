@@ -8,6 +8,8 @@ enum SelectedTextCleanupOutcome: Equatable {
     case leftAsIs(model: String)
     case alreadyClean
     case copied
+    case pasteNotAttempted(String)
+    case pasteUnconfirmed(String)
     case replaced(in: String)
     case failed(String)
 
@@ -28,13 +30,15 @@ enum SelectedTextCleanupOutcome: Equatable {
         return selected.replacingCharacters(in: first.lowerBound..<last.upperBound, with: edited)
     }
 
-    func toast(allowingAccessibility allow: @escaping @MainActor () -> Void) -> Toast {
+    func toast(accessibilityActionTitle: String = L10n.tr("Allow Accessibility"),
+               allowingAccessibility allow: @escaping @MainActor () -> Void,
+               copyRecovery: @escaping @MainActor (String) -> Void = { _ in }) -> Toast {
         switch self {
         case .busy:
             Toast(title: L10n.tr("Finish dictating first"), message: L10n.tr("Then press the shortcut again."), systemImage: "waveform", isError: true)
         case .needsAccessibility:
             Toast(title: L10n.tr("Allow Accessibility"), message: L10n.tr("ScribWave needs it to read and replace the selected text."), systemImage: "lock.shield",
-                  isError: true, action: Toast.Action(title: L10n.tr("Allow"), perform: allow))
+                  isError: true, action: Toast.Action(title: accessibilityActionTitle, perform: allow))
         case .noOtherApp:
             Toast(title: L10n.tr("Select text in another app"), message: L10n.tr("Then press the shortcut to clean it up."), systemImage: "text.cursor", isError: true)
         case .secureInput:
@@ -53,6 +57,16 @@ enum SelectedTextCleanupOutcome: Equatable {
             Toast(title: L10n.tr("Already clean"), message: L10n.tr("The cleanup provider found nothing to change."), systemImage: "checkmark")
         case .copied:
             Toast(title: L10n.tr("Copied, not pasted"), message: L10n.tr("The app or selection changed. Paste the cleaned text with ⌘V."), systemImage: "doc.on.clipboard")
+        case .pasteNotAttempted(let text):
+            Toast(title: L10n.tr("Automatic paste unavailable"),
+                  message: L10n.tr("No paste shortcut was issued."),
+                  systemImage: "text.cursor", isError: true,
+                  action: Toast.Action(title: L10n.tr("Copy"), perform: { copyRecovery(text) }))
+        case .pasteUnconfirmed(let text):
+            Toast(title: L10n.tr("Paste shortcut issued"),
+                  message: L10n.tr("Check the target app before pasting again."),
+                  systemImage: "text.cursor",
+                  action: Toast.Action(title: L10n.tr("Copy"), perform: { copyRecovery(text) }))
         case .replaced(let app):
             Toast(title: L10n.tr("Cleaned up"), message: L10n.tr("Replaced the selection in %@.", String(app)), systemImage: "wand.and.stars")
         case .failed(let reason):

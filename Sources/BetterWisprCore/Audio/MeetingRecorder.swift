@@ -36,6 +36,7 @@ public final class MeetingRecorder {
     public private(set) var systemAudioIssue: String?
     public private(set) var microphone: AudioInputDevice?
     private let policy: ChunkPolicy
+    private let microphoneAuthorization: MicrophoneAuthorization
     private var session: UUID?
     private var origin = ProcessInfo.processInfo.systemUptime
     private var threshold: Float = 0.002
@@ -58,8 +59,9 @@ public final class MeetingRecorder {
         }
     }
 
-    public init(policy: ChunkPolicy = ChunkPolicy()) {
+    public init(policy: ChunkPolicy = ChunkPolicy(), microphoneAuthorization: MicrophoneAuthorization = .system) {
         self.policy = policy
+        self.microphoneAuthorization = microphoneAuthorization
     }
 
     /// Nil microphone uses Automatic.
@@ -113,12 +115,7 @@ public final class MeetingRecorder {
     }
 
     private func startMicrophone(session id: UUID) async throws {
-        let allowed: Bool
-        switch AVCaptureDevice.authorizationStatus(for: .audio) {
-        case .authorized: allowed = true
-        case .notDetermined: allowed = await AVCaptureDevice.requestAccess(for: .audio)
-        default: allowed = false
-        }
+        let allowed = await microphoneAuthorization.authorize()
         try Task.checkCancellation()
         guard session == id else { throw CancellationError() }
         guard allowed else { throw AudioRecordingError.permissionDenied }

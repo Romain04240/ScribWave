@@ -18,6 +18,7 @@ enum RecordingPhase: Equatable {
     case sending
     case failed(DictationFailure)
     case unpasted(String)
+    case pasteUnverified(String)
     case translationFailed
     /// Waiting, with no timeout, for the user to approve what happens to a long dictation.
     case asking(DictationQuestion)
@@ -72,6 +73,8 @@ struct DictationFailure: Equatable {
     var title: String
     var message: String
     var needsAccessibility = false
+    var clipboardText: String?
+    var clipboardContainsText = true
     var symbol: String {
         if needsAccessibility { return "lock.shield" }
         if self == .noSpeech { return "waveform.slash" }
@@ -82,7 +85,19 @@ struct DictationFailure: Equatable {
         DictationFailure(title: L10n.tr("Keep holding %@.", String(shortcut.displayName)), message: L10n.tr("Wait for the bars to move, then speak and release."))
     }
     static let noSpeech = DictationFailure(title: L10n.tr("No speech heard."), message: L10n.tr("Move closer to your microphone and try again."))
-    static let pasteBlocked = DictationFailure(title: L10n.tr("Copied, not pasted."), message: L10n.tr("Allow Accessibility so text lands at your cursor. Press ⌘V for now."), needsAccessibility: true)
+    static func pasteBlocked(_ text: String) -> DictationFailure {
+        DictationFailure(title: L10n.tr("Automatic paste unavailable"),
+                         message: L10n.tr("Check paste access in Paste help, or paste now with ⌘V."),
+                         needsAccessibility: true, clipboardText: text)
+    }
+
+    static func pasteRecovery(_ text: String, needsAccessibility: Bool) -> DictationFailure {
+        let message = needsAccessibility
+            ? L10n.tr("Paste access is unavailable. Open Paste help or copy your dictation.")
+            : L10n.tr("No paste shortcut was issued. Copy your dictation to paste it manually.")
+        return DictationFailure(title: L10n.tr("Automatic paste unavailable"), message: message,
+                                needsAccessibility: needsAccessibility, clipboardText: text, clipboardContainsText: false)
+    }
 }
 
 /// Owns temporary audio through transcription and the short cancellation undo window.
@@ -169,6 +184,32 @@ struct ModelInstallation: Equatable {
     }
 }
 
+struct CapsuleCardCountdown {
+    let duration: Duration
+    private(set) var deadline: ContinuousClock.Instant?
+    private var pausedRemaining: Duration?
+
+    init(seconds: Double, now: ContinuousClock.Instant = .now) {
+        duration = .seconds(seconds)
+        deadline = now.advanced(by: duration)
+    }
+
+    func remaining(at now: ContinuousClock.Instant) -> Duration {
+        if let deadline { return max(.zero, now.duration(to: deadline)) }
+        return pausedRemaining ?? .zero
+    }
+
+    mutating func setPaused(_ paused: Bool, at now: ContinuousClock.Instant) {
+        if paused, deadline != nil {
+            pausedRemaining = remaining(at: now)
+            deadline = nil
+        } else if !paused, let pausedRemaining {
+            deadline = now.advanced(by: pausedRemaining)
+            self.pausedRemaining = nil
+        }
+    }
+}
+
 @MainActor @Observable
 final class AppModel {
     static let onboardingVersion = 1
@@ -179,15 +220,16 @@ final class AppModel {
     static let cancellationSeconds = 5.0
 
     var selectedPage: AppPage = .overview
+    var selectedHelpTopic: HelpTopic?
     var phase: RecordingPhase = .idle {
         didSet {
             cardDismissal?.cancel()
-            cardDeadline = nil
+            cardCountdown = nil
             if phase != .recording { showsTranslationLanguages = false }
             if phase.isBusy != oldValue.isBusy {
                 scheduleIdleUnload()
                 if !phase.isBusy {
-                    if microphoneKeyShortcutRetryPending, capturingRecorder == nil {
+                    if (microphoneKeyShortcutRetryPending || accessibilityShortcutRefreshPending), capturingRecorder == nil {
                         registerShortcut()
                     } else {
                         syncShiftShortcut()
@@ -215,8 +257,11 @@ final class AppModel {
             onPresentationChange?()
         }
     }
-    private(set) var cardDeadline: Date?
-    private(set) var cardDuration = 0.0
+    private(set) var cardCountdown: CapsuleCardCountdown?
+    var cardDeadline: ContinuousClock.Instant? { cardCountdown?.deadline }
+    /// Manual recovery for the current session, independent of history and clipboard preferences.
+    private(set) var pasteRecoveryCopies: [String] = []
+    static let unverifiedPasteGuidance = L10n.tr("Check the target app. You can still copy this dictation from the ScribWave menu during this session.")
     private var cancelledRecording: DictationRecording?
     var canUndoCancellation: Bool { phase == .cancelled && cancelledRecording != nil }
     /// The dictation that just failed to transcribe; Try again transcribes it instead of recording a new one.
@@ -263,8 +308,11 @@ final class AppModel {
     var phraseBoosterInstalled = false
     var speakerDetectionInstalled = false
     var speakerDetectionQueued = false
-    var microphoneGranted = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
-    var accessibilityGranted = AXIsProcessTrusted()
+    var microphoneGranted: Bool { microphonePermissionStatus == .granted }
+    private(set) var microphonePermissionStatus: MicrophoneAuthorization.Status
+    private(set) var microphoneRequestPending = false
+    private(set) var accessibilityGranted: Bool
+    private(set) var accessibilityPromptRequested = false
     var calendarGranted = CalendarEvents.isAuthorized
     var calendarAccounts: [CalendarAccount] = []
     var shownCalendarEvents: [CalendarEvent] = []
@@ -282,7 +330,8 @@ final class AppModel {
     @ObservationIgnored private var telemetryBaseline: AppSettings?
     @ObservationIgnored private let store: LocalStore
     @ObservationIgnored private let failedDictationStore: FailedDictationStore
-    @ObservationIgnored private let recorder = AudioRecorder()
+    @ObservationIgnored private let recorder: AudioRecorder
+    @ObservationIgnored private let permissions: AppPermissions
     @ObservationIgnored private let startsServices: Bool
     @ObservationIgnored private let translateDictation: (String, String, AppSettings) async throws -> String
     @ObservationIgnored private let correctionWatcher = CorrectionWatcher()
@@ -295,6 +344,7 @@ final class AppModel {
     private(set) var microphoneKeyError: String?
     @ObservationIgnored private var microphoneKeyWaitingForLock = false
     @ObservationIgnored private var microphoneKeyShortcutRetryPending = false
+    @ObservationIgnored private var accessibilityShortcutRefreshPending = false
     @ObservationIgnored private let cancelShortcut = GlobalShortcut(id: 2)
     @ObservationIgnored private let customCancelShortcut = GlobalShortcut(id: 3)
     @ObservationIgnored private let selectedTextShortcut = GlobalShortcut(id: 4)
@@ -351,6 +401,10 @@ final class AppModel {
     var needsOnboarding: Bool { storageIsReadable && settings.completedOnboardingVersion < Self.onboardingVersion }
     var failure: DictationFailure? { if case .failed(let failure) = phase { failure } else { nil } }
     var unpasted: String? { if case .unpasted(let text) = phase { text } else { nil } }
+    var unverifiedPaste: String? { if case .pasteUnverified(let text) = phase { text } else { nil } }
+    var hasTimedPasteRecovery: Bool {
+        cardCountdown != nil && (unverifiedPaste != nil || unpasted != nil || failure?.clipboardText != nil)
+    }
     var totalWords: Int { history.reduce(0) { $0 + $1.wordCount } }
     var totalDuration: TimeInterval { history.reduce(0) { $0 + $1.duration } }
 
@@ -364,8 +418,13 @@ final class AppModel {
          microphoneKeyRemap: MicrophoneKeyRemap? = nil,
          globalShortcut: any DictationHotKey = GlobalShortcut(),
          makeReplacementShortcut: @escaping () -> any DictationHotKey = { GlobalShortcut(id: 6) },
-         translateDictation: @escaping (String, String, AppSettings) async throws -> String = DictationTranslator.translate) {
+         translateDictation: @escaping (String, String, AppSettings) async throws -> String = DictationTranslator.translate,
+         permissions: AppPermissions = .system) {
         self.store = store
+        self.permissions = permissions
+        microphonePermissionStatus = permissions.microphone.status
+        accessibilityGranted = permissions.isAccessibilityGranted()
+        recorder = AudioRecorder(microphoneAuthorization: permissions.microphone)
         self.globalShortcut = globalShortcut
         self.makeReplacementShortcut = makeReplacementShortcut
         self.microphoneKeyRemap = microphoneKeyRemap ?? MicrophoneKeyRemap(directory: store.directory)
@@ -506,6 +565,7 @@ final class AppModel {
     func registerShortcut() {
         let retriesMicrophoneKeyShortcut = microphoneKeyShortcutRetryPending
         microphoneKeyShortcutRetryPending = false
+        accessibilityShortcutRefreshPending = false
         if let shortcut = settings.selectedTextShortcut { try? selectedTextShortcut.register(shortcut) }
         try? formatShortcut.register(settings.formatShortcut)
         do {
@@ -536,7 +596,7 @@ final class AppModel {
     func endKeyCapture(_ recorder: UUID) {
         guard capturingRecorder == recorder else { return }
         capturingRecorder = nil
-        if microphoneKeyShortcutRetryPending, isBusy { return }
+        if (microphoneKeyShortcutRetryPending || accessibilityShortcutRefreshPending), isBusy { return }
         registerShortcut()
     }
 
@@ -793,8 +853,7 @@ final class AppModel {
         pendingReturnApp = app.processIdentifier
         pendingNotSent = notSent
         phase = .sending
-        cardDuration = delay / .seconds(1)
-        cardDeadline = Date().addingTimeInterval(cardDuration)
+        cardCountdown = CapsuleCardCountdown(seconds: delay / .seconds(1))
         pendingReturn = Task { [weak self] in
             try? await Task.sleep(for: delay)
             guard let self, !Task.isCancelled else { return }
@@ -804,8 +863,7 @@ final class AppModel {
             self.pendingReturn = nil
             self.pendingNotSent = nil
             let isCurrent = self.settings.sendToClaude == settings.sendToClaude && self.settings.sendRules == settings.sendRules
-            let viaRule = SendAfterPaste.rule(for: app.bundleIdentifier, settings: settings) != nil
-            let sent = isCurrent && keystroke.map { paste.press($0, in: app, requiringRecordedFocus: !viaRule) } ?? false
+            let sent = isCurrent && keystroke.map { paste.press($0, in: app) } ?? false
             if self.phase == .sending { self.phase = .idle }
             // A sent prompt leaves the field, so there is no correction to learn.
             guard !sent else { return }
@@ -893,7 +951,7 @@ final class AppModel {
         selectedTextCleanup = Task { [weak self] in
             guard let self, let outcome = await self.selectedTextOutcome(), !Task.isCancelled else { return }
             self.selectedTextCleanup = nil
-            ToastWindow.shared.show(outcome.toast(allowingAccessibility: self.requestAccessibility))
+            ToastWindow.shared.show(outcome.toast(accessibilityActionTitle: self.accessibilityActionTitle, allowingAccessibility: self.requestAccessibility, copyRecovery: { self.copyText($0) }))
         }
     }
 
@@ -922,8 +980,10 @@ final class AppModel {
                 return .copied
             }
             switch try await FocusedAppIntegration(keepsCopy: false, expectedFocus: selection?.element).deliver(replacement, to: app) {
-            case .pasted(let name): return .replaced(in: name)
+            case .pasted(let name), .pastedAtBoundary(let name): return .replaced(in: name)
             case .copied, .copiedForManualPaste: return .copied
+            case .pasteNotAttempted: return .pasteNotAttempted(replacement)
+            case .pasteUnconfirmed: return .pasteUnconfirmed(replacement)
             }
         } catch {
             return .failed(error.localizedDescription)
@@ -1086,10 +1146,11 @@ final class AppModel {
                     self.writingMode = modes.match(url: url, app: app.bundleIdentifier)?.mode
                     self.dictationContext = self.captureContext(for: self.settings.applying(self.writingMode))
                 }
-                self.microphoneGranted = true
+                self.microphonePermissionStatus = self.permissions.microphone.status
                 self.recordingTranslationLanguage = self.nextTranslationLanguage.take()
                 self.suppressesVoiceTranslation = false
                 self.phase = .recording
+                self.recorder.watchForDictationInputLoss()
                 self.playFeedback(.started)
                 self.updateSendKeystroke()
                 self.statusMessage = self.listeningStatus
@@ -1108,6 +1169,7 @@ final class AppModel {
                 }
             } catch {
                 guard self.generation == token else { return }
+                self.microphonePermissionStatus = self.permissions.microphone.status
                 self.recorder.cancel()
                 self.endLivePreview()
                 (self.provider as? APISpeechProvider)?.discardLiveUpload()
@@ -1146,7 +1208,7 @@ final class AppModel {
             if let loading = self?.loading, loading.id == model.id { _ = try? await loading.task.value }
             guard let self, self.generation == token, self.preparedModelID == model.id,
                   let parakeet = self.provider as? ParakeetProvider else { return }
-            let hints = VocabularyProcessor.hints(self.vocabulary)
+            let hints = VocabularyProcessor.dictationHints(self.vocabulary, onDevice: model.processingLocation.isOnDevice)
             let spellsScreenNames = self.spellsScreenNames(with: model, settings: self.settings)
             parakeet.usesPhraseBooster = self.settings.usePhraseBooster
             parakeet.detectionLanguages = self.settings.dictationLanguages
@@ -1195,6 +1257,7 @@ final class AppModel {
 
     private func finishRecording() {
         guard phase == .recording else { return }
+        recorder.prepareToFinish()
         ticker?.cancel()
         ticker = nil
         voiceLevels = VoiceLevels()
@@ -1310,6 +1373,7 @@ final class AppModel {
         let model = recording.model
         let language = recording.settings.language == "auto" ? nil : recording.settings.language
         let hints = VocabularyProcessor.hints(recording.vocabulary)
+        let recognitionHints = VocabularyProcessor.dictationHints(recording.vocabulary, onDevice: model.processingLocation.isOnDevice)
         let entries = recording.settings.replacements(recording.vocabulary)
         let context = recording.context
         let spellsScreenNames = self.spellsScreenNames(with: model, settings: recording.settings)
@@ -1339,7 +1403,7 @@ final class AppModel {
                    let segmentProvider = provider as? any SegmentedSpeechProvider,
                    let rest = StreamedDictation.remainder(of: try await Task.detached { try ParakeetProvider.samples(of: audio.url) }.value,
                                                           segmentedSamples: streamed.segmentedSamples, receivedSamples: streamed.receivedSamples) {
-                    let last = try await segmentProvider.transcribe(samples: rest, language: language, vocabulary: hints, screenTerms: screenTerms)
+                    let last = try await segmentProvider.transcribe(samples: rest, language: language, vocabulary: recognitionHints, screenTerms: screenTerms)
                     if StreamedDictation.joins(last.text, startingWith: streamed.wordAfterPieces) {
                         pieces = (streamed.pieces + [last.text]).filter { !$0.isEmpty }
                         recognitionFixes = streamed.vocabularyFixes + last.vocabularyFixes
@@ -1347,7 +1411,7 @@ final class AppModel {
                 }
                 let raw: String
                 if pieces.isEmpty {
-                    raw = try await provider.transcribe(audioURL: audio.url, language: language, vocabulary: hints, screenTerms: screenTerms)
+                    raw = try await provider.transcribe(audioURL: audio.url, language: language, vocabulary: recognitionHints, screenTerms: screenTerms)
                     recognitionFixes = provider.vocabularyFixes
                 } else {
                     raw = pieces.joined(separator: " ")
@@ -1417,7 +1481,7 @@ final class AppModel {
                 } else if english {
                     spoken = StyleFormatter.apply(tone, to: spoken)
                 }
-                let (corrected, fixes) = VocabularyProcessor.corrected(entries, in: spoken)
+                let (corrected, fixes) = VocabularyProcessor.correctedDictation(recording.vocabulary, settings: recording.settings, in: spoken)
                 let text = writingSettings.removeFinalPeriod ? StyleFormatter.removingFinalPeriod(from: corrected) : corrected
                 guard !text.isEmpty else { self.noSpeechHeard(); return }
                 transcribed = true
@@ -1454,7 +1518,8 @@ final class AppModel {
                     do { try self.addToHistory(transcript) } catch { persistenceWarning = error.localizedDescription }
                 }
                 let returnDelay = translationLanguage == nil && recording.settings.sendsAfterPaste && !recording.holdsBackReturn ? recording.settings.sendDelay : nil
-                let paste = FocusedAppIntegration(keepsCopy: writingSettings.copyToClipboard, expectedFocus: recording.targetElement)
+                let paste = FocusedAppIntegration(keepsCopy: writingSettings.copyToClipboard,
+                                                 expectedFocus: recording.targetElement, requiresExactCount: false)
                 let integration: (any TextOutputIntegration)? = writingSettings.autoPaste
                     ? paste : writingSettings.copyToClipboard ? ClipboardIntegration() : nil
                 let continues = recording.continuesIn != nil && recording.continuesIn == recording.target?.processIdentifier
@@ -1471,14 +1536,36 @@ final class AppModel {
                     guard self.generation == token else { return }
                     self.phase = .transcribing
                 }
-                let result = approved ? try await integration?.deliver(delivered, to: recording.target) : OutputResult.copied
-                Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "DictationTiming").notice("Dictation delivered: sinceStop=\(String(describing: recording.stoppedAt.duration(to: .now)), privacy: .public)")
+                let result: OutputResult?
+                do {
+                    result = approved ? try await integration?.deliver(delivered, to: recording.target) : .copied
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    result = .pasteNotAttempted
+                }
+                let outcome = switch result {
+                case .pasted: "confirmed"
+                case .pastedAtBoundary: "confirmedAtBoundary"
+                case .pasteNotAttempted: "notAttempted"
+                case .pasteUnconfirmed: "postedUnverified"
+                case .copiedForManualPaste, .copied: "copied"
+                case nil: "noAutomaticOutput"
+                }
+                Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "DictationTiming").notice("Dictation output: outcome=\(outcome, privacy: .public) sinceStop=\(String(describing: recording.stoppedAt.duration(to: .now)), privacy: .public)")
                 guard self.generation == token else { return }
-                if result == .copiedForManualPaste && !AXIsProcessTrusted() { self.fail(.pasteBlocked) }
-                else if result == .copiedForManualPaste {
-                    self.statusMessage = ""
-                    self.present(.unpasted(output), for: Self.unpastedCardSeconds)
-                    self.playFeedback(.attention)
+                if result == .pasteUnconfirmed || result == .pasteNotAttempted {
+                    self.showPasteRecovery(delivered, commandPosted: result == .pasteUnconfirmed,
+                                           needsAccessibility: !AXIsProcessTrusted())
+                } else if result == .copiedForManualPaste {
+                    self.pasteRecoveryCopies.append(delivered)
+                    if !AXIsProcessTrusted() {
+                        self.fail(.pasteBlocked(delivered))
+                    } else {
+                        self.statusMessage = ""
+                        self.present(.unpasted(output), for: Self.unpastedCardSeconds)
+                        self.playFeedback(.attention)
+                    }
                 } else {
                     self.statusMessage = ""
                     switch result {
@@ -1499,9 +1586,12 @@ final class AppModel {
                         } else {
                             watchCorrections()
                         }
+                    case .pastedAtBoundary:
+                        // Exact new text was observed. Do not infer readiness to send or learn.
+                        self.phase = .idle
                     case .copied: self.present(.completed(L10n.tr("Copied to clipboard")), for: 1.6)
                     case nil: self.present(.completed(L10n.tr("Transcript ready")), for: 1.6)
-                    case .copiedForManualPaste: break
+                    case .copiedForManualPaste, .pasteNotAttempted, .pasteUnconfirmed: break
                     }
                 }
                 if let persistenceWarning { self.statusMessage = L10n.tr("History could not be saved: %@", String(persistenceWarning)) }
@@ -1717,13 +1807,15 @@ final class AppModel {
     func recordingInterrupted(by error: any Error, title: String, translationLanguage: String? = nil,
                               suppressesVoiceTranslation: Bool = false) {
         var failure = DictationFailure(title: title, message: error.localizedDescription)
-        if let audio = (error as? RecordingInterruption)?.audio {
-            let recording = sessionRecording(audio)
-            recording.translationLanguage = translationLanguage
-            recording.suppressesVoiceTranslation = suppressesVoiceTranslation
-            if audio.hasSpeech {
+        if let interruption = error as? RecordingInterruption {
+            if interruption.audio.hasSpeech {
+                let recording = sessionRecording(interruption.audio)
+                recording.translationLanguage = translationLanguage
+                recording.suppressesVoiceTranslation = suppressesVoiceTranslation
                 keepFailedDictation(recording)
                 failure.message += L10n.tr(" You can try this same recording again.")
+            } else {
+                interruption.discardAudio()
             }
         }
         fail(failure)
@@ -2229,9 +2321,18 @@ final class AppModel {
     func copyLatestTranscript() { copyText(partialTranscript) }
 
     func copyText(_ text: String) {
+        copyText(text, dismissCardAfterCopy: false)
+    }
+
+    func copyText(_ text: String, dismissCardAfterCopy: Bool) {
+        let currentCard = phase
         Task {
-            do { ToastWindow.shared.show(Toast(try await ClipboardIntegration().deliver(text, to: nil))) }
-            catch { ToastWindow.shared.show(Toast(failure: L10n.tr("Couldn’t copy"), error)) }
+            do {
+                ToastWindow.shared.show(Toast(try await ClipboardIntegration().deliver(text, to: nil)))
+                if dismissCardAfterCopy, phase == currentCard { dismissCard() }
+            } catch {
+                ToastWindow.shared.show(Toast(failure: L10n.tr("Couldn’t copy"), error))
+            }
         }
     }
 
@@ -2428,10 +2529,22 @@ final class AppModel {
         }
     }
 
-    func finishOnboarding() {
-        settings.completedOnboardingVersion = Self.onboardingVersion
-        settings.onboardingStep = 0
-        saveSettings()
+    func finishOnboarding() throws {
+        try saveOnboardingProgress(step: 0, completedVersion: Self.onboardingVersion)
+    }
+
+    func setOnboardingStep(_ step: Int) throws {
+        try saveOnboardingProgress(step: step, completedVersion: settings.completedOnboardingVersion)
+    }
+
+    private func saveOnboardingProgress(step: Int, completedVersion: Int) throws {
+        try checkMigrationAvailability()
+        try WorkspaceMigration(store: store).saveOnboardingProgress(step: step, completedVersion: completedVersion,
+                                                                  live: migrationState)
+        settings.onboardingStep = step
+        settings.completedOnboardingVersion = completedVersion
+        reportTelemetrySettings()
+        onPresentationChange?()
     }
 
     func showOnboarding() {
@@ -2585,6 +2698,59 @@ final class AppModel {
         unsavedDictationIDs.removeAll()
     }
 
+    private var migrationState: SavedState {
+        var snapshot = SavedState()
+        snapshot.settings = settings
+        snapshot.history = history
+        snapshot.vocabulary = vocabulary
+        return snapshot
+    }
+
+    private func checkMigrationAvailability() throws {
+        guard storageIsReadable else { throw WorkspaceMigrationError.destinationUnreadable }
+        guard !isBusy, unsavedDictationIDs.isEmpty else { throw WorkspaceMigrationError.workspaceBusy }
+    }
+
+    func previewWorkspaceImport(file: URL) async throws -> WorkspaceImportPreview {
+        try checkMigrationAvailability()
+        let snapshot = migrationState
+        let migration = WorkspaceMigration(store: store)
+        let read = Task.detached(priority: .userInitiated) {
+            let hasAccess = file.startAccessingSecurityScopedResource()
+            defer { if hasAccess { file.stopAccessingSecurityScopedResource() } }
+            return try migration.preview(file: file, live: snapshot)
+        }
+        return try await withTaskCancellationHandler { try await read.value } onCancel: { read.cancel() }
+    }
+
+    @discardableResult
+    func importWorkspace(_ preview: WorkspaceImportPreview, categories: Set<WorkspaceImportCategory>) throws -> Bool {
+        try checkMigrationAvailability()
+        guard let imported = try WorkspaceMigration(store: store).apply(preview, categories: categories,
+                                                                        live: migrationState) else { return false }
+        useMigratedWorkspace(imported)
+        return true
+    }
+
+    func workspaceRestorePreview() throws -> WorkspaceRestorePreview? {
+        try checkMigrationAvailability()
+        return try WorkspaceMigration(store: store).restorePreview()
+    }
+
+    func restoreWorkspace(_ preview: WorkspaceRestorePreview) throws {
+        try checkMigrationAvailability()
+        let restored = try WorkspaceMigration(store: store).restore(preview)
+        useMigratedWorkspace(restored)
+    }
+
+    private func useMigratedWorkspace(_ state: SavedState) {
+        history = state.history
+        vocabulary = state.vocabulary
+        WorkspaceMigration.applyCompatiblePreferences(from: state.settings, to: &settings)
+        if storageIsReadable { telemetryBaseline = settings }
+        onPresentationChange?()
+    }
+
     func exportHistory() {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
@@ -2599,22 +2765,80 @@ final class AppModel {
         } catch { statusMessage = L10n.tr("Export failed: %@", String(error.localizedDescription)) }
     }
 
+    var microphoneActionTitle: String {
+        if microphoneRequestPending { return L10n.tr("Requesting Microphone Access…") }
+        switch microphonePermissionStatus {
+        case .denied: return L10n.tr("Open Microphone Settings")
+        case .restricted: return L10n.tr("Microphone Access Restricted")
+        case .undetermined, .granted: return L10n.tr("Allow Microphone")
+        }
+    }
+
+    var microphoneActionDisabled: Bool {
+        microphoneRequestPending || microphonePermissionStatus == .restricted
+    }
+
+    var usesProtectionOverride: Bool {
+        permissions.pasteSettingsPane == .protectionOverride
+    }
+
+    var accessibilityActionTitle: String {
+        if usesProtectionOverride { return L10n.tr("Open Privacy & Security") }
+        return accessibilityPromptRequested ? L10n.tr("Open Accessibility Settings") : L10n.tr("Allow Accessibility")
+    }
+
     func requestMicrophone() {
-        Task {
-            microphoneGranted = await AVCaptureDevice.requestAccess(for: .audio)
-            if !microphoneGranted {
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
+        guard !microphoneRequestPending else { return }
+        microphonePermissionStatus = permissions.microphone.status
+        switch microphonePermissionStatus {
+        case .granted, .restricted: return
+        case .denied: permissions.openSettings(.microphone)
+        case .undetermined:
+            microphoneRequestPending = true
+            Task {
+                _ = await permissions.microphone.authorize()
+                microphonePermissionStatus = permissions.microphone.status
+                microphoneRequestPending = false
             }
         }
     }
 
     func requestAccessibility() {
-        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-        accessibilityGranted = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+        if usesProtectionOverride {
+            openAccessibilitySettings()
+            return
+        }
+        refreshAccessibilityPermission()
+        guard !accessibilityGranted else { return }
+        if accessibilityPromptRequested {
+            openAccessibilitySettings()
+        } else {
+            accessibilityPromptRequested = true
+            permissions.promptForAccessibility()
+        }
     }
 
     func openAccessibilitySettings() {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+        permissions.openSettings(permissions.pasteSettingsPane)
+    }
+
+    func selectDashboardPage(_ page: AppPage) {
+        if page == .help, selectedPage != .help { selectedHelpTopic = nil }
+        selectedPage = page
+    }
+
+    func showPasteHelp() {
+        // The dashboard is the primary help destination. The separate window is a fallback
+        // only if onboarding is still open or the dashboard has no connected presentation route.
+        if !needsOnboarding, let onShowDashboard {
+            selectedHelpTopic = .paste
+            selectedPage = .help
+            onShowDashboard()
+        } else {
+            PastePermissionHelpWindow.shared.show(usesProtectionOverride: usesProtectionOverride) { [weak self] in
+                self?.openAccessibilitySettings()
+            }
+        }
     }
 
     /// Turning the integration on asks for Calendar access; a denial turns it back off and opens Privacy settings.
@@ -2652,10 +2876,17 @@ final class AppModel {
 
     func refreshPermissions() {
         refreshCalendars()
-        microphoneGranted = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        microphonePermissionStatus = permissions.microphone.status
+        refreshAccessibilityPermission()
+    }
+
+    private func refreshAccessibilityPermission() {
         let previouslyGranted = accessibilityGranted
-        accessibilityGranted = AXIsProcessTrusted()
-        if previouslyGranted != accessibilityGranted, settings.shortcut.isModifierOnly || settings.formatShortcut.isModifierOnly, !isBusy { registerShortcut() }
+        accessibilityGranted = permissions.isAccessibilityGranted()
+        guard startsServices, previouslyGranted != accessibilityGranted,
+              settings.shortcut.isModifierOnly || settings.formatShortcut.isModifierOnly else { return }
+        accessibilityShortcutRefreshPending = true
+        if !isBusy, capturingRecorder == nil { registerShortcut() }
     }
 
     private func refreshCalendars() {
@@ -2733,6 +2964,17 @@ final class AppModel {
         fail(failure)
     }
 
+    func showPasteRecovery(_ text: String, commandPosted: Bool, needsAccessibility: Bool) {
+        pasteRecoveryCopies.append(text)
+        if commandPosted {
+            continuesIn = nil
+            statusMessage = ""
+            present(.pasteUnverified(text), for: Self.unpastedCardSeconds)
+        } else {
+            fail(.pasteRecovery(text, needsAccessibility: needsAccessibility))
+        }
+    }
+
     private func fail(_ failure: DictationFailure) {
         var failure = failure
         if continuesIn != nil {
@@ -2742,7 +2984,11 @@ final class AppModel {
         }
         Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "Dictation").error("Dictation failed: \(failure.title, privacy: .public) \(failure.message, privacy: .public)")
         statusMessage = failure.message
-        present(.failed(failure), for: 6)
+        if failure.clipboardText != nil && !failure.clipboardContainsText {
+            phase = .failed(failure)
+        } else {
+            present(.failed(failure), for: 6)
+        }
         playFeedback(.attention)
     }
 
@@ -2757,13 +3003,35 @@ final class AppModel {
     /// Shows a capsule card that closes itself unless another phase replaced it first.
     private func present(_ card: RecordingPhase, for seconds: Double) {
         phase = card
-        cardDuration = seconds
-        cardDeadline = Date().addingTimeInterval(seconds)
-        let dismissal = ContinuousClock.now.advanced(by: .seconds(seconds))
+        cardCountdown = CapsuleCardCountdown(seconds: seconds)
+        scheduleCardDismissal()
+    }
+
+    func shouldPausePasteCountdown(pointerInside: Bool, voiceOverEnabled: Bool) -> Bool {
+        hasTimedPasteRecovery && (pointerInside || voiceOverEnabled)
+    }
+
+    func setPasteCountdownPaused(_ paused: Bool, at now: ContinuousClock.Instant = .now) {
+        guard hasTimedPasteRecovery, var countdown = cardCountdown else { return }
+        let isPaused = countdown.deadline == nil
+        guard isPaused != paused else { return }
+        countdown.setPaused(paused, at: now)
+        cardCountdown = countdown
+        scheduleCardDismissal()
+    }
+
+    func dismissExpiredCard(at now: ContinuousClock.Instant = .now) {
+        guard let deadline = cardDeadline, now >= deadline else { return }
+        dismissCard()
+    }
+
+    private func scheduleCardDismissal() {
+        cardDismissal?.cancel()
+        guard let deadline = cardDeadline else { return }
         cardDismissal = Task { [weak self] in
-            try? await Task.sleep(until: dismissal, tolerance: .zero, clock: .continuous)
-            guard !Task.isCancelled, let self, self.phase == card else { return }
-            self.dismissCard()
+            try? await Task.sleep(until: deadline, tolerance: .zero, clock: .continuous)
+            guard !Task.isCancelled, let self, self.cardDeadline == deadline else { return }
+            self.dismissExpiredCard()
         }
     }
 }
