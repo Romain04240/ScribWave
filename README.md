@@ -12,17 +12,24 @@
   <a href="https://github.com/Romain04240/ScribWave/discussions/1">Community discussion</a>
 </p>
 
-> **Source preview.** ScribWave’s independent identity is in the source. The development branch contains a local migration workflow that still needs macOS qualification before reaching the public preview. The macOS app and installer still need validation. Keep your existing dictation app while ScribWave is being tested.
+<p align="center">
+  <a href="https://github.com/Romain04240/ScribWave/releases/download/v0.1.0-beta.1/ScribWave-0.1.0-build2-arm64.dmg"><strong>Download ScribWave 0.1.0 beta 1 (.dmg)</strong></a> · <a href="https://github.com/Romain04240/ScribWave/releases/tag/v0.1.0-beta.1">Release notes, ZIP and Corresponding Source</a>
+</p>
 
-## Explore the source
+> **First public beta — December 25, 2026.** Apple silicon Macs, macOS 14 or later. Signed with Developer ID, notarized by Apple, and distributed with verified SHA-256 checksums. The beta update feed is signed and points to the exact published ZIP. Intel is not yet qualified.
 
-| Area | What’s in the code |
+## What you can do
+
+| Area | Features |
 | --- | --- |
-| **Dictation** | On-device speech models, a compact recording capsule, and text insertion into the active app with macOS permission. Optional remote providers require explicit selection. |
-| **Vocabulary and history** | Personal vocabulary, learned corrections, saved dictations and on-demand translation. |
-| **Migration in preparation** | Selective local import from BetterWispr is implemented on the development branch. The public preview awaits validation of the import and restore workflow. |
+| **Dictation** | On-device speech, keyboard shortcuts, a redesigned capsule and text insertion into the active app with macOS permission. Optional remote providers require explicit selection. |
+| **Vocabulary and history** | Personal vocabulary, learned corrections, local dictation history and on-demand translation. |
+| **Migration** | Selective, reversible local import of compatible BetterWispr history, vocabulary and settings; the original workspace is not replaced. |
+| **Help and accessibility** | Contextual paste recovery and a built-in help center with 13 feature guides, shortcuts and permission guidance. |
 
-The project aims to keep local dictation usable without a paid key or subscription. The official distribution will be free of charge. [Privacy and optional services](PRIVACY.md).
+Open the DMG and drag ScribWave to Applications. If macOS permission needs to be renewed, see **Help → Paste help** inside ScribWave. This is a beta: keep your existing workspace and backups, and report reproducible problems using fictitious text.
+
+The official distribution is free of charge. Local dictation does not require a paid subscription. [Privacy and optional services](PRIVACY.md).
 
 ## Help shape ScribWave
 
@@ -38,6 +45,6 @@ ScribWave is an independent continuation of the public BetterWispr source at [`9
 
 The native About view in English, captured from a private development build. [Full contributor credits](docs/community/CREDITS.md).
 
-The maintained native source is **GPL-3.0-only** from this source cutover. Earlier Apache-2.0 grants, third-party terms and contributor copyrights are preserved. The binary distribution audit remains open. [Source license and scope](COPYRIGHT.md) · [Historical Apache license](LICENSES/Apache-2.0.txt) · [Binary distribution audit](docs/community/LICENSE-AUDIT.md).
+The maintained native source is **GPL-3.0-only** from this source cutover. Earlier Apache-2.0 grants, third-party terms and contributor copyrights are preserved. The first beta includes its Corresponding Source and notices; historical audit notes document the scope and limitations. [Source license and scope](COPYRIGHT.md) · [Historical Apache license](LICENSES/Apache-2.0.txt) · [Binary distribution audit](docs/community/LICENSE-AUDIT.md).
 
 To prevent accidental changes, the main branch is protected: updates go through a pull request, and deletion or force-push is blocked. This does not change the license, access to the project, or anyone’s ability to propose contributions.
