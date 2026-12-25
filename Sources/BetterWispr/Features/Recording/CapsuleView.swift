@@ -307,11 +307,25 @@ struct CapsuleView: View {
                 .font(.system(size: 13))
                 .foregroundStyle(.white.opacity(0.7))
                 .fixedSize(horizontal: false, vertical: true)
-                .lineLimit(model.failure == nil && translationSource == nil ? nil : 4)
+                .lineLimit(model.failure == nil || translationSource != nil ? nil : 4)
             if let translationSource {
-                HStack(spacing: 8) {
-                    Button(L10n.tr("Copy original")) { model.copyText(translationSource) }
-                    Button(L10n.tr("Retry translation"), action: model.retryTranslation)
+                VStack(alignment: .leading, spacing: 8) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) {
+                            Button(L10n.tr("Copy original")) { model.copyText(translationSource) }
+                            Button(L10n.tr("Retry translation"), action: model.retryTranslation)
+                        }
+                        VStack(alignment: .leading, spacing: 8) {
+                            Button(L10n.tr("Copy original")) { model.copyText(translationSource) }
+                            Button(L10n.tr("Retry translation"), action: model.retryTranslation)
+                        }
+                    }
+                    if let showDashboard = model.onShowDashboard {
+                        Button(L10n.tr("Translation provider")) {
+                            model.selectedPage = .models
+                            showDashboard()
+                        }
+                    }
                 }
                 .buttonStyle(CapsuleCardButtonStyle())
                 .foregroundStyle(.white)
