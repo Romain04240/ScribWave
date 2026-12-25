@@ -45,14 +45,16 @@ import Testing
     #expect(await SendAfterPaste.keystroke(for: .current, settings: settings) == nil)
 }
 
-@Test @MainActor func onlyARuleSendsWithoutARecordedField() {
-    let field = AXUIElementCreateApplication(1)
-    let other = AXUIElementCreateApplication(2)
-    #expect(!FocusedAppIntegration.sendFocusMatches(nil, current: field, requiringRecorded: true))
-    #expect(FocusedAppIntegration.sendFocusMatches(nil, current: field, requiringRecorded: false))
-    #expect(FocusedAppIntegration.sendFocusMatches(field, current: field, requiringRecorded: true))
-    #expect(!FocusedAppIntegration.sendFocusMatches(field, current: other, requiringRecorded: false))
-    #expect(!FocusedAppIntegration.sendFocusMatches(field, current: nil, requiringRecorded: false))
+@Test @MainActor func evenASendRuleRequiresARecordedEditor() {
+    let focus = PasteFocus<Int>(
+        targetPID: 41, isFrontmost: { true }, trusted: { true }, secureInput: { false },
+        applicationFocus: { 1 }, systemFocus: { nil }, parent: { _ in nil },
+        attributes: { _ in .init(pid: 41, role: kAXTextAreaRole, secure: false, focused: true, writable: true) },
+        same: { $0 == $1 })
+    guard case .failure(.captureMissing) = focus.resolve(.delivery(nil)) else {
+        Issue.record("A send rule cannot acquire a new field after capture")
+        return
+    }
 }
 
 @Test @MainActor func aKeyCodeOutsideTheKeyboardRangeBuildsNoEvents() throws {

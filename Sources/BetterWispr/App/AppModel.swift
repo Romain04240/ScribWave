@@ -835,8 +835,7 @@ final class AppModel {
             self.pendingReturn = nil
             self.pendingNotSent = nil
             let isCurrent = self.settings.sendToClaude == settings.sendToClaude && self.settings.sendRules == settings.sendRules
-            let viaRule = SendAfterPaste.rule(for: app.bundleIdentifier, settings: settings) != nil
-            let sent = isCurrent && keystroke.map { paste.press($0, in: app, requiringRecordedFocus: !viaRule) } ?? false
+            let sent = isCurrent && keystroke.map { paste.press($0, in: app) } ?? false
             if self.phase == .sending { self.phase = .idle }
             // A sent prompt leaves the field, so there is no correction to learn.
             guard !sent else { return }
@@ -1491,7 +1490,8 @@ final class AppModel {
                     do { try self.addToHistory(transcript) } catch { persistenceWarning = error.localizedDescription }
                 }
                 let returnDelay = translationLanguage == nil && recording.settings.sendsAfterPaste && !recording.holdsBackReturn ? recording.settings.sendDelay : nil
-                let paste = FocusedAppIntegration(keepsCopy: writingSettings.copyToClipboard, expectedFocus: recording.targetElement)
+                let paste = FocusedAppIntegration(keepsCopy: writingSettings.copyToClipboard,
+                                                 expectedFocus: recording.targetElement, requiresExactCount: returnDelay != nil)
                 let integration: (any TextOutputIntegration)? = writingSettings.autoPaste
                     ? paste : writingSettings.copyToClipboard ? ClipboardIntegration() : nil
                 let continues = recording.continuesIn != nil && recording.continuesIn == recording.target?.processIdentifier

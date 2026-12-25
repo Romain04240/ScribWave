@@ -42,7 +42,9 @@ public struct FocusedAppIntegration: TextOutputIntegration {
     private static let screenSharing = "com.apple.ScreenSharing"
     public let keepsCopy: Bool
     private let expectedFocus: AXUIElement?
-    public init(keepsCopy: Bool, expectedFocus: AXUIElement? = nil) {
+    private let requiresExactCount: Bool
+    public init(keepsCopy: Bool, expectedFocus: AXUIElement? = nil, requiresExactCount: Bool = true) {
+        self.requiresExactCount = requiresExactCount
         self.keepsCopy = keepsCopy
         self.expectedFocus = expectedFocus
     }
@@ -50,26 +52,27 @@ public struct FocusedAppIntegration: TextOutputIntegration {
 
     public func deliver(_ text: String, to target: NSRunningApplication?) async throws -> OutputResult {
         try Task.checkCancellation()
-        // Never steal focus or paste into an app the user switched to while decoding.
-        guard let target, !target.isTerminated,
-              target.processIdentifier != ProcessInfo.processInfo.processIdentifier,
-              NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier else {
-            return try await manualPasteFallback(text, reason: "frontmost")
+        guard let target else { return try await manualPasteFallback(text, reason: "targetMissing") }
+        let focus = PasteFocus(target: target)
+        let field: AXUIElement
+        switch focus.resolve(.delivery(expectedFocus)) {
+        case .failure(let block):
+            return try await manualPasteFallback(text, reason: block.rawValue)
+        case .success(let match):
+            field = match.editor
+            Self.logger.notice("Paste delivery: source=\(match.source.rawValue, privacy: .public)")
         }
-        guard AXIsProcessTrusted() else { return try await manualPasteFallback(text, reason: "accessibility") }
-        guard !IsSecureEventInputEnabled() else { return try await manualPasteFallback(text, reason: "secureInput") }
-        guard let expectedFocus, let field = Self.focusedElement(in: target),
-              Self.focusMatches(expectedFocus, current: field), !field.isSecureField else {
-            return try await manualPasteFallback(text, reason: "focus")
+        func focusBlock() -> String? {
+            if case .failure(let block) = focus.resolve(.delivery(field)) { return block.rawValue }
+            return nil
         }
-        AXUIElementSetMessagingTimeout(field, 0.1)
         let selection = field.selectedTextRange
         let previousCharacterCount = Self.characterCount(field)
         let pasteboard = NSPasteboard.general
         let originalChange = pasteboard.changeCount
         guard let previousItems = keepsCopy ? [] : Self.clipboardItems(pasteboard, pending: Self.pendingRestore),
               pasteboard.changeCount == originalChange else { return Self.notAttempted("clipboardSnapshot") }
-        if let reason = Self.pasteBlock(in: target, field: field) { return Self.notAttempted(reason) }
+        if let reason = focusBlock() { return Self.notAttempted(reason) }
         guard pasteboard.changeCount == originalChange else { return Self.notAttempted("clipboardChangedBeforeStaging") }
         let isScreenSharing = target.bundleIdentifier == Self.screenSharing
         do {
@@ -87,8 +90,11 @@ public struct FocusedAppIntegration: TextOutputIntegration {
             }
         }
         let stillCurrent = {
-            !Task.isCancelled && Self.pasteBlock(in: target, field: field) == nil
-                && pasteboard.changeCount == ourChange
+            if let reason = focusBlock() {
+                Self.logger.notice("Paste context lost: reason=\(reason, privacy: .public)")
+                return false
+            }
+            return !Task.isCancelled && pasteboard.changeCount == ourChange
         }
         if isScreenSharing, !(await Self.sendClipboard(through: target, while: stillCurrent)) {
             return Self.notAttempted("remoteClipboard")
@@ -96,11 +102,13 @@ public struct FocusedAppIntegration: TextOutputIntegration {
         try Task.checkCancellation()
         return try await Self.issuePaste(into: { target.localizedName ?? L10n.tr("your app") }) {
             guard let events = Self.pasteKeystroke() else { return "eventCreation" }
-            if let selection, let current = field.selectedTextRange,
-               current.location != selection.location || current.length != selection.length {
-                return "selectionChangedBeforePosting"
+            if let selection {
+                guard let current = field.selectedTextRange,
+                      current.location == selection.location, current.length == selection.length else {
+                    return "selectionChangedBeforePosting"
+                }
             }
-            if let reason = Self.pasteBlock(in: target, field: field) { return reason }
+            if let reason = focusBlock() { return reason }
             try Task.checkCancellation()
             guard pasteboard.changeCount == ourChange else { return "clipboardChangedBeforePosting" }
             // Process-directed delivery keeps the command away from a newly active app.
@@ -108,7 +116,8 @@ public struct FocusedAppIntegration: TextOutputIntegration {
             return nil
         } verify: {
             try await Self.waitForPaste(text, replacing: selection, previousCharacterCount: previousCharacterCount,
-                                        characterCount: { Self.characterCount(field) }, stillCurrent: stillCurrent) {
+                                        characterCount: { Self.characterCount(field) }, requiresExactCount: requiresExactCount,
+                                        stillCurrent: stillCurrent) {
                 field.selectedTextRange
             } insertedText: { range in
                 guard !field.isSecureField, !IsSecureEventInputEnabled() else { return nil }
@@ -130,7 +139,10 @@ public struct FocusedAppIntegration: TextOutputIntegration {
         logger.notice("Paste command posted: route=process")
         let evidence = try await verify()
         logger.notice("Paste verification: evidence=\(evidence.rawValue, privacy: .public)")
-        return evidence == .confirmed ? .pasted(into: name()) : .pasteUnconfirmed
+        switch evidence {
+        case .confirmed, .confirmedAtBoundary: return .pasted(into: name())
+        default: return .pasteUnconfirmed
+        }
     }
 
     private static func notAttempted(_ reason: String) -> OutputResult {
@@ -145,23 +157,15 @@ public struct FocusedAppIntegration: TextOutputIntegration {
         return .copiedForManualPaste
     }
 
-    private static func pasteBlock(in target: NSRunningApplication, field: AXUIElement) -> String? {
-        guard AXIsProcessTrusted() else { return "accessibility" }
-        guard !IsSecureEventInputEnabled() else { return "secureInput" }
-        guard focusMatches(field, current: focusedElement(in: target)), !field.isSecureField else { return "focus" }
-        guard !target.isTerminated,
-              NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier else { return "frontmost" }
-        return nil
-    }
-
     enum PasteEvidence: String {
-        case confirmed, contextChanged, selectionUnavailable, selectionNotAtInsertionEnd, characterCountMismatch
-        case insertedRangeUnavailable, insertedRangeMismatch
+        case confirmed, confirmedAtBoundary, contextChanged, selectionUnavailable, selectionNotAtInsertionEnd, characterCountMismatch
+        case insertedRangeUnavailable, insertedRangeMismatch, characterCountUnavailable
     }
 
     /// Confirm only the inserted range, never reading or storing the entire draft.
     static func waitForPaste(_ text: String, replacing original: CFRange?, previousCharacterCount: Int? = nil,
-                             characterCount: () -> Int? = { nil }, stillCurrent: () -> Bool,
+                             characterCount: () -> Int? = { nil }, requiresExactCount: Bool = true,
+                             stillCurrent: () -> Bool,
                              selection: () -> CFRange?, insertedText: (CFRange) -> String?,
                              wait: () async throws -> Void = { try await Task.sleep(for: .milliseconds(75)) }) async throws -> PasteEvidence {
         let length = text.utf16.count
@@ -173,17 +177,33 @@ public struct FocusedAppIntegration: TextOutputIntegration {
                   length > 0, let caret = selection() else { continue }
             evidence = .selectionNotAtInsertionEnd
             guard caret.length == 0, caret.location == original.location + length else { continue }
-            if let previousCharacterCount, previousCharacterCount >= 0,
-               let current = characterCount(), current >= 0,
-               current - previousCharacterCount != length - original.length {
-                evidence = .characterCountMismatch
-                continue
+            var confirmation = PasteEvidence.confirmed
+            if let before = previousCharacterCount, before >= 0 {
+                guard let after = characterCount(), after >= 0 else {
+                    evidence = .characterCountUnavailable
+                    continue
+                }
+                if after - before != length - original.length {
+                    // Allow one extra trailing unit (e.g. a paragraph marker) only when
+                    // the entire requested range starts beyond the old content. Never
+                    // inspect that extra unit or relax a send rule.
+                    guard !requiresExactCount, original.length == 0, before == original.location,
+                          after > caret.location, after - caret.location == 1 else {
+                        evidence = .characterCountMismatch
+                        continue
+                    }
+                    confirmation = .confirmedAtBoundary
+                }
             }
+            guard stillCurrent() else { return .contextChanged }
             guard let inserted = insertedText(CFRange(location: original.location, length: length)) else {
                 evidence = .insertedRangeUnavailable
                 continue
             }
-            if inserted == text { return .confirmed }
+            if inserted.utf16.elementsEqual(text.utf16) {
+                guard stillCurrent() else { return .contextChanged }
+                return confirmation
+            }
             evidence = .insertedRangeMismatch
         }
         return evidence
@@ -209,11 +229,9 @@ public struct FocusedAppIntegration: TextOutputIntegration {
     }
 
     /// Posts `keystroke` to `target` only while it is still the frontmost app with the field the dictation started in.
-    public func press(_ keystroke: SendKeystroke, in target: NSRunningApplication, requiringRecordedFocus: Bool) -> Bool {
-        guard !Task.isCancelled, !target.isTerminated, AXIsProcessTrusted(),
-              NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier,
-              Self.sendFocusMatches(expectedFocus, current: Self.focusedElement(in: target), requiringRecorded: requiringRecordedFocus),
-              let events = Self.keystrokeEvents(for: keystroke) else { return false }
+    public func press(_ keystroke: SendKeystroke, in target: NSRunningApplication, requiringRecordedFocus _: Bool = true) -> Bool {
+        guard !Task.isCancelled, let events = Self.keystrokeEvents(for: keystroke),
+              case .success = PasteFocus(target: target).resolve(.delivery(expectedFocus)) else { return false }
         for event in events { event.postToPid(target.processIdentifier) }
         return true
     }
@@ -343,20 +361,18 @@ public struct FocusedAppIntegration: TextOutputIntegration {
     }
 
     public static func focusedElement(in app: NSRunningApplication?) -> AXUIElement? {
-        guard let app, AXIsProcessTrusted(), app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return nil }
-        let element = AXUIElementCreateApplication(app.processIdentifier)
-        AXUIElementSetMessagingTimeout(element, 0.1)
-        return element.element(kAXFocusedUIElementAttribute)
-    }
-
-    static func focusMatches(_ expected: AXUIElement?, current: AXUIElement?) -> Bool {
-        guard let expected else { return true }
-        return current.map { CFEqual(expected, $0) } ?? false
-    }
-
-    /// Whether a send may fire: Send to Claude needs a recorded field to compare, while a rule also accepts an app that exposed none.
-    static func sendFocusMatches(_ expected: AXUIElement?, current: AXUIElement?, requiringRecorded: Bool) -> Bool {
-        (expected != nil || !requiringRecorded) && focusMatches(expected, current: current)
+        guard let app else {
+            logger.notice("Paste capture blocked: reason=targetMissing")
+            return nil
+        }
+        switch PasteFocus(target: app).resolve(.capture) {
+        case .failure(let block):
+            logger.notice("Paste capture blocked: reason=\(block.rawValue, privacy: .public)")
+            return nil
+        case .success(let match):
+            logger.notice("Paste capture: source=\(match.source.rawValue, privacy: .public)")
+            return match.editor
+        }
     }
 
     static func clipboardItems(_ pasteboard: NSPasteboard, pending: (items: [NSPasteboardItem], changeCount: Int)?) -> [NSPasteboardItem]? {

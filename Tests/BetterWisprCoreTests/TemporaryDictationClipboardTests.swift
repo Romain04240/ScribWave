@@ -151,3 +151,92 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
     #expect(board.string(forType: .string) == fixture)
     #expect(issued == 1)
 }
+
+@MainActor
+@Test func pasteBetweenTwoNativeEditorsRequiresTheOriginalEditorAndExactNewRange() async throws {
+    _ = NSApplication.shared
+    let first = NSTextView(frame: NSRect(x: 0, y: 0, width: 400, height: 100))
+    let second = NSTextView(frame: first.frame)
+    first.string = "Début "
+    second.string = "Intact"
+    let start = first.string.utf16.count
+    first.setSelectedRange(NSRange(location: start, length: 0))
+    let dictation = "Essai 🌊"
+    var current = first
+    let reader = PasteFocus<NSTextView>(
+        targetPID: 41, isFrontmost: { true }, trusted: { true }, secureInput: { false },
+        applicationFocus: { nil }, systemFocus: { current }, parent: { _ in nil },
+        attributes: { .init(pid: 41, role: kAXTextAreaRole, secure: false,
+                            focused: $0 === current, writable: $0.isEditable) },
+        same: { $0 === $1 })
+    let captured = try reader.resolve(.capture).get().editor
+    var posts = 0
+    var reads: [NSRange] = []
+    func verify(strict: Bool) async throws -> FocusedAppIntegration.PasteEvidence {
+        try await FocusedAppIntegration.waitForPaste(
+            dictation, replacing: CFRange(location: start, length: 0), previousCharacterCount: start,
+            characterCount: { first.string.utf16.count + 1 }, requiresExactCount: strict,
+            stillCurrent: { (try? reader.resolve(.delivery(captured)).get().editor) === first },
+            selection: { CFRange(location: first.selectedRange().location, length: first.selectedRange().length) },
+            insertedText: { range in
+                let request = NSRange(location: range.location, length: range.length)
+                reads.append(request)
+                return (first.string as NSString).substring(with: request)
+            }, wait: {})
+    }
+    func attempt() async throws -> OutputResult {
+        try await FocusedAppIntegration.issuePaste(into: { "Fixture editor" }) {
+            switch reader.resolve(.delivery(captured)) {
+            case .failure(let reason): return reason.rawValue
+            case .success(let match):
+                posts += 1
+                match.editor.insertText(dictation, replacementRange: match.editor.selectedRange())
+                return nil
+            }
+        } verify: {
+            try await verify(strict: false)
+        }
+    }
+    current = second
+    let refused = try await attempt()
+    #expect(refused == .pasteNotAttempted)
+    #expect(posts == 0)
+    #expect(reads.isEmpty)
+    current = first
+    let accepted = try await attempt()
+    #expect(accepted == .pasted(into: "Fixture editor"))
+    let strict = try await verify(strict: true)
+    #expect(strict == .characterCountMismatch)
+    #expect(reads == [NSRange(location: start, length: dictation.utf16.count)])
+    #expect(posts == 1)
+    #expect(first.string == "Début " + dictation)
+    #expect(second.string == "Intact")
+}
+
+@MainActor
+@Test func pasteBoundaryRejectsStaleOrUnreadableEvidence() async throws {
+    typealias Evidence = FocusedAppIntegration.PasteEvidence
+    let text = "🌊abc"
+    let length = text.utf16.count
+    func probe(before: Int = 4, after: Int?, replacing: Int = 0, caret: Int = 9,
+               value: String? = nil, expectingRead: Bool = false) async throws -> Evidence {
+        try await FocusedAppIntegration.waitForPaste(
+            text, replacing: CFRange(location: 4, length: replacing), previousCharacterCount: before,
+            characterCount: { after }, requiresExactCount: false, stillCurrent: { true },
+            selection: { CFRange(location: caret, length: 0) },
+            insertedText: { range in
+                #expect(expectingRead)
+                #expect(range.location == 4 && range.length == length)
+                return value
+            }, wait: {})
+    }
+    #expect(try await probe(after: 10, value: text, expectingRead: true) == .confirmedAtBoundary)
+    #expect(try await probe(after: 10, value: "🌊xyz", expectingRead: true) == .insertedRangeMismatch)
+    #expect(try await probe(after: 10, expectingRead: true) == .insertedRangeUnavailable)
+    #expect(try await probe(after: 10, caret: 8) == .selectionNotAtInsertionEnd)
+    #expect(try await probe(after: nil) == .characterCountUnavailable)
+    #expect(try await probe(after: 11) == .characterCountMismatch)
+    #expect(try await probe(before: 5, after: 9) == .characterCountMismatch)
+    #expect(try await probe(before: 5, after: 10, replacing: 1) == .characterCountMismatch)
+    #expect(try await probe(before: 9, after: 9) == .characterCountMismatch)
+}
