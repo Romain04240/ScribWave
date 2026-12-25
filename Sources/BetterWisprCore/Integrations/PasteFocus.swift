@@ -88,7 +88,31 @@ struct PasteFocus<Element> {
 }
 
 extension PasteFocus where Element == AXUIElement {
-    init(target: NSRunningApplication) {
+    struct LookupStatus {
+        let source: Source
+        let result: AXError
+        let shape: String
+        let milliseconds: UInt64
+    }
+
+    /// The optional capture diagnostic records the outcome of the existing AX call.
+    private static func focusedEditor(
+        _ root: AXUIElement, source: Source, report: ((LookupStatus) -> Void)?
+    ) -> AXUIElement? {
+        guard let report else { return root.element(kAXFocusedUIElementAttribute) }
+
+        let start = DispatchTime.now()
+        var value: CFTypeRef?
+        let status = AXUIElementCopyAttributeValue(root, kAXFocusedUIElementAttribute as CFString, &value)
+        let milliseconds = (DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1_000_000
+        let isElement = value.map { CFGetTypeID($0) == AXUIElementGetTypeID() } ?? false
+        let shape = status != .success ? "error" : isElement ? "element" : value == nil ? "empty" : "wrongType"
+        report(LookupStatus(source: source, result: status, shape: shape, milliseconds: milliseconds))
+        guard status == .success, isElement, let value else { return nil }
+        return (value as! AXUIElement)
+    }
+
+    init(target: NSRunningApplication, reportCapture: ((LookupStatus) -> Void)? = nil) {
         let pid = target.processIdentifier
         self.init(targetPID: pid, isFrontmost: {
             pid != ProcessInfo.processInfo.processIdentifier && !target.isTerminated
@@ -96,9 +120,9 @@ extension PasteFocus where Element == AXUIElement {
         }, trusted: { AXIsProcessTrusted() }, secureInput: { IsSecureEventInputEnabled() }, applicationFocus: {
             let app = AXUIElementCreateApplication(pid)
             AXUIElementSetMessagingTimeout(app, 0.1)
-            return app.element(kAXFocusedUIElementAttribute)
+            return Self.focusedEditor(app, source: .application, report: reportCapture)
         }, systemFocus: {
-            AXUIElementCreateSystemWide().element(kAXFocusedUIElementAttribute)
+            Self.focusedEditor(AXUIElementCreateSystemWide(), source: .system, report: reportCapture)
         }, parent: { $0.element(kAXParentAttribute) }, attributes: { field in
             var owner: pid_t = 0
             guard AXUIElementGetPid(field, &owner) == .success else { return nil }

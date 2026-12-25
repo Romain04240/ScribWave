@@ -365,7 +365,14 @@ public struct FocusedAppIntegration: TextOutputIntegration {
             logger.notice("Paste capture blocked: reason=targetMissing")
             return nil
         }
-        switch PasteFocus(target: app).resolve(.capture) {
+        var lookups: [PasteFocus<AXUIElement>.LookupStatus] = []
+        let resolver = PasteFocus(target: app, reportCapture: { lookups.append($0) })
+        let result = resolver.resolve(.capture)
+        let foreground = resolver.isFrontmost() ? "target" : "other"
+        for lookup in lookups {
+            logger.notice("Paste capture AX: source=\(lookup.source.rawValue, privacy: .public) status=\(lookup.result.rawValue, privacy: .public) result=\(lookup.shape, privacy: .public) elapsedMs=\(lookup.milliseconds, privacy: .public) foregroundAfterCapture=\(foreground, privacy: .public)")
+        }
+        switch result {
         case .failure(let block):
             logger.notice("Paste capture blocked: reason=\(block.rawValue, privacy: .public)")
             return nil
