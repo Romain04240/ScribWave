@@ -11,17 +11,24 @@
   <a href="https://github.com/Romain04240/ScribWave/discussions/1">Discussion d’accueil</a>
 </p>
 
-> **Aperçu du code source.** L’identité indépendante de ScribWave est dans le code. La branche de développement contient un import local qui doit être validé sur macOS avant d’intégrer l’aperçu public. L’application macOS et son installeur restent à valider. Conservez votre application de dictée actuelle pendant les essais.
+<p align="center">
+  <a href="https://github.com/Romain04240/ScribWave/releases/download/v0.1.0-beta.1/ScribWave-0.1.0-build2-arm64.dmg"><strong>Télécharger ScribWave 0.1.0 bêta 1 (.dmg)</strong></a> · <a href="https://github.com/Romain04240/ScribWave/releases/tag/v0.1.0-beta.1">Nouveautés, ZIP et sources correspondantes</a>
+</p>
 
-## Explorer le projet
+> **Première bêta publique, le 25 décembre 2026.** Mac Apple silicon, macOS 14 ou ultérieur. Signature Developer ID, notarisation Apple et empreintes SHA-256 vérifiées. Le canal bêta signé pointe vers le ZIP exact publié. Les Mac Intel ne sont pas encore qualifiés.
 
-| Fonction | Dans le code source |
+## Ce que vous pouvez faire
+
+| Fonction | Fonctionnalités |
 | --- | --- |
-| **Dictée** | Modèles locaux, capsule d’enregistrement compacte et insertion du texte dans l’application active avec l’autorisation de macOS. Les services distants sont facultatifs et doivent être choisis explicitement. |
-| **Vocabulaire et historique** | Vocabulaire personnel, corrections apprises, dictées enregistrées et traduction à la demande. |
-| **Migration en préparation** | L’import local et sélectif depuis BetterWispr est en cours de qualification sur la branche de développement. Le parcours d’import et de restauration doit être validé avant son intégration à l’aperçu public. |
+| **Dictée** | Modèles locaux, raccourcis clavier, capsule redessinée et insertion du texte dans l’app active avec l’autorisation de macOS. Les services distants sont facultatifs et doivent être choisis explicitement. |
+| **Vocabulaire et historique** | Vocabulaire personnel, corrections apprises, historique local et traduction à la demande. |
+| **Migration** | Import local, sélectif et réversible de l’historique, du vocabulaire et des réglages compatibles de BetterWispr, sans remplacer l’espace original. |
+| **Aide et accessibilité** | Récupération du collage et centre d’aide intégré : 13 guides, raccourcis vers les rubriques et explications des autorisations. |
 
-Le projet vise à garder la dictée locale accessible sans clé payante ni abonnement. La distribution officielle restera gratuite. [Confidentialité et services facultatifs](PRIVACY.md#confidentialité).
+Ouvrez le DMG et glissez ScribWave dans Applications. Si les droits macOS doivent être renouvelés, consultez **Aide → Aide au collage** dans ScribWave. C’est une bêta : conservez votre espace original et vos sauvegardes. Pour signaler un problème reproductible, utilisez du texte fictif.
+
+La distribution officielle est gratuite. La dictée locale ne requiert pas d’abonnement payant. [Confidentialité et services facultatifs](PRIVACY.md#confidentialité).
 
 ## Participer à ScribWave
 
@@ -37,6 +44,6 @@ ScribWave poursuit indépendamment le code public de BetterWispr au commit [`9e7
 
 Vue À propos native en anglais, capturée depuis une préversion privée. [Crédits complets](docs/community/CREDITS.md).
 
-Le code source natif maintenu est sous **GPL-3.0-only** à compter de cette transition. Les droits acquis sous Apache-2.0, les licences tierces et les droits d’auteur des contributeurs sont préservés. L’audit de la distribution binaire reste ouvert. [Périmètre de la licence source](COPYRIGHT.md#périmètre-en-français) · [Licence Apache historique](LICENSES/Apache-2.0.txt) · [Audit de distribution](docs/community/LICENSE-AUDIT.md).
+Le code source natif maintenu est sous **GPL-3.0-only** à compter de cette transition. Les droits acquis sous Apache-2.0, les licences tierces et les droits d’auteur des contributeurs sont préservés. La première bêta inclut ses sources correspondantes et ses avis ; les notes d’audit historiques précisent le périmètre et les limites. [Périmètre de la licence source](COPYRIGHT.md#périmètre-en-français) · [Licence Apache historique](LICENSES/Apache-2.0.txt) · [Audit de distribution](docs/community/LICENSE-AUDIT.md).
 
 La branche principale est protégée pour éviter les modifications accidentelles. Les changements passent par une pull request, et la suppression de la branche ainsi que les push forcés sont bloqués. La licence, l’accès au projet et la possibilité pour chacun de proposer des contributions restent inchangés.
