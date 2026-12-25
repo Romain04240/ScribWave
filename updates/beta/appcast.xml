@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <atom:link rel="self" href="https://raw.githubusercontent.com/Romain04240/ScribWave/main/updates/beta/appcast.xml"></atom:link>
+    <title>ScribWave Beta</title>
+    <link>https://github.com/Romain04240/ScribWave</link>
+    <description>ScribWave beta updates</description>
+    <sparkle:bundleIdentifier>fr.blancconseil.scribwave</sparkle:bundleIdentifier>
+    <item>
+      <title>ScribWave 0.1.0 beta 1</title>
+      <pubDate>Fri, 25 Dec 2026 14:10:14 +0000</pubDate>
+      <sparkle:version>2</sparkle:version>
+      <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description>First independent beta: refreshed onboarding, reversible migration, contextual paste recovery, dashboard help center, contributor credits. / Première bêta indépendante : accueil modernisé, import réversible, récupération du collage, centre d’aide et crédits contributeurs.</description>
+      <enclosure url="https://github.com/Romain04240/ScribWave/releases/download/v0.1.0-beta.1/ScribWave-0.1.0-build2-arm64.zip" length="15766268" type="application/octet-stream" sparkle:edSignature="4axPUdrq3uHGtrz9nROrCYYXvux1h4SMvYc8NqTZ77a5YKkk/ILe0f/weBgtWSjQHoC47cmjNNwjLmeeXiSqAA==" sparkle:installationType="application"></enclosure>
+    </item>
+  </channel>
+</rss><!-- sparkle-signatures:
+edSignature: OW44UMM2+XxJhHzW2kMpfhgRnH5oQmJ6g9qre7GyO5hdt+gy7XBSO4cBdzimtMmR992ZRIEbC8yKgtdqkmM3Dg==
+length: 1778
+-->
