@@ -343,19 +343,21 @@ struct CapsuleView: View {
         ClipboardResultCard(
             text: text,
             guidance: guidance,
-            permissionActionTitle: model.accessibilityActionTitle,
+            permissionActionTitle: L10n.tr("Paste help"),
             previewLines: isSide ? 4 : 2,
             copyAgain: {
                 model.copyText(text, dismissCardAfterCopy: true)
             },
             openAccessibility: {
-                model.requestAccessibility()
-                model.dismissCard()
+                // Opening help is a user action, not an authorization request or a retry.
+                model.showPasteHelp()
             },
             dismiss: model.dismissCard,
             stopMeeting: needsAccessibility && isMeetingCapturing ? model.meetings.stop : nil,
             clipboardContainsText: clipboardContainsText,
-            showsAccessibility: needsAccessibility,
+            // AXIsProcessTrusted alone cannot rule out a stale or per-app grant.
+            // Even an unverified output may need help, without asserting a permission failure.
+            showsAccessibility: true,
             title: title
         )
         .frame(width: isSide ? cardWidth : 312, alignment: .leading)

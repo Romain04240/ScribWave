@@ -1449,3 +1449,14 @@
 "Check the target app. You can still copy this dictation from the ScribWave menu during this session." = "Vérifiez le champ de destination. Vous pouvez retrouver cette dictée dans le menu ScribWave pendant cette session.";
 "Copy dictation %@ from this session" = "Copier la dictée %@ de cette session";
 "Recover Dictations" = "Récupérer les dictées";
+
+// Paste recovery help
+"Paste help" = "Aide au collage";
+"Check paste access in Paste help, or paste now with ⌘V." = "Vérifiez les autorisations dans Aide au collage, ou collez avec ⌘V.";
+"Paste access is unavailable. Open Paste help or copy your dictation." = "Collage non autorisé. Ouvrez Aide au collage ou copiez votre dictée.";
+"Already listed but paste still fails? Remove only ScribWave with −, add the current app from Applications again, and review the access choice. On macOS, a previously granted entry can stop working after an update. Restart ScribWave if needed and try in an unsent draft." = "ScribWave figure déjà dans la liste mais le collage échoue ? Retirez uniquement son entrée avec −, ajoutez à nouveau l’app actuelle depuis Applications et vérifiez le type d’accès. Une autorisation peut cesser de fonctionner après une mise à jour macOS ou de l’app. Relancez ScribWave si nécessaire et essayez dans un brouillon non envoyé.";
+"First check whether the dictation is already in your target app. If it is not, click the text field and use Copy in the capsule or recovery menu, then press ⌘V." = "Vérifiez d’abord si la dictée apparaît déjà dans l’app cible. Sinon, cliquez dans le champ de texte, utilisez Copier dans la capsule ou le menu de récupération, puis appuyez sur ⌘V.";
+"Check Accessibility access" = "Vérifier l’accès à l’accessibilité";
+"If ScribWave is already enabled and paste still fails, remove only its entry with −, add ScribWave again from Applications, and enable it. Restart the app if needed and test in an unsent draft." = "Si ScribWave est déjà autorisé mais que le collage échoue, retirez uniquement son entrée avec −, ajoutez à nouveau ScribWave depuis Applications et activez-le. Relancez l’app si nécessaire et essayez dans un brouillon non envoyé.";
+"Granting Accessibility lets ScribWave control other apps. This is optional; manual copying remains available." = "L’autorisation Accessibilité permet à ScribWave de contrôler d’autres apps. Elle est facultative ; le collage manuel reste possible.";
+"An uncertain paste does not prove a permission problem. Do not paste twice without checking the destination. ScribWave never changes these permissions for you." = "Un collage non confirmé ne prouve pas un problème d’autorisation. Ne collez pas deux fois sans vérifier la destination. ScribWave ne modifie jamais ces autorisations à votre place.";

@@ -87,13 +87,13 @@ struct DictationFailure: Equatable {
     static let noSpeech = DictationFailure(title: L10n.tr("No speech heard."), message: L10n.tr("Move closer to your microphone and try again."))
     static func pasteBlocked(_ text: String) -> DictationFailure {
         DictationFailure(title: L10n.tr("Automatic paste unavailable"),
-                         message: L10n.tr("Allow Accessibility for automatic paste, or paste now with ⌘V."),
+                         message: L10n.tr("Check paste access in Paste help, or paste now with ⌘V."),
                          needsAccessibility: true, clipboardText: text)
     }
 
     static func pasteRecovery(_ text: String, needsAccessibility: Bool) -> DictationFailure {
         let message = needsAccessibility
-            ? L10n.tr("Allow Accessibility for automatic paste, or copy your dictation.")
+            ? L10n.tr("Paste access is unavailable. Open Paste help or copy your dictation.")
             : L10n.tr("No paste shortcut was issued. Copy your dictation to paste it manually.")
         return DictationFailure(title: L10n.tr("Automatic paste unavailable"), message: message,
                                 needsAccessibility: needsAccessibility, clipboardText: text, clipboardContainsText: false)
@@ -2819,6 +2819,12 @@ final class AppModel {
 
     func openAccessibilitySettings() {
         permissions.openSettings(permissions.pasteSettingsPane)
+    }
+
+    func showPasteHelp() {
+        PastePermissionHelpWindow.shared.show(usesProtectionOverride: usesProtectionOverride) { [weak self] in
+            self?.openAccessibilitySettings()
+        }
     }
 
     /// Turning the integration on asks for Calendar access; a denial turns it back off and opens Privacy settings.

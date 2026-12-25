@@ -1449,3 +1449,14 @@
 "Check the target app. You can still copy this dictation from the ScribWave menu during this session." = "Check the target app. You can still copy this dictation from the ScribWave menu during this session.";
 "Copy dictation %@ from this session" = "Copy dictation %@ from this session";
 "Recover Dictations" = "Recover Dictations";
+
+// Paste recovery help
+"Paste help" = "Paste help";
+"Check paste access in Paste help, or paste now with ⌘V." = "Check paste access in Paste help, or paste now with ⌘V.";
+"Paste access is unavailable. Open Paste help or copy your dictation." = "Paste access is unavailable. Open Paste help or copy your dictation.";
+"Already listed but paste still fails? Remove only ScribWave with −, add the current app from Applications again, and review the access choice. On macOS, a previously granted entry can stop working after an update. Restart ScribWave if needed and try in an unsent draft." = "Already listed but paste still fails? Remove only ScribWave with −, add the current app from Applications again, and review the access choice. On macOS, a previously granted entry can stop working after an update. Restart ScribWave if needed and try in an unsent draft.";
+"First check whether the dictation is already in your target app. If it is not, click the text field and use Copy in the capsule or recovery menu, then press ⌘V." = "First check whether the dictation is already in your target app. If it is not, click the text field and use Copy in the capsule or recovery menu, then press ⌘V.";
+"Check Accessibility access" = "Check Accessibility access";
+"If ScribWave is already enabled and paste still fails, remove only its entry with −, add ScribWave again from Applications, and enable it. Restart the app if needed and test in an unsent draft." = "If ScribWave is already enabled and paste still fails, remove only its entry with −, add ScribWave again from Applications, and enable it. Restart the app if needed and test in an unsent draft.";
+"Granting Accessibility lets ScribWave control other apps. This is optional; manual copying remains available." = "Granting Accessibility lets ScribWave control other apps. This is optional; manual copying remains available.";
+"An uncertain paste does not prove a permission problem. Do not paste twice without checking the destination. ScribWave never changes these permissions for you." = "An uncertain paste does not prove a permission problem. Do not paste twice without checking the destination. ScribWave never changes these permissions for you.";

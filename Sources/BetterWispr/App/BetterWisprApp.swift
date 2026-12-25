@@ -50,6 +50,7 @@ struct BetterWisprApp: App {
                     .disabled(!delegate.model.isBusy)
             }
             CommandGroup(after: .help) {
+                Button(L10n.tr("Paste help"), action: delegate.model.showPasteHelp)
                 WelcomeGuideButton(model: delegate.model)
             }
         }

@@ -122,18 +122,33 @@ struct ScribWaveVisualTests {
         #expect(narrow.height > wide.height)
     }
 
-    @Test(arguments: ["en", "fr"])
-    func compactClipboardCardFitsAboveTheBottomMargin(language: String) {
+    @Test(arguments: ["en", "fr"], ["Check paste access in Paste help, or paste now with ⌘V.",
+                                      "Paste access is unavailable. Open Paste help or copy your dictation.",
+                                      "No paste shortcut was issued. Copy your dictation to paste it manually.",
+                                      "Check the target app. You can still copy this dictation from the ScribWave menu during this session."])
+    func compactClipboardCardFitsAboveTheBottomMargin(language: String, guidanceKey: String) {
         let locale = Locale(identifier: language)
         let card = ClipboardResultCard(
             text: "Please send the revised schedule before Thursday’s design review.",
-            guidance: L10n.localized("Allow Accessibility for automatic paste, or paste now with ⌘V.", locale: locale),
-            permissionActionTitle: L10n.localized("Open Accessibility Settings", locale: locale),
-            previewLines: 2, copyAgain: {}, openAccessibility: {}, dismiss: {})
+            guidance: L10n.localized(guidanceKey, locale: locale),
+            permissionActionTitle: L10n.localized("Paste help", locale: locale),
+            previewLines: 2, copyAgain: {}, openAccessibility: { Issue.record("Rendering must not open help") }, dismiss: {},
+            clipboardContainsText: false, showsAccessibility: true)
         let available = CapsulePlacement.capsuleHeight - CapsulePlacement.bottomCenter.contentInsets.bottom
         let host = NSHostingController(rootView: card.frame(width: 312))
         let measured = host.sizeThatFits(in: .init(width: 312, height: 1000))
         #expect(measured.height <= available)
+    }
+
+    @Test(arguments: [false, true])
+    func pasteHelpWindowContentFitsWithoutOpeningSettings(usesProtectionOverride: Bool) {
+        let host = NSHostingController(rootView: PasteRecoveryHelpView(
+            usesProtectionOverride: usesProtectionOverride,
+            openSettings: { Issue.record("Rendering must not open System Settings") }))
+        let measured = host.sizeThatFits(in: .init(width: 540, height: 630))
+        #expect(measured.width <= 540)
+        #expect(measured.height <= 630)
+        #expect(L10n.localized("Paste help", locale: Locale(identifier: "fr")) == "Aide au collage")
     }
 
     // This test is opt-in because native SwiftUI drawing needs a WindowServer.
@@ -229,10 +244,13 @@ struct ScribWaveVisualTests {
         let output = URL(fileURLWithPath: path, isDirectory: true)
         for scheme in [ColorScheme.light, .dark] {
             let name = scheme == .light ? "light" : "dark"
-            try export("paste-permission-\(name)", size: CGSize(width: 520, height: 610), scheme: scheme, to: output) {
-                PastePermissionGuide(openSettings: { Issue.record("Rendering must not open System Settings") })
-                    .padding(22)
-                    .frame(maxHeight: .infinity, alignment: .top)
+            try export("paste-recovery-help-\(name)", size: CGSize(width: 540, height: 630), scheme: scheme, to: output) {
+                PasteRecoveryHelpView(usesProtectionOverride: true,
+                                      openSettings: { Issue.record("Rendering must not open System Settings") })
+            }
+            try export("paste-recovery-legacy-\(name)", size: CGSize(width: 540, height: 630), scheme: scheme, to: output) {
+                PasteRecoveryHelpView(usesProtectionOverride: false,
+                                      openSettings: { Issue.record("Rendering must not open System Settings") })
             }
         }
     }
