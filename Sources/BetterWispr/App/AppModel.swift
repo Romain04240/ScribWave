@@ -95,7 +95,8 @@ struct DictationFailure: Equatable {
         let message = needsAccessibility
             ? L10n.tr("Paste access is unavailable. Open Paste help or copy your dictation.")
             : L10n.tr("No paste shortcut was issued. Copy your dictation to paste it manually.")
-        return DictationFailure(title: L10n.tr("Automatic paste unavailable"), message: message,
+        return DictationFailure(title: L10n.tr("Automatic paste unavailable"),
+                                message: message + " " + L10n.tr("Also available in the ScribWave menu under Recover Dictations until you quit."),
                                 needsAccessibility: needsAccessibility, clipboardText: text, clipboardContainsText: false)
     }
 }
@@ -2971,11 +2972,12 @@ final class AppModel {
             statusMessage = ""
             present(.pasteUnverified(text), for: Self.unpastedCardSeconds)
         } else {
-            fail(.pasteRecovery(text, needsAccessibility: needsAccessibility))
+            // The session menu already owns a copy, so the capsule can close without losing this text.
+            fail(.pasteRecovery(text, needsAccessibility: needsAccessibility), dismissAfter: Self.unpastedCardSeconds)
         }
     }
 
-    private func fail(_ failure: DictationFailure) {
+    private func fail(_ failure: DictationFailure, dismissAfter: Double? = nil) {
         var failure = failure
         if continuesIn != nil {
             // This dictation took over the send from the one before, which stays pasted.
@@ -2984,7 +2986,9 @@ final class AppModel {
         }
         Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "Dictation").error("Dictation failed: \(failure.title, privacy: .public) \(failure.message, privacy: .public)")
         statusMessage = failure.message
-        if failure.clipboardText != nil && !failure.clipboardContainsText {
+        if let dismissAfter {
+            present(.failed(failure), for: dismissAfter)
+        } else if failure.clipboardText != nil && !failure.clipboardContainsText {
             phase = .failed(failure)
         } else {
             present(.failed(failure), for: 6)
