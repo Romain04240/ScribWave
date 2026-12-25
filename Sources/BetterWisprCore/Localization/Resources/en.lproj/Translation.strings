@@ -4,3 +4,5 @@
 "This dictation is too long to translate in one request." = "This dictation is too long to translate in one request.";
 "The translation model took too long to respond." = "The translation model took too long to respond.";
 "The model returned an empty or incomplete translation." = "The model returned an empty or incomplete translation.";
+"The selected translation model declined to translate this text. Your original dictation is kept." = "The selected translation model declined to translate this text. Your original dictation is kept.";
+"The translation could not be completed. Your original dictation is kept. Check the translation provider in Models." = "The translation could not be completed. Your original dictation is kept. Check the translation provider in Models.";

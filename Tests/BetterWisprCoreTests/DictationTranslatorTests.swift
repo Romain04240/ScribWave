@@ -1,5 +1,8 @@
 import Foundation
 import Testing
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 @testable import BetterWisprCore
 
 @Test(arguments: [
@@ -72,3 +75,32 @@ func translationRejectsAnIncompleteReply(reply: String) async {
         }
     }
 }
+
+@Test func translationUnknownFailureIsLocalizedAndDoesNotExposeRawProviderText() {
+    let error = NSError(domain: "SyntheticProvider", code: 1,
+                        userInfo: [NSLocalizedDescriptionKey: "Synthetic provider diagnostic in English"])
+    let french = DictationTranslator.failureMessage(error, locale: Locale(identifier: "fr"))
+    #expect(french.contains("La traduction n’a pas pu aboutir"))
+    #expect(french.contains("dictée originale est conservée"))
+    #expect(!french.contains("Synthetic"))
+    #expect(!french.contains("refusé"))
+}
+
+#if canImport(FoundationModels) && compiler(>=6.4)
+@Test @available(macOS 27.0, *)
+func translationAppleRefusalIsLocalizedAndNotAnUnsupportedLanguage() {
+    let errors: [LanguageModelError] = [
+        .guardrailViolation(.init(debugDescription: "Synthetic guardrail diagnostic")),
+        .refusal(.init(explanation: "Synthetic explanation", debugDescription: "Synthetic refusal"))
+    ]
+    for error in errors {
+        #expect(!DictationTranslator.isUnsupportedAppleLanguage(error))
+        let french = DictationTranslator.failureMessage(error, locale: Locale(identifier: "fr"))
+        #expect(french.contains("Le modèle de traduction sélectionné a refusé"))
+        #expect(french.contains("dictée originale est conservée"))
+        #expect(!french.contains("Synthetic"))
+        #expect(DictationTranslator.failureMessage(error, locale: Locale(identifier: "en"))
+            .contains("Your original dictation is kept"))
+    }
+}
+#endif

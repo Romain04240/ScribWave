@@ -1625,7 +1625,7 @@ final class AppModel {
             guard generation == token else { throw CancellationError() }
         }
         if let problem = DictationTranslator.problem(for: language, settings: translationSettings) {
-            throw MeetingNotesError.unavailable(problem)
+            throw TranslationError.unavailable(problem)
         }
         // Only a provider that sends the text off this Mac asks first; Ollama runs on this Mac.
         let destination: String? = switch translationSettings.notesSelection {
@@ -1668,7 +1668,7 @@ final class AppModel {
     private func showTranslationFailure(_ transcript: Transcript, language: String, error: any Error, save: Bool) {
         continuesIn = nil
         partialTranscript = transcript.text
-        var message = error.localizedDescription
+        var message = DictationTranslator.failureMessage(error)
         if save && settings.saveHistory {
             do { try addToHistory(transcript) }
             catch { message += " " + L10n.tr("History could not be saved: %@", String(error.localizedDescription)) }

@@ -50,6 +50,37 @@ public enum DictationTranslator {
         return false
     }
 
+    /// Provider errors may contain English diagnostics or details unsuitable for the UI.
+    /// Keep a refusal distinct from transport or model failures; never reroute a refusal.
+    public static func failureMessage(_ error: any Error, locale: Locale = L10n.locale) -> String {
+        if let error = error as? TranslationError,
+           let description = error.errorDescription { return description }
+        let key = isProviderRefusal(error)
+            ? "The selected translation model declined to translate this text. Your original dictation is kept."
+            : "The translation could not be completed. Your original dictation is kept. Check the translation provider in Models."
+        return L10n.localized(key, locale: locale, table: "Translation")
+    }
+
+    private static func isProviderRefusal(_ error: any Error) -> Bool {
+        #if canImport(FoundationModels)
+        #if compiler(>=6.4)
+        if #available(macOS 27.0, *), let error = error as? LanguageModelError {
+            switch error {
+            case .guardrailViolation, .refusal: return true
+            default: return false
+            }
+        }
+        #endif
+        if #available(macOS 26.0, *), let error = error as? LanguageModelSession.GenerationError {
+            switch error {
+            case .guardrailViolation, .refusal: return true
+            default: return false
+            }
+        }
+        #endif
+        return false
+    }
+
     static func request(_ text: String, language: String) throws -> (instructions: String, prompt: String) {
         let source = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !source.isEmpty else { throw TranslationError.emptySource }
@@ -176,14 +207,14 @@ private struct GeneratedTranslation {
 }
 #endif
 
-enum TranslationError: LocalizedError, Equatable {
+public enum TranslationError: LocalizedError, Equatable {
     case unavailable(String)
     case emptySource
     case tooLong
     case timedOut
     case invalidReply
 
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
         case .unavailable(let message): message
         case .emptySource: L10n.tr("There’s no text to translate.", table: "Translation")

@@ -4,3 +4,5 @@
 "This dictation is too long to translate in one request." = "Cette dictée est trop longue pour être traduite en une seule requête.";
 "The translation model took too long to respond." = "Le modèle de traduction a mis trop de temps à répondre.";
 "The model returned an empty or incomplete translation." = "Le modèle a renvoyé une traduction vide ou incomplète.";
+"The selected translation model declined to translate this text. Your original dictation is kept." = "Le modèle de traduction sélectionné a refusé de traduire ce texte. Votre dictée originale est conservée.";
+"The translation could not be completed. Your original dictation is kept. Check the translation provider in Models." = "La traduction n’a pas pu aboutir. Votre dictée originale est conservée. Vérifiez le fournisseur de traduction dans Modèles.";
