@@ -61,8 +61,21 @@ struct PasteRecoveryHelpView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Label(L10n.tr("Paste help"), systemImage: "lock.shield")
+            PasteRecoveryHelpContent(usesProtectionOverride: usesProtectionOverride, openSettings: openSettings)
+                .padding(24)
+        }
+        .frame(minWidth: 420, minHeight: 420)
+    }
+}
+
+/// Shared content for the dashboard article and the onboarding fallback window.
+struct PasteRecoveryHelpContent: View {
+    let usesProtectionOverride: Bool
+    let openSettings: @MainActor () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Label(L10n.tr("Paste help"), systemImage: "lock.shield")
                     .font(.largeTitle.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                 Text(L10n.tr("First check whether the dictation is already in your target app. If it is not, click the text field and use Copy in the capsule or recovery menu, then press ⌘V."))
@@ -85,11 +98,8 @@ struct PasteRecoveryHelpView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(24)
         }
-        .frame(minWidth: 420, minHeight: 420)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

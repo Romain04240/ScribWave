@@ -255,6 +255,60 @@ struct ScribWaveVisualTests {
         }
     }
 
+    @Test func dashboardHelpCoversEveryPageAndRoutesPasteHelpWithoutRequestingPermission() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var opened = 0
+        let model = AppModel(store: LocalStore(directory: directory), startsServices: false,
+                             permissions: AppPermissions(microphone: .init(readStatus: { .denied }, prompt: { false }),
+                                                         isAccessibilityGranted: { false },
+                                                         promptForAccessibility: { Issue.record("Help must not request permission") },
+                                                         openSettings: { _ in Issue.record("Help must not open settings automatically") }))
+        model.settings.completedOnboardingVersion = AppModel.onboardingVersion
+        model.onShowDashboard = { opened += 1 }
+        #expect(!model.needsOnboarding)
+        #expect(Set(HelpTopic.groups.flatMap { $0.1 }) == Set(HelpTopic.allCases))
+        #expect(HelpTopic.groups.flatMap { $0.1 }.count == HelpTopic.allCases.count)
+        #expect(Set(HelpTopic.allCases.map(\.destination)) == Set(AppPage.allCases.filter { $0 != .help }))
+        #expect(AppPage.sections.last?.pages == [.settings, .help, .about])
+        model.showPasteHelp()
+        #expect(model.selectedPage == .help)
+        #expect(model.selectedHelpTopic == .paste)
+        #expect(opened == 1)
+        #expect(HelpTopic.paste.destination == .settings)
+        model.selectDashboardPage(.models)
+        model.selectDashboardPage(.help)
+        #expect(model.selectedHelpTopic == nil)
+        #expect(L10n.localized("Help", locale: Locale(identifier: "fr")) == "Aide")
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] != nil))
+    func renderDashboardHelp() throws {
+        let path = try #require(ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"])
+        _ = NSApplication.shared
+        let output = URL(fileURLWithPath: path, isDirectory: true)
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = AppModel(store: LocalStore(directory: directory), startsServices: false,
+                             permissions: AppPermissions(microphone: .init(readStatus: { .denied }, prompt: { false }),
+                                                         isAccessibilityGranted: { false },
+                                                         promptForAccessibility: { Issue.record("Rendering must not request permission") },
+                                                         openSettings: { _ in Issue.record("Rendering must not open Settings") }, pasteSettingsPane: .protectionOverride))
+        model.settings.completedOnboardingVersion = AppModel.onboardingVersion
+        model.selectedPage = .help
+        for scheme in [ColorScheme.light, .dark] {
+            let name = scheme == .light ? "light" : "dark"
+            model.selectedHelpTopic = nil
+            try export("dashboard-help-index-\(name)", size: CGSize(width: 920, height: 680), scheme: scheme, to: output) {
+                DashboardView(model: model)
+            }
+            model.selectedHelpTopic = .paste
+            try export("dashboard-paste-help-\(name)", size: CGSize(width: 920, height: 680), scheme: scheme, to: output) {
+                DashboardView(model: model)
+            }
+        }
+    }
+
     private func isClosed(_ path: Path) -> Bool {
         var closed = false
         path.forEach { if case .closeSubpath = $0 { closed = true } }

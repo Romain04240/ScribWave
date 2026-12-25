@@ -220,6 +220,7 @@ final class AppModel {
     static let cancellationSeconds = 5.0
 
     var selectedPage: AppPage = .overview
+    var selectedHelpTopic: HelpTopic?
     var phase: RecordingPhase = .idle {
         didSet {
             cardDismissal?.cancel()
@@ -2821,9 +2822,22 @@ final class AppModel {
         permissions.openSettings(permissions.pasteSettingsPane)
     }
 
+    func selectDashboardPage(_ page: AppPage) {
+        if page == .help, selectedPage != .help { selectedHelpTopic = nil }
+        selectedPage = page
+    }
+
     func showPasteHelp() {
-        PastePermissionHelpWindow.shared.show(usesProtectionOverride: usesProtectionOverride) { [weak self] in
-            self?.openAccessibilitySettings()
+        // The dashboard is the primary help destination. The separate window is a fallback
+        // only if onboarding is still open or the dashboard has no connected presentation route.
+        if !needsOnboarding, let onShowDashboard {
+            selectedHelpTopic = .paste
+            selectedPage = .help
+            onShowDashboard()
+        } else {
+            PastePermissionHelpWindow.shared.show(usesProtectionOverride: usesProtectionOverride) { [weak self] in
+                self?.openAccessibilitySettings()
+            }
         }
     }
 
