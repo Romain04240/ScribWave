@@ -17,6 +17,22 @@
 
 > **Première bêta publique, le 25 décembre 2026.** Mac Apple silicon, macOS 14 ou ultérieur. Signature Developer ID, notarisation Apple et empreintes SHA-256 vérifiées. Le canal bêta signé pointe vers le ZIP exact publié. Les Mac Intel ne sont pas encore qualifiés.
 
+## Captures d’écran
+
+Découvrez l’interface macOS native de la première bêta publique. Ces captures utilisent un espace de démonstration ; aucune dictée personnelle n’est affichée.
+
+<p align="center">
+  <img src="docs/community/identity/gallery/onboarding.png" width="760" alt="Écran d’accueil de ScribWave présentant la dictée locale">
+</p>
+
+| Import réversible de l’espace de travail | Raccourcis et apparence |
+| --- | --- |
+| <img src="docs/community/identity/gallery/migration.png" alt="Aperçu de l’import avec un espace BetterWispr détecté" width="100%"> | <img src="docs/community/identity/gallery/settings.png" alt="Réglages d’apparence et raccourcis de dictée" width="100%"> |
+
+| Centre d’aide intégré | Capsule de récupération de la dictée |
+| --- | --- |
+| <img src="docs/community/identity/gallery/help-center.png" alt="Guides intégrés et assistance au collage" width="100%"> | <img src="docs/community/identity/gallery/capsule.png" alt="Capsule native de récupération avec aide et copie du texte" width="100%"> |
+
 ## Ce que vous pouvez faire
 
 | Fonction | Fonctionnalités |
@@ -39,10 +55,10 @@ Les signalements reproductibles, retours d’accessibilité, traductions et PR c
 ScribWave poursuit indépendamment le code public de BetterWispr au commit [`9e7ce8ef`](https://github.com/opennookorg/betterwispr/commit/9e7ce8ef71428796128b757c610fd10c89f89540), qui inclut la [PR #113](https://github.com/opennookorg/betterwispr/pull/113) de Romain. Merci à Kartik Labhshetwar, auteur initial, et aux contributeurs historiques. Les crédits, les conditions de licence et l’historique Git sont préservés. [Provenance](docs/community/PROVENANCE.fr.md) · [Crédits complets](docs/community/CREDITS.md) · [Attribution](NOTICE).
 
 <p align="center">
-  <img src="docs/community/identity/about-credits-en.png" width="620" alt="Vue À propos native de ScribWave avec les contributions et les liens vers les PR">
+  <img src="docs/community/identity/gallery/contributors.png" width="620" alt="Vue À propos native de ScribWave avec les contributions et les liens vers les PR">
 </p>
 
-Vue À propos native en anglais, capturée depuis une préversion privée. [Crédits complets](docs/community/CREDITS.md).
+Vue À propos native en anglais, capturée depuis l’interface de la version 0.1.0 bêta. [Crédits complets](docs/community/CREDITS.md).
 
 Le code source natif maintenu est sous **GPL-3.0-only** à compter de cette transition. Les droits acquis sous Apache-2.0, les licences tierces et les droits d’auteur des contributeurs sont préservés. La première bêta inclut ses sources correspondantes et ses avis ; les notes d’audit historiques précisent le périmètre et les limites. [Périmètre de la licence source](COPYRIGHT.md#périmètre-en-français) · [Licence Apache historique](LICENSES/Apache-2.0.txt) · [Audit de distribution](docs/community/LICENSE-AUDIT.md).
 
