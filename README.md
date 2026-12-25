@@ -13,10 +13,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Romain04240/ScribWave/releases/download/v0.1.0-beta.1/ScribWave-0.1.0-build2-arm64.dmg"><strong>Download ScribWave 0.1.0 beta 1 (.dmg)</strong></a> · <a href="https://github.com/Romain04240/ScribWave/releases/tag/v0.1.0-beta.1">Release notes, ZIP and Corresponding Source</a>
+  <a href="https://github.com/Romain04240/ScribWave/releases/download/v0.1.0-beta.1-build3/ScribWave-0.1.0-build3-arm64.dmg"><strong>Download ScribWave 0.1.0 beta 1 · build 3 (.dmg)</strong></a> · <a href="https://github.com/Romain04240/ScribWave/releases/tag/v0.1.0-beta.1-build3">Release notes, ZIP and Corresponding Source</a>
 </p>
 
-> **First public beta — December 25, 2026.** Apple silicon Macs, macOS 14 or later. Signed with Developer ID, notarized by Apple, and distributed with verified SHA-256 checksums. The beta update feed is signed and points to the exact published ZIP. Intel is not yet qualified.
+> **First public beta — December 25, 2026 (build 3, capsule correction).** Apple silicon Macs, macOS 14 or later. Signed with Developer ID, notarized by Apple, and distributed with verified SHA-256 checksums. The beta update feed is signed and points to the exact published ZIP. Intel is not yet qualified.
 
 ## Screenshots
 

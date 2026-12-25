@@ -12,10 +12,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Romain04240/ScribWave/releases/download/v0.1.0-beta.1/ScribWave-0.1.0-build2-arm64.dmg"><strong>Télécharger ScribWave 0.1.0 bêta 1 (.dmg)</strong></a> · <a href="https://github.com/Romain04240/ScribWave/releases/tag/v0.1.0-beta.1">Nouveautés, ZIP et sources correspondantes</a>
+  <a href="https://github.com/Romain04240/ScribWave/releases/download/v0.1.0-beta.1-build3/ScribWave-0.1.0-build3-arm64.dmg"><strong>Télécharger ScribWave 0.1.0 bêta 1 · build 3 (.dmg)</strong></a> · <a href="https://github.com/Romain04240/ScribWave/releases/tag/v0.1.0-beta.1-build3">Nouveautés, ZIP et sources correspondantes</a>
 </p>
 
-> **Première bêta publique, le 25 décembre 2026.** Mac Apple silicon, macOS 14 ou ultérieur. Signature Developer ID, notarisation Apple et empreintes SHA-256 vérifiées. Le canal bêta signé pointe vers le ZIP exact publié. Les Mac Intel ne sont pas encore qualifiés.
+> **Première bêta publique, le 25 décembre 2026 (build 3, correctif de la capsule).** Mac Apple silicon, macOS 14 ou ultérieur. Signature Developer ID, notarisation Apple et empreintes SHA-256 vérifiées. Le canal bêta signé pointe vers le ZIP exact publié. Les Mac Intel ne sont pas encore qualifiés.
 
 ## Captures d’écran
 

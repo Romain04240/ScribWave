@@ -128,7 +128,7 @@ def verify_channel(feed_file, profile, *, archive=None, tag=None):
 def check_first_offer(items, archive, tag, key):
     version = (ROOT / "VERSION").read_text().strip()
     build = plistlib.loads((ROOT / "Resources/Info.plist").read_bytes())["CFBundleVersion"]
-    if not re.fullmatch(re.escape(f"v{version}-beta.") + r"[1-9][0-9]*", tag or ""):
+    if not re.fullmatch(re.escape(f"v{version}-beta.") + r"[1-9][0-9]*(?:-build" + re.escape(str(build)) + r")?", tag or ""):
         raise UpdateError("Use the exact release tag for this beta version.")
     if archive.is_symlink() or not archive.is_file() or archive.suffix != ".zip":
         raise UpdateError("Use the final notarized ZIP as a regular file.")
