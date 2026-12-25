@@ -42,6 +42,7 @@ struct OnboardingView: View {
     @Bindable var model: AppModel
     @State private var step: OnboardingStep
     @State private var forward = true
+    @State private var openedPasteSettings = false
     @State private var appleSpeechAvailable = false
     @State private var progressError: String?
     @State private var workspaceImportResult: WorkspaceImportResult?
@@ -81,6 +82,14 @@ struct OnboardingView: View {
             Button(L10n.tr("OK"), role: .cancel) { progressError = nil }
         } message: {
             Text(progressError ?? "")
+        }
+        .onChange(of: step, initial: true) { _, step in
+            guard monitorsSystem, step == .permissions, model.usesProtectionOverride,
+                  model.settings.autoPaste, !openedPasteSettings else { return }
+            model.refreshPermissions()
+            guard !model.accessibilityGranted else { return }
+            openedPasteSettings = true
+            model.openAccessibilitySettings()
         }
         .task {
             guard monitorsSystem else { return }
@@ -146,14 +155,18 @@ struct OnboardingView: View {
                           granted: model.microphoneGranted, actionTitle: model.microphoneActionTitle,
                           requestDisabled: model.microphoneActionDisabled, action: model.requestMicrophone)
             Divider()
-            PermissionRow(title: L10n.tr("Paste into apps"),
-                          detail: L10n.tr("In System Settings → Privacy & Security → Accessibility, enable ScribWave. If it isn’t listed, add the ScribWave app you opened."),
-                          granted: model.accessibilityGranted, actionTitle: model.accessibilityActionTitle,
-                          action: model.requestAccessibility)
-            Text(L10n.tr("Optional. Without it, text is copied to your clipboard."))
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if model.usesProtectionOverride {
+                PastePermissionGuide(openSettings: model.openAccessibilitySettings)
+            } else {
+                PermissionRow(title: L10n.tr("Paste into apps"),
+                              detail: L10n.tr("In System Settings → Privacy & Security → Accessibility, enable ScribWave. If it isn’t listed, add the ScribWave app you opened."),
+                              granted: model.accessibilityGranted, actionTitle: model.accessibilityActionTitle,
+                              action: model.requestAccessibility)
+                Text(L10n.tr("Optional. Without it, text is copied to your clipboard."))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)

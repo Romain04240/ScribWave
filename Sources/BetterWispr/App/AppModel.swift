@@ -2742,8 +2742,13 @@ final class AppModel {
         microphoneRequestPending || microphonePermissionStatus == .restricted
     }
 
+    var usesProtectionOverride: Bool {
+        permissions.pasteSettingsPane == .protectionOverride
+    }
+
     var accessibilityActionTitle: String {
-        accessibilityPromptRequested ? L10n.tr("Open Accessibility Settings") : L10n.tr("Allow Accessibility")
+        if usesProtectionOverride { return L10n.tr("Open Privacy & Security") }
+        return accessibilityPromptRequested ? L10n.tr("Open Accessibility Settings") : L10n.tr("Allow Accessibility")
     }
 
     func requestMicrophone() {
@@ -2763,6 +2768,10 @@ final class AppModel {
     }
 
     func requestAccessibility() {
+        if usesProtectionOverride {
+            openAccessibilitySettings()
+            return
+        }
         refreshAccessibilityPermission()
         guard !accessibilityGranted else { return }
         if accessibilityPromptRequested {
@@ -2774,7 +2783,7 @@ final class AppModel {
     }
 
     func openAccessibilitySettings() {
-        permissions.openSettings(.accessibility)
+        permissions.openSettings(permissions.pasteSettingsPane)
     }
 
     /// Turning the integration on asks for Calendar access; a denial turns it back off and opens Privacy settings.

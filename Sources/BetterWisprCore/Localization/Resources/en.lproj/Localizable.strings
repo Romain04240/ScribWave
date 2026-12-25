@@ -1432,3 +1432,16 @@
 "Paste shortcut issued" = "Paste shortcut issued";
 "No paste shortcut was issued." = "No paste shortcut was issued.";
 "No paste shortcut was issued. Copy your dictation to paste it manually." = "No paste shortcut was issued. Copy your dictation to paste it manually.";
+
+/* Automatic paste setup on macOS 27.3 and later. */
+"Automatic paste across apps" = "Automatic paste across apps";
+"ScribWave uses this permission to find the active text field and paste your dictation. macOS grants broader control and data access with this option. You can skip it and copy your dictations manually." = "ScribWave uses this permission to find the active text field and paste your dictation. macOS grants broader control and data access with this option. You can skip it and copy your dictations manually.";
+"Find the permission" = "Find the permission";
+"In Privacy & Security, open System & App Protection Override. Click + and choose ScribWave from Applications." = "In Privacy & Security, open System & App Protection Override. Click + and choose ScribWave from Applications.";
+"Choose access across apps" = "Choose access across apps";
+"Select Override System Protections. Choose Apps limits access to individual apps and can prompt again." = "Select Override System Protections. Choose Apps limits access to individual apps and can prompt again.";
+"Review and confirm" = "Review and confirm";
+"Scroll through all five macOS warnings and acknowledge each one if you agree. Click Allow System & App Protection Override and authenticate with your Mac password." = "Scroll through all five macOS warnings and acknowledge each one if you agree. Click Allow System & App Protection Override and authenticate with your Mac password.";
+"Already added ScribWave with Choose Apps? Remove only its entry with − and add it again. This replaces the per-app choices." = "Already added ScribWave with Choose Apps? Remove only its entry with − and add it again. This replaces the per-app choices.";
+"Open Privacy & Security" = "Open Privacy & Security";
+"View Apple’s illustrated guide" = "View Apple’s illustrated guide";

@@ -187,6 +187,21 @@ struct ScribWaveVisualTests {
         }
     }
 
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] != nil))
+    func renderAutomaticPastePermissionGuide() throws {
+        let path = try #require(ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"])
+        _ = NSApplication.shared
+        let output = URL(fileURLWithPath: path, isDirectory: true)
+        for scheme in [ColorScheme.light, .dark] {
+            let name = scheme == .light ? "light" : "dark"
+            try export("paste-permission-\(name)", size: CGSize(width: 520, height: 610), scheme: scheme, to: output) {
+                PastePermissionGuide(openSettings: { Issue.record("Rendering must not open System Settings") })
+                    .padding(22)
+                    .frame(maxHeight: .infinity, alignment: .top)
+            }
+        }
+    }
+
     private func isClosed(_ path: Path) -> Bool {
         var closed = false
         path.forEach { if case .closeSubpath = $0 { closed = true } }

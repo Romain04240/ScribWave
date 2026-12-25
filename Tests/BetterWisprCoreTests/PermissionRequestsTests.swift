@@ -87,6 +87,26 @@ struct PermissionRequestsTests {
         #expect(fake.opened == [.accessibility])
     }
 
+    @Test func automaticPasteUsesTheNewSettingsPaneOnMacOS27Point3() {
+        for (major, minor, expected) in [(15, 7, false), (27, 2, false), (27, 3, true), (28, 0, true)] {
+            let version = OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0)
+            #expect(AppPermissions.usesProtectionOverride(on: version) == expected)
+        }
+
+        let fake = PermissionFixture()
+        fake.pasteSettingsPane = .protectionOverride
+        let directory = FileManager.default.temporaryDirectory.appending(path: "scribwave-permissions-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = AppModel(store: LocalStore(directory: directory), startsServices: false, permissions: fake.actions)
+
+        model.requestAccessibility()
+        fake.accessibilityAllowed = true
+        model.refreshPermissions()
+        model.requestAccessibility()
+        #expect(fake.opened == [.protectionOverride, .protectionOverride])
+        #expect(fake.accessibilityPrompts == 0)
+    }
+
     @Test func microphoneOnlyPromptsWhenAuthorizationIsUndetermined() async {
         let fake = PermissionFixture()
         for status in [MicrophoneAuthorization.Status.granted, .denied, .restricted] {
@@ -102,6 +122,7 @@ struct PermissionRequestsTests {
 private final class PermissionFixture {
     var microphoneStatus: MicrophoneAuthorization.Status = .undetermined
     var accessibilityAllowed = false
+    var pasteSettingsPane: AppPermissions.Pane = .accessibility
     private(set) var microphonePrompts = 0
     private(set) var accessibilityPrompts = 0
     private(set) var opened: [AppPermissions.Pane] = []
@@ -123,7 +144,8 @@ private final class PermissionFixture {
         AppPermissions(microphone: microphone,
                        isAccessibilityGranted: { [unowned self] in accessibilityAllowed },
                        promptForAccessibility: { [unowned self] in accessibilityPrompts += 1 },
-                       openSettings: { [unowned self] in opened.append($0) })
+                       openSettings: { [unowned self] in opened.append($0) },
+                       pasteSettingsPane: pasteSettingsPane)
     }
 
     func waitForMicrophonePrompt() async {

@@ -1432,3 +1432,16 @@
 "Paste shortcut issued" = "Raccourci de collage émis";
 "No paste shortcut was issued." = "Aucun raccourci de collage n’a été émis.";
 "No paste shortcut was issued. Copy your dictation to paste it manually." = "Aucun raccourci de collage n’a été émis. Copiez votre dictée pour la coller manuellement.";
+
+/* Automatic paste setup on macOS 27.3 and later. */
+"Automatic paste across apps" = "Collage automatique dans les apps";
+"ScribWave uses this permission to find the active text field and paste your dictation. macOS grants broader control and data access with this option. You can skip it and copy your dictations manually." = "Cette autorisation permet à ScribWave de repérer le champ actif et d’y coller votre dictée. macOS accorde aussi des droits plus larges sur les apps et les données. Vous pouvez passer cette étape et copier vos dictées manuellement.";
+"Find the permission" = "Trouver l’autorisation";
+"In Privacy & Security, open System & App Protection Override. Click + and choose ScribWave from Applications." = "Dans Confidentialité et sécurité, ouvrez Ignorer les protections du système et des apps. Cliquez sur +, puis choisissez ScribWave dans le dossier Applications.";
+"Choose access across apps" = "Choisir l’accès à l’ensemble des apps";
+"Select Override System Protections. Choose Apps limits access to individual apps and can prompt again." = "Sélectionnez Ignorer les protections du système. L’option Choisir des apps limite l’accès aux apps sélectionnées et peut afficher de nouvelles demandes.";
+"Review and confirm" = "Lire les avertissements et confirmer";
+"Scroll through all five macOS warnings and acknowledge each one if you agree. Click Allow System & App Protection Override and authenticate with your Mac password." = "Faites défiler les cinq avertissements de macOS et validez chacun si vous acceptez. Cliquez ensuite sur Autoriser la dérogation à la protection du système et des apps, puis saisissez le mot de passe de votre Mac.";
+"Already added ScribWave with Choose Apps? Remove only its entry with − and add it again. This replaces the per-app choices." = "Vous avez déjà ajouté ScribWave avec Choisir des apps ? Retirez uniquement son entrée avec −, puis ajoutez-la de nouveau. Cette opération remplace vos choix par app.";
+"Open Privacy & Security" = "Ouvrir Confidentialité et sécurité";
+"View Apple’s illustrated guide" = "Voir le guide illustré d’Apple";

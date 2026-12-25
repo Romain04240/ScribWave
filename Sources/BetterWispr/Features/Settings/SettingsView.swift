@@ -293,12 +293,17 @@ struct SettingsView: View {
                                         granted: model.microphoneGranted, actionTitle: model.microphoneActionTitle,
                                         requestDisabled: model.microphoneActionDisabled, action: model.requestMicrophone)
                     RowDivider()
-                    PermissionStatusRow(title: L10n.tr("Accessibility"), caption: model.accessibilityGranted
-                                        ? L10n.tr("Needed for automatic paste, modifier-key shortcuts and cleaning up selected text.")
-                                        : L10n.tr("In System Settings → Privacy & Security → Accessibility, enable ScribWave. If it isn’t listed, add the ScribWave app you opened."),
-                                        granted: model.accessibilityGranted, actionTitle: model.accessibilityActionTitle,
-                                        openSettings: model.accessibilityGranted ? model.openAccessibilitySettings : nil,
-                                        action: model.requestAccessibility)
+                    if model.usesProtectionOverride {
+                        PastePermissionGuide(openSettings: model.openAccessibilitySettings)
+                            .padding(12)
+                    } else {
+                        PermissionStatusRow(title: L10n.tr("Accessibility"), caption: model.accessibilityGranted
+                                            ? L10n.tr("Needed for automatic paste, modifier-key shortcuts and cleaning up selected text.")
+                                            : L10n.tr("In System Settings → Privacy & Security → Accessibility, enable ScribWave. If it isn’t listed, add the ScribWave app you opened."),
+                                            granted: model.accessibilityGranted, actionTitle: model.accessibilityActionTitle,
+                                            openSettings: model.accessibilityGranted ? model.openAccessibilitySettings : nil,
+                                            action: model.requestAccessibility)
+                    }
                     RowDivider()
                     PermissionStatusRow(title: L10n.tr("Calendar"), caption: L10n.tr("Optional. Turns on Use Calendar for meeting notes."), granted: model.calendarGranted) { model.useCalendar(true) }
                 } footer: {
