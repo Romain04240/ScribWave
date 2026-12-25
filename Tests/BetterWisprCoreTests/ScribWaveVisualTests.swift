@@ -32,6 +32,37 @@ struct ScribWaveVisualTests {
         #expect(abs(half.boundingRect.maxY - (rect.maxY - inset)) < 1)
     }
 
+    @Test(arguments: [196.0, 312.0])
+    func contourSeamConvergesToTheExactTopCenterWithoutSnapping(width: Double) throws {
+        let rect = CGRect(x: 0, y: 0, width: width, height: 148)
+        let center = CGPoint(x: rect.midX, y: rect.minY + CapsuleProgressContour.lineWidth / 2)
+        func endpoint(_ fraction: Double) throws -> CGPoint {
+            let path = CapsuleProgressContour(cornerRadius: 24, fraction: fraction).path(in: rect)
+            #expect(firstPoint(of: path) == center)
+            #expect(!isClosed(path))
+            var end: CGPoint?
+            path.forEach {
+                switch $0 {
+                case .line(to: let point): end = point
+                default: break
+                }
+            }
+            return try #require(end)
+        }
+        let approaching = try endpoint(0.999)
+        let nearlyClosed = try endpoint(0.999999)
+        let almostEmpty = try endpoint(0.000001)
+        #expect(approaching.x < nearlyClosed.x)
+        #expect(nearlyClosed.x < center.x)
+        #expect(almostEmpty.x > center.x)
+        #expect(abs(center.x - nearlyClosed.x) < 0.002)
+        #expect(abs(almostEmpty.x - center.x) < 0.002)
+        #expect(nearlyClosed.y == center.y)
+        #expect(almostEmpty.y == center.y)
+        #expect(isClosed(CapsuleProgressContour(cornerRadius: 24, fraction: 1).path(in: rect)))
+        #expect(CapsuleProgressContour(cornerRadius: 24, fraction: 0).path(in: rect).isEmpty)
+    }
+
     @Test func contourClampsTimeAndStaysStillWithReduceMotion() {
         let start = ContinuousClock.now
         var countdown = CapsuleCardCountdown(seconds: 6, now: start)
@@ -49,6 +80,24 @@ struct ScribWaveVisualTests {
         countdown.setPaused(false, at: start.advanced(by: .seconds(20)))
         #expect(countdown.deadline == start.advanced(by: .seconds(23)))
         #expect(progress(.seconds(23)) == 0)
+    }
+
+    @Test func contourProgressIsContinuousAcrossDisplayFramesAndPause() {
+        let start = ContinuousClock.now
+        var countdown = CapsuleCardCountdown(seconds: 5, now: start)
+        let samples = (0...60).map { frame in
+            CapsuleProgressContour.remaining(countdown, at: start.advanced(by: .seconds(Double(frame) / 60)), reduceMotion: false)
+        }
+        for (previous, next) in zip(samples, samples.dropFirst()) {
+            #expect(previous > next)
+            #expect(abs(previous - next - 1.0 / 300) < 0.00001)
+        }
+        let pause = start.advanced(by: .seconds(1))
+        countdown.setPaused(true, at: pause)
+        let resumed = pause.advanced(by: .seconds(20))
+        #expect(CapsuleProgressContour.remaining(countdown, at: resumed, reduceMotion: false) == samples[60])
+        countdown.setPaused(false, at: resumed)
+        #expect(CapsuleProgressContour.remaining(countdown, at: resumed, reduceMotion: false) == samples[60])
     }
 
     @Test func copyingAndUnavailablePasteDisplayDifferentStatuses() {
@@ -101,8 +150,10 @@ struct ScribWaveVisualTests {
         #expect(refused.needsAccessibility)
         #expect(refused.clipboardText == second)
         #expect(!refused.clipboardContainsText)
-        #expect(model.cardDeadline == nil)
-        model.dismissCard()
+        let blockedDeadline = try #require(model.cardDeadline)
+        #expect(model.shouldPausePasteCountdown(pointerInside: true, voiceOverEnabled: false))
+        model.dismissExpiredCard(at: blockedDeadline)
+        #expect(model.phase == .idle)
         #expect(model.pasteRecoveryCopies == [text, second])
         #expect(model.history.isEmpty)
         #expect(Toast(.pasteNotAttempted).title != Toast(.pasteUnconfirmed).title)

@@ -1503,3 +1503,5 @@
 "All help topics" = "All help topics";
 "Current shortcut: %@" = "Current shortcut: %@";
 "Go to %@" = "Go to %@";
+
+"Also available in the ScribWave menu under Recover Dictations until you quit." = "Also available in the ScribWave menu under Recover Dictations until you quit.";

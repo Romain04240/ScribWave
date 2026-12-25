@@ -1503,3 +1503,5 @@
 "All help topics" = "Tous les sujets d’aide";
 "Current shortcut: %@" = "Raccourci actuel : %@";
 "Go to %@" = "Ouvrir %@";
+
+"Also available in the ScribWave menu under Recover Dictations until you quit." = "Vous pouvez aussi retrouver cette dictée dans le menu ScribWave → Récupérer les dictées, jusqu’à la fermeture de l’app.";

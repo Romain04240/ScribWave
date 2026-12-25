@@ -1255,7 +1255,26 @@ struct CapsuleProgressContour: Shape {
         let shape = CapsuleCountdownOutline(cornerRadius: cornerRadius)
             .inset(by: Self.lineWidth / 2)
         let outline = shape.path(in: rect)
-        return fraction >= 1 ? outline : outline.trimmedPath(from: 0, to: fraction)
+        guard fraction < 1 else { return outline }
+        let bounds = rect.insetBy(dx: Self.lineWidth / 2, dy: Self.lineWidth / 2)
+        let radius = min(max(0, cornerRadius - Self.lineWidth / 2), min(bounds.width, bounds.height) / 2)
+        let perimeter = 2 * (bounds.width + bounds.height) - 8 * radius
+            + 4 * radius * (1 + asinh(1.0) / sqrt(2.0))
+        let topHalf = bounds.width / 2 - radius
+        // Path.trimmedPath quantizes extremely small segments; compute exact linear
+        // endpoints around the top-center seam instead of snapping to empty/full.
+        let leadingDistance = perimeter * fraction
+        if leadingDistance <= topHalf {
+            return Path { path in
+                path.move(to: CGPoint(x: bounds.midX, y: bounds.minY))
+                path.addLine(to: CGPoint(x: bounds.midX + leadingDistance, y: bounds.minY))
+            }
+        }
+        let trailingDistance = perimeter * (1 - fraction)
+        if trailingDistance <= topHalf {
+            return shape.path(in: rect, openEnd: bounds.midX - trailingDistance)
+        }
+        return outline.trimmedPath(from: 0, to: fraction)
     }
 
     static func remaining(_ countdown: CapsuleCardCountdown, at now: ContinuousClock.Instant, reduceMotion: Bool) -> Double {
@@ -1269,7 +1288,9 @@ private struct CapsuleCountdownOutline: InsettableShape {
     let cornerRadius: CGFloat
     var insetAmount: CGFloat = 0
 
-    func path(in rect: CGRect) -> Path {
+    func path(in rect: CGRect) -> Path { path(in: rect, openEnd: nil) }
+
+    fileprivate func path(in rect: CGRect, openEnd: CGFloat?) -> Path {
         let bounds = rect.insetBy(dx: insetAmount, dy: insetAmount)
         let radius = min(max(0, cornerRadius - insetAmount), min(bounds.width, bounds.height) / 2)
         let left = bounds.minX, right = bounds.maxX, top = bounds.minY, bottom = bounds.maxY
@@ -1283,8 +1304,8 @@ private struct CapsuleCountdownOutline: InsettableShape {
             path.addQuadCurve(to: CGPoint(x: left, y: bottom - radius), control: CGPoint(x: left, y: bottom))
             path.addLine(to: CGPoint(x: left, y: top + radius))
             path.addQuadCurve(to: CGPoint(x: left + radius, y: top), control: CGPoint(x: left, y: top))
-            path.addLine(to: CGPoint(x: bounds.midX, y: top))
-            path.closeSubpath()
+            path.addLine(to: CGPoint(x: openEnd ?? bounds.midX, y: top))
+            if openEnd == nil { path.closeSubpath() }
         }
     }
 
@@ -1305,7 +1326,9 @@ private struct CapsuleCountdown: View {
             if reduceMotion || countdown.deadline == nil {
                 outline(at: .now)
             } else {
-                TimelineView(.periodic(from: .now, by: 1.0 / 30)) { _ in outline(at: .now) }
+                // Render only while the card is counting down. Use the display-synchronized
+                // animation timeline (capped at 60 Hz), not a 30 Hz wall-clock timer.
+                TimelineView(.animation(minimumInterval: 1.0 / 60)) { _ in outline(at: .now) }
             }
         }
         .accessibilityHidden(true)
@@ -1317,7 +1340,7 @@ private struct CapsuleCountdown: View {
             CapsuleProgressContour(cornerRadius: cornerRadius, fraction: 1)
                 .stroke(ScribWavePalette.mint.opacity(0.18), lineWidth: CapsuleProgressContour.lineWidth)
             CapsuleProgressContour(cornerRadius: cornerRadius, fraction: fraction)
-                .stroke(ScribWavePalette.mint, style: StrokeStyle(lineWidth: CapsuleProgressContour.lineWidth, lineCap: .round))
+                .stroke(ScribWavePalette.mint, style: StrokeStyle(lineWidth: CapsuleProgressContour.lineWidth, lineCap: .butt, lineJoin: .round))
         }
     }
 }
