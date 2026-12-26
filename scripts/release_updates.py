@@ -128,8 +128,10 @@ def verify_channel(feed_file, profile, *, archive=None, tag=None):
 def check_first_offer(items, archive, tag, key):
     version = (ROOT / "VERSION").read_text().strip()
     build = plistlib.loads((ROOT / "Resources/Info.plist").read_bytes())["CFBundleVersion"]
-    if not re.fullmatch(re.escape(f"v{version}-beta.") + r"[1-9][0-9]*(?:-build" + re.escape(str(build)) + r")?", tag or ""):
-        raise UpdateError("Use the exact release tag for this beta version.")
+    beta_tag = re.escape(f"v{version}-beta.") + r"[1-9][0-9]*(?:-build" + re.escape(str(build)) + r")?"
+    # Keep the inherited BetterWispr tags intact, including its v0.1.0.
+    if tag != f"scribwave-v{version}" and not re.fullmatch(beta_tag, tag or ""):
+        raise UpdateError("Use the exact ScribWave release tag for this version.")
     if archive.is_symlink() or not archive.is_file() or archive.suffix != ".zip":
         raise UpdateError("Use the final notarized ZIP as a regular file.")
     enclosures = items[0].findall("enclosure") if len(items) == 1 else []

@@ -130,6 +130,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// Languages automatic detection chooses from with a Whisper model, or whose alphabet Parakeet keeps to; empty allows every language.
     public var dictationLanguages: Set<String> = []
     public var autoPaste: Bool = true
+    /// Preview time before delivery; 0 skips the preview.
+    public var dictationReviewDelay: Int = 3
+    public var learnReviewedCorrections: Bool = false
     /// Presses Return after pasting into a recognized Claude prompt; see `ClaudePrompt`.
     public var sendToClaude: Bool = false
     /// Apps the user chose a keystroke for, posted after pasting whatever the focused field is; see `SendAfterPaste`.
@@ -324,6 +327,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
         chineseScript = try container.decodeIfPresent(ChineseScript.self, forKey: .chineseScript)
         dictationLanguages = try container.decodeIfPresent(Set<String>.self, forKey: .dictationLanguages) ?? []
         autoPaste = try container.decode(Bool.self, forKey: .autoPaste)
+        let reviewDelay = try container.decodeIfPresent(Int.self, forKey: .dictationReviewDelay) ?? 3
+        dictationReviewDelay = [0, 3, 5].contains(reviewDelay) ? reviewDelay : 3
+        learnReviewedCorrections = try container.decodeIfPresent(Bool.self, forKey: .learnReviewedCorrections) ?? false
         sendToClaude = try container.decodeIfPresent(Bool.self, forKey: .sendToClaude) ?? false
         sendRules = try container.decodeIfPresent([AppSendRule].self, forKey: .sendRules) ?? []
         sendDelayMilliseconds = try container.decodeIfPresent(Int.self, forKey: .sendDelayMilliseconds)

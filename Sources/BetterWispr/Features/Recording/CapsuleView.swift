@@ -22,13 +22,15 @@ struct CapsuleView: View {
     private var atTop: Bool { model.showsCapsuleAtTop }
     private var position: CapsulePlacement { atTop ? .bottomCenter : model.settings.capsulePlacement }
     private var showsCard: Bool {
-        switch model.phase {
-        case .cancelled, .completed, .unpasted, .pasteUnverified, .failed, .sending, .asking, .translationFailed: true
+        if model.showsPausedEditor { return true }
+        return switch model.phase {
+        case .cancelled, .completed, .unpasted, .pasteUnverified, .failed, .sending, .asking, .translationFailed, .reviewing: true
         default: failure != nil || meetingPrompt != nil
         }
     }
     private var surfaceRadius: CGFloat {
-        if model.phase != .idle { 24 } else if failure == nil, meetingPrompt != nil { 26 } else if showsCard { 22 } else { 18 }
+        if (isRecording || model.phase == .reviewing || model.unverifiedPaste != nil) && !isSide { return 14 }
+        return if model.phase != .idle { 24 } else if failure == nil, meetingPrompt != nil { 26 } else if showsCard { 22 } else { 18 }
     }
     private var showsToolbar: Bool { !showsCard && !model.isBusy && !isMeetingCapturing && hover.isHovering }
     private var spring: Animation? { reduceMotion ? nil : .spring(duration: 0.26, bounce: 0) }
@@ -38,13 +40,27 @@ struct CapsuleView: View {
     /// A side capsule is a column that reads top to bottom, so its cards are narrow and its content stacks.
     private var cardWidth: CGFloat { isSide ? 196 : 360 }
 
+    private var bottomPanelSize: CGSize {
+        if model.phase == .reviewing, let size = hover.reviewLayout?.panelSize { return size }
+        return position.panelSize
+    }
+
     private var pausesPasteCountdown: Bool {
         model.shouldPausePasteCountdown(pointerInside: hover.isHovering, voiceOverEnabled: voiceOverEnabled)
     }
 
     var body: some View {
         Group {
-            if isSide {
+            if model.showsTranscriptCapsule {
+                surface
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(12)
+                    .frame(width: CapsuleHover.transcriptWidth, alignment: position.alignment)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        if model.showsTranscriptCapsule { hover.recordTranscriptHeight(height) }
+                    }
+                    .transition(.opacity)
+            } else if isSide {
                 HStack(alignment: .center, spacing: 8) {
                     if position == .rightEdge { sideExtras }
                     VStack(spacing: 6) {
@@ -60,7 +76,8 @@ struct CapsuleView: View {
             } else {
                 stack
                     .padding(padding)
-                    .frame(width: CapsulePlacement.capsuleWidth, height: CapsulePlacement.capsuleHeight, alignment: atTop ? .top : position.alignment)
+                    .frame(width: bottomPanelSize.width, height: bottomPanelSize.height,
+                           alignment: atTop ? .top : position.alignment)
             }
         }
         .coordinateSpace(name: "capsule")
@@ -75,8 +92,10 @@ struct CapsuleView: View {
         .animation(spring, value: hover.isHovering)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hover.target)
         .onChange(of: pausesPasteCountdown, initial: true) { _, paused in
-            model.setPasteCountdownPaused(paused)
+            if model.phase != .reviewing { model.setPasteCountdownPaused(paused) }
         }
+        .onChange(of: hover.isHovering, initial: true) { _, inside in model.setReviewPointer(inside) }
+        .onChange(of: voiceOverEnabled, initial: true) { _, enabled in model.setReviewVoiceOver(enabled) }
         .onChange(of: failure) {
             guard let failure else { return }
             let status = (failure.clipboardText == nil || !failure.clipboardContainsText) ? "" : L10n.tr("Text copied") + ". "
@@ -105,6 +124,10 @@ struct CapsuleView: View {
                 ).post()
             case .sending: AccessibilityNotification.Announcement(L10n.tr("Sending. Dictate again to add more first.")).post()
             case .asking(let question): AccessibilityNotification.Announcement("\(question.title) \(question.message)").post()
+            case .reviewing:
+                model.setReviewPointer(hover.isHovering)
+                model.setReviewVoiceOver(voiceOverEnabled)
+                AccessibilityNotification.Announcement(L10n.tr("Dictation ready. Hover to edit before delivery.")).post()
             case .translationFailed:
                 AccessibilityNotification.Announcement(L10n.tr("Couldn’t translate dictation")).post()
             default: break
@@ -118,9 +141,7 @@ struct CapsuleView: View {
             if !model.isBusy, !showsCard, let target = hover.target {
                 tooltip(for: target)
             }
-            if !model.showsTranslationLanguages, model.isBusy, !model.liveTranscript.isEmpty {
-                livePreview
-            }
+            transcriptBubble
         }
         .frame(maxWidth: 96, alignment: position == .leftEdge ? .leading : .trailing)
     }
@@ -149,30 +170,23 @@ struct CapsuleView: View {
         } else if !showsCard, let target = hover.target {
             tooltip(for: target)
         }
-        if !model.showsTranslationLanguages, model.isBusy, !model.liveTranscript.isEmpty {
-            livePreview
-        }
+        transcriptBubble
     }
 
     private var surface: some View {
         VStack(spacing: 0) {
-            if let failure, let text = failure.clipboardText {
-                unpastedCard(text, guidance: failure.message, needsAccessibility: failure.needsAccessibility,
-                             clipboardContainsText: failure.clipboardContainsText, title: failure.title)
-                    .transition(swap)
+            if model.showsTranscriptCapsule {
+                transcriptCard
+                    .transition(.opacity)
+            } else if let text = model.unverifiedPaste {
+                pasteRecoveryPill(text)
+                    .transition(.identity)
             } else if let failure {
                 failureCard(failure)
                     .transition(swap)
             } else if model.phase == .translationFailed, let recovery = model.translationRecovery {
                 failureCard(DictationFailure(title: L10n.tr("Couldn’t translate dictation"), message: recovery.message),
                             translationSource: recovery.source)
-                    .transition(swap)
-            } else if let text = model.unverifiedPaste {
-                unpastedCard(text, guidance: AppModel.unverifiedPasteGuidance,
-                             clipboardContainsText: false, title: L10n.tr("Paste shortcut issued"))
-                    .transition(swap)
-            } else if let text = model.unpasted {
-                unpastedCard(text)
                     .transition(swap)
             } else if model.phase == .cancelled {
                 cancellationCard
@@ -192,9 +206,15 @@ struct CapsuleView: View {
             } else if isNotetaking {
                 notetakingPill
                     .transition(swap)
+            } else if model.phase == .transcribing {
+                transcriptionPill
+                    .transition(.identity)
+            } else if model.phase == .reviewing {
+                reviewPill
+                    .transition(.identity)
             } else if model.isBusy {
                 dictationPill
-                    .transition(swap)
+                    .transition(.identity)
             } else if showsToolbar {
                 controls
                     .transition(swap)
@@ -206,11 +226,12 @@ struct CapsuleView: View {
         }
         .background {
             if !showsToolbar {
-                CapsuleGlass(cornerRadius: surfaceRadius, followsCountdown: showsCard && model.cardCountdown != nil)
+                CapsuleGlass(cornerRadius: surfaceRadius, followsCountdown: showsCard && model.phase != .reviewing && model.cardCountdown != nil,
+                             recordingAccent: isRecording || model.phase == .reviewing)
             }
         }
         .overlay {
-            if showsCard, let countdown = model.cardCountdown {
+            if showsCard, model.phase != .reviewing, let countdown = model.cardCountdown {
                 CapsuleCountdown(countdown: countdown, cornerRadius: surfaceRadius)
                     .allowsHitTesting(false)
             }
@@ -271,7 +292,7 @@ struct CapsuleView: View {
             case .transcribing: model.statusMessage.isEmpty ? L10n.tr("Transcribing…") : model.statusMessage
             default: L10n.tr("Starting microphone…")
             }
-        case .surface, .translationLanguages: ""
+        case .surface, .translationLanguages, .draftEditor, .livePreview: ""
         }
     }
 
@@ -338,29 +359,126 @@ struct CapsuleView: View {
         .frame(width: cardWidth, alignment: .leading)
     }
 
-    private func unpastedCard(_ text: String, guidance: String? = nil, needsAccessibility: Bool = false,
-                              clipboardContainsText: Bool = true, title: String? = nil) -> some View {
-        ClipboardResultCard(
-            text: text,
-            guidance: guidance,
+    @ViewBuilder private var transcriptBubble: some View {
+        let showsEditor = model.showsPausedEditor || model.phase == .reviewing
+        if !model.showsTranslationLanguages, showsEditor || (isRecording && !model.liveTranscript.isEmpty) {
+            let reviewing = model.phase == .reviewing
+            let layout = reviewing ? hover.reviewLayout : nil
+            let countdown = reviewing ? model.cardCountdown : nil
+            Group {
+                if showsEditor {
+                    compactDictationEditor(reviewing: reviewing)
+                        .transition(.identity)
+                } else {
+                    livePreview
+                        .transition(.identity)
+                }
+            }
+            .frame(width: layout?.textWidth ?? (isSide ? 88 : 376),
+                   height: layout?.viewportHeight ?? TranscriptTextLayout.compactViewportHeight)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 2)
+            .background { CapsuleGlass(cornerRadius: 14, followsCountdown: countdown != nil) }
+            .overlay {
+                if let countdown {
+                    CapsuleCountdown(countdown: countdown, cornerRadius: 14)
+                        .allowsHitTesting(false)
+                }
+            }
+            .capsuleRegion(showsEditor ? .draftEditor : .livePreview)
+            .allowsHitTesting(showsEditor)
+            .transition(.identity)
+        }
+    }
+
+    private func compactDictationEditor(reviewing: Bool) -> some View {
+        let editable = reviewing ? model.reviewExpanded : model.pausedDraft != nil && !model.isResumingDictation
+        let binding = reviewing
+            ? Binding(get: { model.dictationReview?.text ?? "" }, set: model.editDictationReview)
+            : Binding(get: { model.pausedDraft?.text ?? "" }, set: model.editPausedDraft)
+        return Group {
+            if !reviewing, model.pausedDraft == nil {
+                Text(model.pausedDraftMessage)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8)
+            } else {
+                ReviewTextEditor(text: binding, didFocus: model.setReviewEditorFocused,
+                                 memorize: model.memorizeReviewSelection, reportMenu: model.setReviewMenuTracking,
+                                 isEditable: editable, requestsKeyboard: reviewing && model.reviewKeyboardRequested, compact: true)
+                    .overlay {
+                        if reviewing && !editable {
+                            Button(action: model.expandDictationReview) {
+                                Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(L10n.tr("Edit final dictation"))
+                        }
+                    }
+            }
+        }
+    }
+
+    private var reviewPill: some View {
+        let canInsert = model.dictationReview?.requiresConfirmation == true && model.dictationReview?.hasOriginalTarget == true
+        let hasText = model.dictationReview?.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        return HStack(spacing: 5) {
+            reviewControl("Cancel dictation", icon: "xmark") { model.finishDictationReview(.cancel) }
+            reviewControl("Copy", icon: "doc.on.doc") { model.finishDictationReview(.copy) }
+                .disabled(!hasText)
+            if canInsert {
+                reviewControl("Insert", icon: "checkmark", primary: true) { model.finishDictationReview(.insert) }
+                    .disabled(!hasText)
+            }
+        }
+        .padding(.horizontal, 4)
+        .frame(height: 28)
+        .buttonStyle(.plain)
+    }
+
+    private func reviewControl(_ label: String, icon: String, primary: Bool = false,
+                               action: @escaping @MainActor () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(primary ? ScribWavePalette.ink : .white)
+                .frame(width: 20, height: 20)
+                .background(primary ? ScribWavePalette.mint : .white.opacity(0.15), in: Circle())
+                .frame(width: 24, height: 24)
+                .contentShape(Circle())
+        }
+        .help(L10n.tr(label))
+        .accessibilityLabel(L10n.tr(label))
+    }
+
+    private func pasteRecoveryPill(_ text: String) -> some View {
+        HStack(spacing: 5) {
+            reviewControl("Dismiss", icon: "xmark", action: model.dismissCard)
+            reviewControl("Copy", icon: "doc.on.doc") { model.copyText(text, dismissCardAfterCopy: true) }
+        }
+        .padding(.horizontal, 4)
+        .frame(height: 28)
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L10n.tr("Paste shortcut issued"))
+    }
+
+    private var transcriptCard: some View {
+        let text = failure?.clipboardText ?? model.unpasted ?? ""
+        return TranscriptCapsuleCard(
+            text: .constant(text),
+            guidance: failure?.message,
             permissionActionTitle: L10n.tr("Paste help"),
-            previewLines: isSide ? 4 : 2,
-            copyAgain: {
-                model.copyText(text, dismissCardAfterCopy: true)
-            },
-            openAccessibility: {
-                // Opening help is a user action, not an authorization request or a retry.
-                model.showPasteHelp()
-            },
+            copyAgain: { model.copyText(text, dismissCardAfterCopy: true) },
+            openAccessibility: model.showPasteHelp,
             dismiss: model.dismissCard,
-            stopMeeting: needsAccessibility && isMeetingCapturing ? model.meetings.stop : nil,
-            clipboardContainsText: clipboardContainsText,
-            // AXIsProcessTrusted alone cannot rule out a stale or per-app grant.
-            // Even an unverified output may need help, without asserting a permission failure.
-            showsAccessibility: true,
-            title: title
+            stopMeeting: failure?.needsAccessibility == true && isMeetingCapturing ? model.meetings.stop : nil,
+            clipboardContainsText: failure?.clipboardContainsText ?? true,
+            showsAccessibility: failure?.offersPasteHelp ?? true,
+            title: failure?.title
         )
-        .frame(width: isSide ? cardWidth : 312, alignment: .leading)
     }
 
     private var cancellationCard: some View {
@@ -716,7 +834,8 @@ struct CapsuleView: View {
     /// Confirmed words stay bright and the provisional tail is dimmed; only the newest two lines show.
     private var livePreview: some View {
         let live = model.liveTranscript
-        let separator = live.confirmed.isEmpty || live.hypothesis.isEmpty ? "" : " "
+        let needsSpace = !live.confirmed.isEmpty && !live.hypothesis.isEmpty && live.confirmed.last?.isWhitespace != true
+        let separator = needsSpace ? " " : ""
         return (Text(live.confirmed).foregroundStyle(.white.opacity(0.92))
             + Text(separator)
             + Text(live.hypothesis).foregroundStyle(.white.opacity(0.5)))
@@ -725,15 +844,18 @@ struct CapsuleView: View {
             .truncationMode(.head)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: 360, alignment: .leading)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background { CapsuleGlass(cornerRadius: 14) }
-            .allowsHitTesting(false)
-            .transition(swap)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 8)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.tr("Live preview"))
             .accessibilityValue(live.confirmed + separator + live.hypothesis)
+    }
+
+    private var transcriptionPill: some View {
+        ProgressView()
+            .controlSize(.small)
+            .frame(width: 62, height: 28)
+            .accessibilityLabel(model.statusMessage.isEmpty ? L10n.tr("Transcribing") : model.statusMessage)
     }
 
     @ViewBuilder private var dictationPill: some View {
@@ -755,11 +877,11 @@ struct CapsuleView: View {
                 }
             }
             if isRecording { translationControls }
-            if model.phase == .transcribing {
-                ProgressView()
-                    .controlSize(.small)
-                    .frame(width: 22, height: 72)
-                    .accessibilityLabel(L10n.tr("Transcribing"))
+            if model.isDictationPaused {
+                Image(systemName: "pause")
+                    .font(.subheadline)
+                    .frame(width: 24, height: 88)
+                    .accessibilityHidden(true)
             } else {
                 CapsuleWaveform(model: model, isNotetaking: isNotetaking, animated: !reduceMotion, count: 15, vertical: true)
                     .frame(width: 24, height: 88)
@@ -780,28 +902,31 @@ struct CapsuleView: View {
                     .accessibilityLabel(L10n.tr("Presses %@ after pasting", String(keystroke.spokenName)))
                     .transition(.opacity)
             }
-            if !model.isHeldSession {
+            if !model.isHeldSession || isRecording {
                 HStack(spacing: 10) {
-                    Button(action: model.cancelRecording) {
-                        Image(systemName: "xmark")
-                            .frame(width: 20, height: 20)
-                            .background(.white.opacity(0.2), in: Circle())
-                            .frame(width: 30, height: 30)
-                            .contentShape(Circle())
+                    if isRecording { pauseDictationButton(size: 30) }
+                    if !model.isHeldSession {
+                        Button(action: model.cancelRecording) {
+                            Image(systemName: "xmark")
+                                .frame(width: 20, height: 20)
+                                .background(.white.opacity(0.2), in: Circle())
+                                .frame(width: 30, height: 30)
+                                .contentShape(Circle())
+                        }
+                        .help(L10n.tr("Cancel dictation"))
+                        .accessibilityLabel(L10n.tr("Cancel dictation"))
+                        Button(action: model.toggleRecording) {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(ScribWavePalette.ink.opacity(isRecording ? 1 : 0.45))
+                                .frame(width: 20, height: 20)
+                                .background(isRecording ? ScribWavePalette.mint : .white.opacity(0.25), in: Circle())
+                                .frame(width: 30, height: 30)
+                                .contentShape(Circle())
+                        }
+                        .disabled(!isRecording || model.isResumingDictation)
+                        .help(L10n.tr("Finish dictation"))
+                        .accessibilityLabel(L10n.tr("Finish dictation"))
                     }
-                    .help(L10n.tr("Cancel dictation"))
-                    .accessibilityLabel(L10n.tr("Cancel dictation"))
-                    Button(action: model.toggleRecording) {
-                        Image(systemName: "checkmark")
-                            .foregroundStyle(.black.opacity(isRecording ? 1 : 0.45))
-                            .frame(width: 20, height: 20)
-                            .background(.white.opacity(isRecording ? 1 : 0.25), in: Circle())
-                            .frame(width: 30, height: 30)
-                            .contentShape(Circle())
-                    }
-                    .disabled(!isRecording)
-                    .help(L10n.tr("Finish dictation"))
-                    .accessibilityLabel(L10n.tr("Finish dictation"))
                 }
             }
         }
@@ -818,9 +943,24 @@ struct CapsuleView: View {
         .capsuleRegion(.dictation)
     }
 
+    private func pauseDictationButton(size: CGFloat) -> some View {
+        let paused = model.isDictationPaused
+        let label = paused ? L10n.tr("Resume dictation") : L10n.tr("Pause dictation")
+        return Button(action: model.toggleDictationPause) {
+            Image(systemName: paused ? "play.fill" : "pause.fill")
+                .frame(width: size, height: size)
+                .foregroundStyle(ScribWavePalette.mint)
+                .background(ScribWavePalette.mint.opacity(paused ? 0.18 : 0.10), in: Circle())
+                .contentShape(Circle())
+        }
+        .disabled(model.isResumingDictation)
+        .help(label)
+        .accessibilityLabel(label)
+    }
+
     private var dictationTitle: String {
-        if model.phase == .transcribing { return L10n.tr("Transcribing…") }
         guard model.phase == .recording else { return L10n.tr("Starting microphone…") }
+        if model.isDictationPaused { return L10n.tr("Dictation paused") }
         return model.isHeldSession
             ? L10n.tr("Release %@ to finish", String(model.settings.shortcut.displayName))
             : L10n.tr("Finish dictation")
@@ -839,17 +979,20 @@ struct CapsuleView: View {
                 .help(L10n.tr("Cancel dictation"))
                 .accessibilityLabel(L10n.tr("Cancel dictation"))
             }
-            if model.phase == .transcribing {
-                ProgressView()
-                    .controlSize(.small)
+            if model.isDictationPaused {
+                Text(L10n.tr("Paused"))
+                    .lineLimit(1)
                     .frame(maxWidth: .infinity)
-                    .accessibilityLabel(model.statusMessage.isEmpty ? L10n.tr("Transcribing") : model.statusMessage)
+                    .accessibilityLabel(L10n.tr("Dictation paused"))
             } else {
                 CapsuleWaveform(model: model, isNotetaking: isNotetaking, animated: !reduceMotion, count: model.isHeldSession ? 13 : 9)
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel(waveformLabel)
             }
-            if isRecording { translationControls }
+            if isRecording {
+                pauseDictationButton(size: 24)
+                translationControls
+            }
             if showsSendKeystroke, let keystroke = model.sendKeystroke {
                 Image(systemName: keystroke == .return ? "return" : "keyboard")
                     .foregroundStyle(.white.opacity(0.75))
@@ -861,13 +1004,13 @@ struct CapsuleView: View {
             if !model.isHeldSession {
                 Button(action: model.toggleRecording) {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(.black.opacity(isRecording ? 1 : 0.45))
+                        .foregroundStyle(ScribWavePalette.ink.opacity(isRecording ? 1 : 0.45))
                         .frame(width: 18, height: 18)
-                        .background(.white.opacity(isRecording ? 1 : 0.25), in: Circle())
+                        .background(isRecording ? ScribWavePalette.mint : .white.opacity(0.25), in: Circle())
                         .frame(width: 24, height: 24)
                         .contentShape(Circle())
                 }
-                .disabled(!isRecording)
+                .disabled(!isRecording || model.isResumingDictation)
                 .help(L10n.tr("Finish dictation"))
                 .accessibilityLabel(L10n.tr("Finish dictation"))
             }
@@ -926,7 +1069,7 @@ struct CapsuleView: View {
 
     private var dictationPillWidth: CGFloat {
         let base: CGFloat = model.isHeldSession ? 96 : 108
-        return base + (isRecording ? translationControlsWidth + 4 : 0) + (showsSendKeystroke ? 18 : 0)
+        return base + (isRecording ? translationControlsWidth + 32 : 0) + (showsSendKeystroke ? 18 : 0)
     }
 
     private var showsSendKeystroke: Bool { model.sendKeystroke != nil && model.recordingTranslationLanguage == nil }
@@ -1128,7 +1271,9 @@ private struct CapsuleWaveform: View {
     var vertical = false
 
     var body: some View {
-        Waveform(mode: mode, animated: animated, count: count, vertical: vertical)
+        Waveform(mode: mode, animated: animated,
+                 color: !isNotetaking && model.phase == .recording ? ScribWavePalette.mint : .white,
+                 count: count, vertical: vertical)
     }
 
     private var mode: Waveform.Mode {
@@ -1160,19 +1305,17 @@ private struct MeetingPromptCountdown: View {
     }
 }
 
-struct ClipboardResultCard: View {
-    let text: String
+struct TranscriptCapsuleCard: View {
+    @Binding var text: String
     var guidance: String?
     let permissionActionTitle: String
-    var previewLines = 3
     let copyAgain: @MainActor () -> Void
     let openAccessibility: @MainActor () -> Void
     let dismiss: @MainActor () -> Void
     var stopMeeting: (@MainActor () -> Void)?
     var clipboardContainsText = true
-    var showsAccessibility: Bool?
+    var showsAccessibility: Bool
     var title: String?
-
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 6) {
@@ -1206,17 +1349,13 @@ struct ClipboardResultCard: View {
                 .font(.callout)
                 .foregroundStyle(.white.opacity(0.78))
                 .fixedSize(horizontal: false, vertical: true)
-            Text(text)
-                .font(.callout)
-                .lineLimit(previewLines)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 5)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            ReviewTextEditor(text: $text, didFocus: { _ in }, memorize: { _ in }, reportMenu: { _ in },
+                             isEditable: false, requestsKeyboard: false)
+                .frame(height: TranscriptTextLayout.viewportHeight)
                 .background(.white.opacity(0.08), in: .rect(cornerRadius: 8))
+                .clipShape(.rect(cornerRadius: 8))
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { actions }
-                    .fixedSize(horizontal: true, vertical: false)
+                HStack(spacing: 8) { actions }.fixedSize(horizontal: true, vertical: false)
                 VStack(alignment: .leading, spacing: 6) { actions }
             }
             if let stopMeeting {
@@ -1231,7 +1370,7 @@ struct ClipboardResultCard: View {
     }
 
     @ViewBuilder private var actions: some View {
-        if showsAccessibility ?? (guidance != nil) {
+        if showsAccessibility {
             Button(action: openAccessibility) {
                 Text(permissionActionTitle).fixedSize(horizontal: false, vertical: true)
             }
@@ -1242,7 +1381,9 @@ struct ClipboardResultCard: View {
                 .frame(minHeight: 24)
         }
         .buttonStyle(.bordered)
+        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
+
 }
 
 struct CapsuleProgressContour: Shape {
@@ -1348,6 +1489,7 @@ private struct CapsuleCountdown: View {
 private struct CapsuleGlass: View {
     var cornerRadius: CGFloat
     var followsCountdown = false
+    var recordingAccent = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -1362,13 +1504,17 @@ private struct CapsuleGlass: View {
     private func glass(_ shape: some InsettableShape) -> some View {
         Group {
             if reduceTransparency {
-                shape.fill(Color(white: 0.09))
+                shape.fill(recordingAccent ? ScribWavePalette.ink : Color(white: 0.09))
             } else {
                 shape.fill(.ultraThinMaterial)
-                    .overlay { shape.fill(.black.opacity(0.45)) }
+                    .overlay { shape.fill(recordingAccent ? ScribWavePalette.ink.opacity(0.82) : .black.opacity(0.45)) }
             }
         }
-        .overlay { shape.strokeBorder(.white.opacity(contrast == .increased ? 0.6 : 0.16), lineWidth: 1) }
+        .overlay {
+            let rim = recordingAccent ? ScribWavePalette.mint : .white
+            shape.strokeBorder(rim.opacity(contrast == .increased ? 0.75 : (recordingAccent ? 0.55 : 0.16)),
+                               lineWidth: 1)
+        }
         .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
         .allowsHitTesting(false)
     }

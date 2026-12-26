@@ -128,5 +128,12 @@ with tempfile.TemporaryDirectory() as tmp:
         offer_without_match = offer.replace(f'>{info["CFBundleVersion"]}<', '>999<')
         write_feed(root_xml.format(item=offer_without_match))
         reject("release version and build", updates.verify_channel, feed, profile, archive=archive, tag=tag)
+        stable_tag = f"scribwave-v{version}"
+        write_feed(root_xml.format(item=offer.replace(f"/{tag}/", f"/{stable_tag}/")))
+        stable = updates.verify_channel(feed, profile, archive=archive, tag=stable_tag)
+        assert stable["tag"] == stable_tag
+        assert stable["archiveSHA256"] == published["archiveSHA256"]
+        reject("exact ScribWave release tag", updates.verify_channel, feed, profile, archive=archive, tag=f"v{version}")
+        reject("exact ScribWave release tag", updates.verify_channel, feed, profile, archive=archive, tag="scribwave-v9.9.9")
 
 print("Signed channel gate, RFC 8032 verification and exact first-offer binding passed.")

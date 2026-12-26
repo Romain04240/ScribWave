@@ -24,6 +24,26 @@ public enum CorrectionLearner {
         before through under between should might must being have that its yes okay
         """.split(whereSeparator: \.isWhitespace).map(String.init))
 
+    private static let factWords = Set("""
+        monday tuesday wednesday thursday friday saturday sunday
+        lundi mardi mercredi jeudi vendredi samedi dimanche
+        january february march april may june july august september october november december
+        janvier février mars avril mai juin juillet août septembre octobre novembre décembre
+        today tomorrow yesterday aujourd'hui aujourd’hui demain hier
+        zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen
+        sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million
+        zéro un une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize vingt
+        trente quarante cinquante soixante cent cents mille million millions midi minuit noon midnight
+        heure heures hour hours minute minutes am pm
+        """.split(whereSeparator: \.isWhitespace).map(String.init))
+
+    /// A factual edit is not evidence that the recognizer misheard a reusable name.
+    static func hasFactToken(_ phrase: String) -> Bool {
+        tokenize(phrase).contains { word in
+            factWords.contains(word.lowercased()) || word.range(of: #"^[0-9]+(?:[.,:][0-9]+)*$"#, options: .regularExpression) != nil
+        }
+    }
+
     /// Returns word-level fixes the user made to dictated text, skipping rewrites and ordinary word swaps.
     public static func corrections(from original: String, to edited: String) -> [LearnedCorrection] {
         let before = tokenize(TranscriptPolisher.withoutListMarkers(original)), after = tokenize(TranscriptPolisher.withoutListMarkers(edited))
@@ -49,6 +69,7 @@ public enum CorrectionLearner {
     }
 
     private static func isVocabulary(_ change: LearnedCorrection) -> Bool {
+        guard !hasFactToken(change.heard), !hasFactToken(change.corrected) else { return false }
         let heard = change.heard.lowercased(), corrected = change.corrected.lowercased()
         guard corrected.contains(where: \.isLetter) else { return false }
         if heard == corrected { return change.corrected.dropFirst().contains(where: \.isUppercase) }

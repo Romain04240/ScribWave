@@ -68,6 +68,7 @@ func completesOrRecoversTheWholeDictation(flow: TranslationFlowCase) async throw
     })
     model.settings.language = "fr"
     model.settings.autoPaste = false
+    model.settings.dictationReviewDelay = 0
     model.settings.copyToClipboard = false
     model.settings.cleanup = .none
     model.settings.soundEffects = false
@@ -186,6 +187,7 @@ private func translationFixture(dictated text: String, in folder: URL,
     let model = AppModel(store: LocalStore(directory: folder), startsServices: false, translateDictation: translate)
     model.settings.language = "fr"
     model.settings.autoPaste = false
+    model.settings.dictationReviewDelay = 0
     model.settings.copyToClipboard = false
     model.settings.cleanup = .none
     model.settings.soundEffects = false

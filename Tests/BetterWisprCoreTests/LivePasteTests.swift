@@ -47,6 +47,7 @@ func chromeYouTubeReceivesTheSavedDictationFromASyntheticRecording() async throw
     model.settings.language = "en"
     model.settings.cleanup = .light
     model.settings.autoPaste = true
+    model.settings.dictationReviewDelay = 0
     model.settings.copyToClipboard = false
     model.settings.saveHistory = true
     model.settings.learnCorrections = false

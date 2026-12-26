@@ -8,6 +8,7 @@ struct AboutView: View {
     var displayedVersion: String = AboutView.version
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? L10n.tr("Development")
     private let repository = ScribWaveIdentity.repository
+    @State private var showContributorAvatars = false
 
     var body: some View {
         Form {
@@ -78,14 +79,46 @@ struct AboutView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
+            Toggle(L10n.tr("Show GitHub avatars"), isOn: $showContributorAvatars)
+            Text(L10n.tr("Optional: load public profile images from GitHub during this visit. Dates reflect the contributions recorded in this version."))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
             ForEach(ContributorCredits.all) { credit in
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(credit.name)
-                        .font(.headline)
-                        .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .center, spacing: 12) {
+                        ContributorAvatar(name: credit.name, identity: credit.publicIdentity, enabled: showContributorAvatars)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(credit.name)
+                                .font(.headline)
+                                .accessibilityAddTraits(.isHeader)
+                            if let identity = credit.publicIdentity {
+                                Link("@" + identity.login, destination: identity.profile)
+                                    .font(.caption)
+                            }
+                            if let date = credit.lastContribution {
+                                Text(L10n.tr("Latest contribution: %@", date.formatted(date: .abbreviated, time: .omitted)))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            } else {
+                                Text(L10n.tr("Contribution date unavailable"))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    Divider()
                     ForEach(credit.contributions) { contribution in
                         contributionRow(contribution, contributor: credit.name)
                     }
+                }
+                .padding(12)
+                .background(.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(.secondary.opacity(0.13))
                 }
                 .padding(.vertical, 3)
             }

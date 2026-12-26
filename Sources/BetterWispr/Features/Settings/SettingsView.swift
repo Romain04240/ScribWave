@@ -80,6 +80,18 @@ struct SettingsView: View {
                     RowDivider()
                     SettingToggle(L10n.tr("Paste into the active app"), caption: L10n.tr("Needs Accessibility. Otherwise, text is copied."), isOn: setting(\.autoPaste))
                     RowDivider()
+                    SettingRow(L10n.tr("Review before delivery"), caption: L10n.tr("Preview the finished dictation before it is pasted or copied. Choose Review to stop the timer and edit.")) {
+                        Picker(L10n.tr("Review before delivery"), selection: setting(\.dictationReviewDelay)) {
+                            Text(L10n.tr("Immediate")).tag(0)
+                            Text(L10n.tr("3 seconds")).tag(3)
+                            Text(L10n.tr("5 seconds")).tag(5)
+                        }
+                        .labelsHidden()
+                    }
+                    RowDivider()
+                    SettingToggle(L10n.tr("Learn reviewed corrections locally"), caption: L10n.tr("After a verified paste, learn the words you changed in the review. No extra AI processing."), isOn: setting(\.learnReviewedCorrections))
+                        .disabled(!model.settings.learnCorrections)
+                    RowDivider()
                     SettingToggle(L10n.tr("Add a space after pasting"), caption: L10n.tr("So the next dictation doesn’t run into this one. Skipped after Chinese or Japanese."), isOn: setting(\.appendTrailingSpace))
                         .disabled(!model.settings.autoPaste)
                     RowDivider()

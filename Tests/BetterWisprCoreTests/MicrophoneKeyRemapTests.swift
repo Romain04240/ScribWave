@@ -181,6 +181,35 @@ private enum RecoveryTiming: CaseIterable {
     #expect(hotKey.attempts == [.f5, .f5])
 }
 
+@Test @MainActor func choosingF5PersistsTheWorkspaceAcrossAnAppRelaunch() throws {
+    let fixture = RemapFixture()
+    defer { try? FileManager.default.removeItem(at: fixture.directory) }
+    let store = LocalStore(directory: fixture.directory)
+    var state = SavedState()
+    state.settings.showInDock = true
+    state.settings.shortcut = .optionSpace
+    state.vocabulary = [VocabularyEntry(phrase: "ScribWave", replacement: "")]
+    try store.save(state)
+
+    let hotKey = TestDictationHotKey()
+    hotKey.occupied = false
+    let model = AppModel(store: store, startsServices: false,
+                         microphoneKeyRemap: fixture.makeRemap(), globalShortcut: hotKey)
+    model.changeShortcut(.f5)
+    state.settings.shortcut = .f5
+    #expect(try store.load() == state)
+
+    let nextHotKey = TestDictationHotKey()
+    nextHotKey.occupied = false
+    let relaunched = AppModel(store: store, startsServices: false,
+                              microphoneKeyRemap: fixture.makeRemap(), globalShortcut: nextHotKey)
+    relaunched.startDictationShortcut()
+    #expect(nextHotKey.attempts == [.f5])
+    #expect(relaunched.settings == state.settings)
+    #expect(relaunched.vocabulary == state.vocabulary)
+    #expect(fixture.writes == 0)
+}
+
 private enum MicrophoneKeyExit: CaseIterable {
     case clean, forced, disabled
 }
@@ -229,15 +258,10 @@ private enum MicrophoneKeyExit: CaseIterable {
     relaunched.startDictationShortcut()
     #expect(nextHotKey.attempts == [.f5])
     #expect(!relaunched.microphoneKeyRecoveryNeeded)
-    #expect(relaunched.microphoneKeyRemapped == (exit == .clean))
-    #expect(try store.load().settings.usesInternalMicrophoneKey == (exit == .clean))
-    #expect(fixture.writes == (exit == .clean ? 3 : 2))
-    if exit == .forced {
-        #expect(fixture.mapping == "()")
-        relaunched.setMicrophoneKeyRemapped(true)
-        #expect(relaunched.microphoneKeyRemapped)
-        #expect(try store.load().settings.usesInternalMicrophoneKey)
-    }
+    #expect(relaunched.microphoneKeyRemapped == (exit != .disabled))
+    #expect(try store.load().settings.usesInternalMicrophoneKey == (exit != .disabled))
+    #expect(try store.load().settings.shortcut == .f5)
+    #expect(fixture.writes == (exit == .disabled ? 2 : 3))
 }
 
 @Test(arguments: [false, true])

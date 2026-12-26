@@ -54,7 +54,7 @@ struct ReleaseHistoryView: View {
     var body: some View {
         Form {
             Section(L10n.tr("ScribWave releases")) {
-                LocalReleaseNotes(file: "ScribWaveReleases")
+                LocalReleaseNotes(file: "ScribWaveReleases", icon: "sparkles", accent: .accentColor)
                 if updater.isConfigured {
                     Button(L10n.tr("Check for Updates…"), action: updater.checkForUpdates)
                         .disabled(!updater.canCheckForUpdates)
@@ -64,7 +64,7 @@ struct ReleaseHistoryView: View {
                 }
             }
             Section(L10n.tr("BetterWispr release archive")) {
-                LocalReleaseNotes(file: "BetterWisprReleaseArchive")
+                LocalReleaseNotes(file: "BetterWisprReleaseArchive", icon: "archivebox", accent: .secondary)
             }
         }
         .formStyle(.grouped)
@@ -74,6 +74,8 @@ struct ReleaseHistoryView: View {
 
 private struct LocalReleaseNotes: View {
     let file: String
+    let icon: String
+    let accent: Color
 
     var body: some View {
         let language = L10n.locale.identifier
@@ -84,16 +86,8 @@ private struct LocalReleaseNotes: View {
             // A blank line separates release entries. Each entry starts with its heading.
             ForEach(Array(text.components(separatedBy: "\n\n").filter { !$0.isEmpty }.enumerated()), id: \.offset) { _, entry in
                 let lines = entry.split(separator: "\n", maxSplits: 1)
-                VStack(alignment: .leading, spacing: 6) {
-                    if let heading = lines.first {
-                        Text(verbatim: String(heading))
-                            .font(.headline)
-                            .accessibilityAddTraits(.isHeader)
-                    }
-                    if lines.count > 1 {
-                        Text(verbatim: String(lines[1]))
-                            .textSelection(.enabled)
-                    }
+                if let heading = lines.first {
+                    releaseCard(heading: String(heading), notes: lines.dropFirst().first.map(String.init))
                 }
             }
         } else {
@@ -101,4 +95,39 @@ private struct LocalReleaseNotes: View {
                 .foregroundStyle(.secondary)
         }
     }
+
+    private func releaseCard(heading: String, notes: String?) -> some View {
+        let header = heading.components(separatedBy: " · ")
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(accent)
+                    .frame(width: 34, height: 34)
+                    .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 9))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: header.first ?? heading)
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    if header.count > 1 {
+                        Text(verbatim: header.dropFirst().joined(separator: " · "))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if let notes {
+                Divider()
+                Text(verbatim: notes)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .modifier(ScribWavePanel(radius: 12))
+        .padding(.vertical, 3)
+    }
+
 }

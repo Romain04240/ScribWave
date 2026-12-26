@@ -13,15 +13,17 @@ public enum CorrectionDecision: Equatable, Sendable {
     public func entry() -> VocabularyEntry? {
         switch self {
         case .replacementAndVocabulary(let heard, let corrected):
-            CorrectionLearner.isCommon(heard)
+            if CorrectionLearner.hasFactToken(heard) || CorrectionLearner.hasFactToken(corrected) { return nil }
+            return CorrectionLearner.isCommon(heard)
                 ? VocabularyEntry(phrase: corrected, replacement: "", learned: true)
                 : VocabularyEntry(phrase: heard, replacement: corrected, learned: true)
         case .replacementOnly(let heard, let corrected):
-            CorrectionLearner.isCommon(heard) ? nil : VocabularyEntry(phrase: heard, replacement: corrected, learned: true)
+            if CorrectionLearner.hasFactToken(heard) || CorrectionLearner.hasFactToken(corrected) { return nil }
+            return CorrectionLearner.isCommon(heard) ? nil : VocabularyEntry(phrase: heard, replacement: corrected, learned: true)
         case .vocabularyOnly(let corrected):
-            VocabularyEntry(phrase: corrected, replacement: "", learned: true)
+            return CorrectionLearner.hasFactToken(corrected) ? nil : VocabularyEntry(phrase: corrected, replacement: "", learned: true)
         case .reject:
-            nil
+            return nil
         }
     }
 

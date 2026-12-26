@@ -150,7 +150,7 @@ private struct DictationPanel: View {
         case .recording: L10n.tr("Listening…")
         case .preparing: L10n.tr("Getting ready…")
         case .transcribing: L10n.tr("Transcribing…")
-        case .idle, .failed, .unpasted, .pasteUnverified, .translationFailed, .cancelled, .completed, .sending, .asking: greeting
+        case .idle, .failed, .unpasted, .pasteUnverified, .translationFailed, .cancelled, .completed, .sending, .asking, .reviewing: greeting
         }
     }
 

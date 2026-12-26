@@ -91,7 +91,7 @@ final class MicrophoneKeyRemap {
     var needsRecovery: Bool { FileManager.default.fileExists(atPath: journalURL.path) }
 
     @discardableResult
-    func restore(beforeRemovingJournal: () throws -> Void = {}) throws -> Bool {
+    func restore(beforeRemovingJournal: (_ verifiedPreviousMapping: Bool) throws -> Void = { _ in }) throws -> Bool {
         guard needsRecovery else { unlock(); return false }
         let alreadyOwned = lock >= 0
         try acquireLock()
@@ -111,10 +111,11 @@ final class MicrophoneKeyRemap {
             let unreadable = journalURL.appendingPathExtension("unreadable")
             try? FileManager.default.removeItem(at: unreadable)
             try? FileManager.default.moveItem(at: journalURL, to: unreadable)
-            try beforeRemovingJournal()
+            try beforeRemovingJournal(false)
             restored = true
             return true
         }
+        var verifiedPreviousMapping = false
         if journal.keyboardRestored != true, journal.preparedOnly != true, journal.boot == (try bootSession()) {
             // hidutil can omit services when access is unavailable, even with exit status zero.
             guard let service = try keyboards().first(where: { $0.id == journal.serviceID }) else {
@@ -127,6 +128,7 @@ final class MicrophoneKeyRemap {
                 guard try rules(on: service) == journal.previous else {
                     throw RemapError.write
                 }
+                verifiedPreviousMapping = true
             }
         }
         if journal.keyboardRestored != true {
@@ -134,7 +136,7 @@ final class MicrophoneKeyRemap {
             journal.keyboardRestored = true
             try JSONEncoder().encode(journal).write(to: journalURL, options: .atomic)
         }
-        try beforeRemovingJournal()
+        try beforeRemovingJournal(verifiedPreviousMapping)
         try FileManager.default.removeItem(at: journalURL)
         restored = true
         return true

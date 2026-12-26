@@ -605,3 +605,48 @@ func pendingSendStaysCancellableThroughTheFinalPromptCheck(delay: Duration) asyn
     #expect(CapsuleController.screenIndex(showing: [CGRect(x: 9000, y: 9000, width: 900, height: 600)], in: screens) == nil)
     #expect(CapsuleController.screenIndex(showing: [], in: screens) == nil)
 }
+
+
+@Test @MainActor func reviewResizeHoldsHoverUntilTheFinalGeometry() {
+    let hover = CapsuleHover()
+    hover.update(regions: [.surface: CGRect(x: 12, y: 12, width: 416, height: 170)])
+    hover.move(to: CGPoint(x: 100, y: 40))
+    #expect(hover.isHovering)
+    hover.freezesPointerForReviewResize = true
+    hover.update(regions: [.surface: CGRect(x: 12, y: 85, width: 416, height: 210)])
+    #expect(hover.isHovering)
+    hover.freezesPointerForReviewResize = false
+    hover.move(to: CGPoint(x: 100, y: 40))
+    #expect(!hover.isHovering)
+}
+
+@Test @MainActor func reviewPanelKeepsTheSameWidthAndAnchorWhenHeightChanges() {
+    for placement in CapsulePlacement.allCases {
+        let display = CGRect(x: 0, y: 0, width: 1100, height: 760)
+        let compact = CGSize(width: CapsuleHover.transcriptWidth, height: 190)
+        let expanded = CGSize(width: CapsuleHover.transcriptWidth, height: 245)
+        let a = CapsuleController.origin(atTop: false, placement: placement, size: compact,
+                                         frame: display, visibleFrame: display, safeTop: 0)
+        let b = CapsuleController.origin(atTop: false, placement: placement, size: expanded,
+                                         frame: display, visibleFrame: display, safeTop: 0)
+        #expect(a.x == b.x)
+        if placement.restsAtBottom {
+            #expect(a.y == b.y)
+        } else {
+            #expect(a.y + compact.height / 2 == b.y + expanded.height / 2)
+        }
+    }
+}
+
+@Test @MainActor func compactDraftAndControlsShareTheHoverArea() {
+    let hover = CapsuleHover()
+    let bar = CGRect(x: 70, y: 100, width: 270, height: 28)
+    let editor = CGRect(x: 20, y: 45, width: 384, height: 48)
+    hover.update(regions: [.surface: bar, .draftEditor: editor])
+    for y in [110.0, 96.0, 55.0] {
+        hover.move(to: CGPoint(x: 180, y: y))
+        #expect(hover.isHovering)
+    }
+    hover.move(to: CGPoint(x: 180, y: 10))
+    #expect(!hover.isHovering)
+}

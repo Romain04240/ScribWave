@@ -3,7 +3,7 @@ import BetterWisprCore
 import Observation
 import SwiftUI
 
-private final class RecordingPanel: NSPanel {
+final class RecordingPanel: NSPanel {
     var acceptsLanguageNavigation = false
     override var canBecomeKey: Bool { acceptsLanguageNavigation }
     override var canBecomeMain: Bool { false }
@@ -11,25 +11,56 @@ private final class RecordingPanel: NSPanel {
 
 @MainActor @Observable
 final class CapsuleHover {
-    enum Target: Hashable { case surface, microphone, notetaker, meetingNotes, dictation, translationLanguages }
+    static let transcriptWidth: CGFloat = 336
+    var reviewLayout: DictationReviewLayout?
+    @ObservationIgnored private(set) var transcriptPanelHeight: CGFloat?
+    @ObservationIgnored var onTranscriptHeightChange: (() -> Void)?
+
+    func recordTranscriptHeight(_ height: CGFloat) {
+        let height = ceil(height)
+        guard height > 0, height != transcriptPanelHeight else { return }
+        transcriptPanelHeight = height
+        onTranscriptHeightChange?()
+    }
+
+    func clearTranscriptHeight() { transcriptPanelHeight = nil }
+
+    enum Target: Hashable { case surface, microphone, notetaker, meetingNotes, dictation, translationLanguages, draftEditor, livePreview }
 
     private(set) var isHovering = false
     private(set) var target: Target?
     @ObservationIgnored private var regions: [Target: CGRect] = [:]
     @ObservationIgnored private var location: CGPoint?
+    @ObservationIgnored private var reviewing = false
+    @ObservationIgnored var freezesPointerForReviewResize = false
 
     /// Where the pill sat in the last layout, so a placement change can hold it still while the panel moves.
     var surface: CGRect? { regions[.surface] }
+    var draftEditor: CGRect? { regions[.draftEditor] }
+    var livePreview: CGRect? { regions[.livePreview] }
 
     func update(regions: [Target: CGRect]) {
         self.regions = regions
         move(to: location)
     }
 
+    func setReviewing(_ reviewing: Bool) {
+        guard self.reviewing != reviewing else { return }
+        self.reviewing = reviewing
+        move(to: location)
+    }
+
     func move(to point: CGPoint?) {
         location = point
+        guard !freezesPointerForReviewResize else { return }
         guard let point, let surface = regions[.surface] else {
             set(isHovering: false, target: nil)
+            return
+        }
+        if reviewing {
+            // The wide draft and the narrow toolbar are separate, with click-through space around them.
+            let inside = regions[.draftEditor].map { $0.contains(point) || surface.contains(point) } ?? false
+            set(isHovering: inside, target: nil)
             return
         }
         // Keep the activation area stable while the small resting pill expands, whichever edge it rests on.
@@ -37,7 +68,8 @@ final class CapsuleHover {
         let height = max(48, surface.height + 16)
         let activation = CGRect(x: surface.midX - width / 2, y: surface.midY - height / 2,
                                 width: width, height: height)
-        let inside = activation.contains(point) || regions[.translationLanguages]?.contains(point) == true
+        let activeArea = regions[.draftEditor].map { activation.union($0) } ?? activation
+        let inside = activeArea.contains(point) || regions[.translationLanguages]?.contains(point) == true
         let hit = [Target.microphone, .notetaker, .meetingNotes, .dictation].first { regions[$0]?.contains(point) == true }
         // Crossing the narrow gap between controls must not flash the tooltip off.
         set(isHovering: inside, target: hit ?? (inside && target.flatMap { regions[$0] } != nil ? target : nil))
@@ -96,7 +128,7 @@ private final class CapsuleHostingView: NSHostingView<CapsuleView> {
 extension AppModel {
     /// The call the capsule offers the notetaker for; a dictation or a running notetaker hides the offer.
     var meetingPrompt: DetectedMeeting? {
-        isBusy || meetings.capturingID != nil ? nil : meetingDetector.meeting
+        isBusy || phase == .reviewing || meetings.capturingID != nil ? nil : meetingDetector.meeting
     }
 
     var showsCapsuleAtTop: Bool { meetingPrompt != nil && settings.meetingPromptPosition == .top }
@@ -115,6 +147,7 @@ extension AppModel {
     }
 
     var showsCapsule: Bool {
+        if phase == .reviewing { return true }
         if isBusy && settings.hideCapsuleWhileDictating { return false }
         return settings.showCapsule || phase != .idle || !meetings.runs.isEmpty || meetings.message != nil || meetingDetector.meeting != nil
     }
@@ -128,8 +161,13 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     private let content: CapsuleHostingView
     private weak var previousKeyWindow: NSWindow?
     private var waitingToShowAfterKeyboardRelease = false
+    private var pauseEditorBorrowedKeyboard = false
     private var pointerMonitors: [Any] = []
     private var glide: Task<Void, Never>?
+    private var reviewResizeTarget: CGRect?
+    private var reviewResizeGeneration = 0
+    private var transcriptWasVisible = false
+    private var transcriptScreen: NSScreen?
     @ObservationIgnored private var fadeGeneration = 0
     /// The placement the panel currently reflects, so a change can glide instead of jumping.
     private var placementShown: CapsulePlacement?
@@ -152,6 +190,12 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         panel.acceptsMouseMovedEvents = true
         panel.isReleasedWhenClosed = false
         panel.contentView = content
+        hover.onTranscriptHeightChange = { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, self.model.showsTranscriptCapsule, self.panel.isVisible else { return }
+                self.reposition(animated: false)
+            }
+        }
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(focusChanged),
@@ -172,21 +216,53 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     }
 
     func update() {
+        hover.setReviewing(model.phase == .reviewing)
         guard !waitingToShowAfterKeyboardRelease else { return }
-        let needsKeyboard = model.showsCapsule && model.phase == .recording && model.showsTranslationLanguages
+        let editingPause = model.showsPausedEditor && model.pausedDraft != nil
+        if editingPause { pauseEditorBorrowedKeyboard = true }
+        // While recording continues there is no paste to hand off. Keep the panel onscreen
+        // until focus leaves normally or transcription needs to return it to the target.
+        let continuingWithKeyboard = pauseEditorBorrowedKeyboard && panel.isKeyWindow
+            && model.phase == .recording && !model.isDictationPaused && model.showsCapsule
+        if !editingPause, !continuingWithKeyboard { pauseEditorBorrowedKeyboard = false }
+        if continuingWithKeyboard, panel.firstResponder is ReviewTextEditor.Editor {
+            panel.makeFirstResponder(nil)
+        }
+        let needsKeyboard = model.showsCapsule && (model.reviewExpanded || editingPause || continuingWithKeyboard
+            || (model.phase == .recording && model.showsTranslationLanguages))
         if needsKeyboard, !panel.acceptsLanguageNavigation {
             previousKeyWindow = NSApp.isActive ? NSApp.keyWindow : nil
             panel.acceptsLanguageNavigation = true
+            if model.reviewExpanded || editingPause {
+                show()
+                // Hover makes the editor eligible to take keyboard focus, but does not steal it.
+                if model.reviewKeyboardRequested || model.showsTranslationLanguages { panel.makeKey() }
+            } else { panel.makeKey() }
+        } else if needsKeyboard && (model.reviewKeyboardRequested || model.showsTranslationLanguages) && !panel.isKeyWindow {
             panel.makeKey()
         } else if !needsKeyboard, panel.acceptsLanguageNavigation {
             releaseLanguageKeyboard()
             return
         }
-        if model.showsCapsule { show() } else { panel.orderOut(nil) }
+        if model.showsCapsule {
+            show()
+        } else {
+            cancelReviewResize()
+            panel.orderOut(nil)
+        }
     }
 
     private func releaseLanguageKeyboard() {
+        if !panel.isKeyWindow {
+            // Hovering makes the panel eligible for focus. There is nothing to hand back
+            // if it never became key, so keep the surface visible while it shrinks.
+            panel.acceptsLanguageNavigation = false
+            previousKeyWindow = nil
+            update()
+            return
+        }
         waitingToShowAfterKeyboardRelease = true
+        cancelReviewResize()
         let restoreKeyWindow = panel.isKeyWindow && NSApp.isActive
         // Let AppKit order out the still-key panel before changing its eligibility.
         panel.orderOut(nil)
@@ -203,7 +279,14 @@ final class CapsuleController: NSObject, NSWindowDelegate {
 
     func windowDidResignKey(_ notification: Notification) {
         guard !waitingToShowAfterKeyboardRelease, panel.acceptsLanguageNavigation else { return }
-        model.showsTranslationLanguages = false
+        if model.phase == .reviewing { model.reviewWindowResigned() }
+        else {
+            model.showsTranslationLanguages = false
+            if pauseEditorBorrowedKeyboard, !model.isDictationPaused {
+                // A click in another window ended the keyboard loan without hiding the capsule.
+                update()
+            }
+        }
     }
 
     private func observeMeetings() {
@@ -222,6 +305,7 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     /// Lets clicks outside the capsule's hover area reach the apps below the transparent panel.
     private func observeHover() {
         panel.ignoresMouseEvents = !hover.isHovering
+        model.setReviewPointer(hover.isHovering)
         withObservationTracking {
             _ = hover.isHovering
         } onChange: { [weak self] in
@@ -242,10 +326,12 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     }
 
     @objc private func screensChanged() {
+        transcriptScreen = nil
         reposition(animated: false)
     }
 
     @objc private func focusChanged() {
+        guard !model.showsTranscriptCapsule, !model.showsPausedEditor, model.phase != .reviewing else { return }
         reposition(animated: true)
     }
 
@@ -255,30 +341,102 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         let holdsPill = animated && previous != placement
         // Read the pill's place on screen before the panel changes size, or the reading uses the new height.
         let resting = holdsPill ? pillOnScreen() : nil
-        if panel.frame.size != placement.panelSize {
-            panel.setFrame(NSRect(origin: panel.frame.origin, size: placement.panelSize), display: false)
+        let hadTranscript = transcriptWasVisible
+        let showsTranscript = model.showsTranscriptCapsule
+        let reviewing = model.phase == .reviewing
+        let showsEditor = showsTranscript || reviewing
+        transcriptWasVisible = showsEditor
+        if !showsEditor { transcriptScreen = nil }
+        if !reviewing, hover.reviewLayout != nil { hover.reviewLayout = nil }
+        guard let screen = transcriptScreen ?? restingScreen() else { return }
+        let visible = screen.visibleFrame
+        let size: CGSize
+        if reviewing, let text = model.dictationReview?.original {
+            transcriptScreen = screen
+            if let layout = hover.reviewLayout, layout.originalText == text,
+               layout.placement == placement, layout.visibleSize == visible.size {
+                size = layout.panelSize
+            } else {
+                let layout = DictationReviewLayout(text: text, placement: placement, visible: visible.size)
+                hover.reviewLayout = layout
+                size = layout.panelSize
+            }
+        } else if showsTranscript {
+            transcriptScreen = screen
+            let height = min(hover.transcriptPanelHeight ?? 240, visible.height - 24)
+            size = CGSize(width: CapsuleHover.transcriptWidth, height: height)
+        } else {
+            hover.clearTranscriptHeight()
+            size = placement.panelSize
+        }
+        let origin = Self.origin(atTop: model.showsCapsuleAtTop, placement: placement, size: size,
+                                 frame: screen.frame, visibleFrame: visible, safeTop: screen.safeAreaInsets.top)
+        placementShown = placement
+        let reviewChangedSize = panel.frame.size != size && (hadTranscript || showsEditor)
+        let shouldAnimateReview = panel.isVisible && !holdsPill
+            && (reviewChangedSize || reviewResizeTarget != nil)
+            && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if shouldAnimateReview {
+            animateReviewFrame(to: CGRect(origin: origin, size: size))
+            return
+        }
+        cancelReviewResize()
+        if panel.frame.size != size {
+            panel.setFrame(NSRect(origin: panel.frame.origin, size: size), display: false)
             // Lay the new capsule out now, so the pill it will show is known before the panel moves.
             content.layoutSubtreeIfNeeded()
         }
-        guard let origin = restingOrigin() else { return }
-        placementShown = placement
         if let resting, let pill = laidOutPillSize() {
             holdPill(at: resting.center, size: pill)
         }
         glide(to: origin, animated: animated && panel.isVisible)
     }
 
+    private func cancelReviewResize() {
+        reviewResizeGeneration += 1
+        if reviewResizeTarget != nil {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0
+                panel.animator().setFrame(panel.frame, display: true)
+            }
+        }
+        reviewResizeTarget = nil
+        hover.freezesPointerForReviewResize = false
+    }
+
+    private func animateReviewFrame(to target: CGRect) {
+        guard target != reviewResizeTarget else { return }
+        guard panel.frame != target || reviewResizeTarget != nil else { return }
+        glide?.cancel()
+        glide = nil
+        fadeGeneration += 1
+        panel.alphaValue = 1
+        reviewResizeTarget = target
+        hover.freezesPointerForReviewResize = true
+        reviewResizeGeneration += 1
+        let generation = reviewResizeGeneration
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = 0.22
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            panel.animator().setFrame(target, display: true)
+        }, completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.reviewResizeGeneration == generation else { return }
+                self.reviewResizeTarget = nil
+                self.hover.freezesPointerForReviewResize = false
+                self.content.trackPointer()
+            }
+        })
+    }
+
     /// The panel origin on the screen showing the call, else the frontmost app's window, else the pointer.
-    private func restingOrigin() -> CGPoint? {
+    private func restingScreen() -> NSScreen? {
         let screens = NSScreen.screens
-        guard let screen = model.meetingPrompt.flatMap({ meeting in
+        return model.meetingPrompt.flatMap({ meeting in
             Self.screenIndex(showing: MeetingPlatform.windowBounds(of: meeting.appID), in: screens.map(\.frame)).map { screens[$0] }
         }) ?? Self.screenIndex(showing: Self.frontmostWindows(excluding: panel.windowNumber), in: screens.map(\.frame)).map({ screens[$0] })
             ?? screens.first(where: { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) })
             ?? NSScreen.main
-        else { return nil }
-        return Self.origin(atTop: model.showsCapsuleAtTop, placement: placement, size: panel.frame.size, frame: screen.frame,
-                           visibleFrame: screen.visibleFrame, safeTop: screen.safeAreaInsets.top)
     }
 
     /// The pill's centre on screen and its size in the layout the panel shows right now.

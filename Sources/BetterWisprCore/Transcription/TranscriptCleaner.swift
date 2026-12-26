@@ -157,6 +157,13 @@ public enum TranscriptCleaner {
         return (0..<n).allSatisfy { tokens[i + $0].word.lowercased() == tokens[i + n + $0].word.lowercased() }
             && span.dropLast().allSatisfy { $0.trailing.allSatisfy(\.isWhitespace) }
             && !span.contains { isProtected($0.word.lowercased(), single: n == 1) }
+            // Repeated capitalized names may be distinct people or an intentional emphasis.
+            // Preserve them rather than treating an identical spelling as a stutter.
+            && !(0..<n).contains { offset in
+                let first = tokens[i + offset].word, second = tokens[i + n + offset].word
+                return first.count > 1 && first.first?.isUppercase == true && second.first?.isUppercase == true
+                    && !CorrectionLearner.isCommon(first)
+            }
             && !(n == 2 && isEmphasis(tokens, at: i))
     }
 

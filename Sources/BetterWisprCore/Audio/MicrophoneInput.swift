@@ -4,9 +4,20 @@ import AudioToolbox
 import Foundation
 import OSLog
 
+@MainActor
+protocol DictationMicrophoneInput {
+    var device: AudioInputDevice { get }
+    var deviceID: AudioDeviceID { get }
+    var format: AVAudioFormat { get }
+    var isRunning: Bool { get }
+    var error: (any Error)? { get }
+    func start(receive: @escaping MicrophoneDelivery.Receiver) async throws
+    func stop()
+}
+
 /// A subscription to the one input stream per device that dictation and meetings share without stopping each other.
 @MainActor
-final class MicrophoneInput {
+final class MicrophoneInput: DictationMicrophoneInput {
     private static var sources: [String: WeakSource] = [:]
     private let source: Source
     private let id = UUID()
