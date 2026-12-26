@@ -1247,7 +1247,8 @@ final class AppModel {
         let heard = VocabularyProcessor.correctedCommands(entries, in: TranscriptCleaner.clean(recognized, language: language))
         let digits = settings.writesNumbersAsDigits
         let spoken = language == nil || language?.hasPrefix("en") == true ? VoiceCommands.apply(heard.text, digits: digits) : heard.text
-        return digits ? LocalizedSpokenNumbers.apply(spoken, language: language) : spoken
+        let numbered = digits ? LocalizedSpokenNumbers.apply(spoken, language: language) : spoken
+        return ExplicitFactRepair.apply(numbered, language: language)
     }
 
     /// Starts Medium cleanup of a piece recognized while recording, so stopping only waits for the edit of the last piece.
@@ -1460,6 +1461,7 @@ final class AppModel {
                 let digits = recording.settings.writesNumbersAsDigits
                 var spoken = language == nil || language?.hasPrefix("en") == true ? VoiceCommands.apply(heard.text, digits: digits) : heard.text
                 if digits { spoken = LocalizedSpokenNumbers.apply(spoken, language: language) }
+                if cleanup != .none { spoken = ExplicitFactRepair.apply(spoken, language: language) }
                 let english = TranscriptCleaner.isEnglish(spoken, language: language)
                 let format = recording.format.flatMap { self.formatIfPossible(self.requested($0, by: spoken), english: english, settings: writingSettings) }
                 var styledFormat: DictationFormat?
