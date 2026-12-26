@@ -1526,3 +1526,13 @@
 "Spelling saved in Vocabulary" = "Orthographe mémorisée dans le vocabulaire";
 "Manage or remove it in Vocabulary." = "Gérez-la ou supprimez-la dans Vocabulaire.";
 "Couldn’t save spelling" = "Impossible de mémoriser l’orthographe";
+
+"Show GitHub avatars" = "Afficher les avatars GitHub";
+
+"Optional: load public profile images from GitHub during this visit. Dates reflect the contributions recorded in this version." = "Facultatif : charger les photos de profil publiques depuis GitHub pendant cette visite. Les dates correspondent aux contributions recensées dans cette version.";
+
+"GitHub profile: %@" = "Profil GitHub : %@";
+
+"Latest contribution: %@" = "Dernière contribution : %@";
+
+"Contribution date unavailable" = "Date de contribution indisponible";

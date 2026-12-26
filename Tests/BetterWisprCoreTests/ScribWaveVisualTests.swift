@@ -267,6 +267,31 @@ struct ScribWaveVisualTests {
         }
     }
 
+    @Test func contributorCardsSortByLatestVerifiedDateThenStableIdentity() {
+        let credits = ContributorCredits.all
+        #expect(credits.first?.name == "joenewbry")
+        #expect(credits.filter { $0.lastContribution == nil }.isEmpty)
+        #expect(credits.compactMap(\.lastContribution) == credits.compactMap(\.lastContribution).sorted(by: >))
+        for credit in credits {
+            #expect(credit.publicIdentity?.profile.scheme == "https")
+            #expect(credit.publicIdentity?.profile.host == "github.com")
+            #expect(credit.publicIdentity?.avatar.host == "avatars.githubusercontent.com")
+            #expect(credit.contributions.compactMap(\.date) == credit.contributions.compactMap(\.date).sorted(by: >))
+        }
+        let older = Date(timeIntervalSince1970: 1)
+        let newer = Date(timeIntervalSince1970: 2)
+        func item(_ n: Int, _ date: Date?) -> ContributorCredit.Contribution {
+            .init(summary: "fixture", reference: "#\(n)", source: URL(string: "https://github.com/example/example/pull/\(n)")!,
+                  inherited: true, date: date)
+        }
+        let sorted = ContributorCredits.newestFirst([
+            .init("unknown", item(1, nil)), .init("z", item(2, newer)), .init("A", item(3, older), item(4, newer)),
+            .init("last", item(5, older))
+        ])
+        #expect(sorted.map(\.name) == ["A", "z", "last", "unknown"])
+        #expect(sorted.first?.contributions.map(\.reference) == ["#4", "#3"])
+    }
+
     @Test(.enabled(if: ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] != nil))
     func renderNativeCreditsWithFixtures() throws {
         let exportPath = try #require(ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"])
