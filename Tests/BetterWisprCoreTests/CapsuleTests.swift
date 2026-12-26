@@ -605,3 +605,20 @@ func pendingSendStaysCancellableThroughTheFinalPromptCheck(delay: Duration) asyn
     #expect(CapsuleController.screenIndex(showing: [CGRect(x: 9000, y: 9000, width: 900, height: 600)], in: screens) == nil)
     #expect(CapsuleController.screenIndex(showing: [], in: screens) == nil)
 }
+
+
+@Test @MainActor func reviewPanelResizeKeepsTheBottomAnchorAndReachesBothFrames() {
+    let compact = CGRect(x: 500, y: 80, width: 440, height: 240)
+    let expanded = CGRect(x: 420, y: 80, width: 600, height: 270)
+    #expect(CapsuleController.reviewFrame(from: compact, to: expanded, progress: -1) == compact)
+    #expect(CapsuleController.reviewFrame(from: compact, to: expanded, progress: 1) == expanded)
+    let opening = CapsuleController.reviewFrame(from: compact, to: expanded, progress: 0.4)
+    let closing = CapsuleController.reviewFrame(from: expanded, to: compact, progress: 0.4)
+    for frame in [opening, closing] {
+        #expect(abs(frame.midX - compact.midX) < 0.001)
+        #expect(abs(frame.minY - compact.minY) < 0.001)
+        #expect(frame.width > compact.width && frame.width < expanded.width)
+        #expect(frame.height > compact.height && frame.height < expanded.height)
+    }
+    #expect(CapsuleController.reviewFrame(from: expanded, to: compact, progress: 2) == compact)
+}

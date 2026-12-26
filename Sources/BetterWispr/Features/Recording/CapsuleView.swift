@@ -44,14 +44,17 @@ struct CapsuleView: View {
 
     var body: some View {
         Group {
-            if model.reviewExpanded {
+            if model.phase == .reviewing {
+                let expanded = model.reviewExpanded
                 surface
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(12)
-                    .frame(width: CapsuleHover.reviewWidth, alignment: position.alignment)
+                    .padding(expanded ? EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12) : padding)
+                    .frame(width: expanded ? CapsuleHover.reviewWidth : position.panelSize.width,
+                           height: expanded ? nil : position.panelSize.height, alignment: position.alignment)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                        hover.recordReviewHeight(height)
+                        if model.reviewExpanded { hover.recordReviewHeight(height) }
                     }
+                    .transition(swap)
             } else if isSide {
                 HStack(alignment: .center, spacing: 8) {
                     if position == .rightEdge { sideExtras }

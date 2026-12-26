@@ -145,6 +145,9 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     private var waitingToShowAfterKeyboardRelease = false
     private var pointerMonitors: [Any] = []
     private var glide: Task<Void, Never>?
+    private var reviewResize: Task<Void, Never>?
+    private var reviewResizeTarget: CGRect?
+    private var reviewWasExpanded = false
     @ObservationIgnored private var fadeGeneration = 0
     /// The placement the panel currently reflects, so a change can glide instead of jumping.
     private var placementShown: CapsulePlacement?
@@ -210,11 +213,25 @@ final class CapsuleController: NSObject, NSWindowDelegate {
             releaseLanguageKeyboard()
             return
         }
-        if model.showsCapsule { show() } else { panel.orderOut(nil) }
+        if model.showsCapsule {
+            show()
+        } else {
+            cancelReviewResize()
+            panel.orderOut(nil)
+        }
     }
 
     private func releaseLanguageKeyboard() {
+        if !panel.isKeyWindow {
+            // Hovering makes the panel eligible for focus. There is nothing to hand back
+            // if it never became key, so keep the surface visible while it shrinks.
+            panel.acceptsLanguageNavigation = false
+            previousKeyWindow = nil
+            update()
+            return
+        }
         waitingToShowAfterKeyboardRelease = true
+        cancelReviewResize()
         let restoreKeyWindow = panel.isKeyWindow && NSApp.isActive
         // Let AppKit order out the still-key panel before changing its eligibility.
         panel.orderOut(nil)
@@ -287,6 +304,8 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         let resting = holdsPill ? pillOnScreen() : nil
         guard let screen = restingScreen() else { return }
         let visible = screen.visibleFrame
+        let wasExpanded = reviewWasExpanded
+        reviewWasExpanded = model.reviewExpanded
         let size: CGSize
         if model.reviewExpanded {
             // Reserve room for the review controls and the screen edge margins.
@@ -298,18 +317,69 @@ final class CapsuleController: NSObject, NSWindowDelegate {
             hover.clearReviewHeight()
             size = placement.panelSize
         }
+        let origin = Self.origin(atTop: model.showsCapsuleAtTop, placement: placement, size: size,
+                                 frame: screen.frame, visibleFrame: visible, safeTop: screen.safeAreaInsets.top)
+        placementShown = placement
+        let reviewChangedSize = panel.frame.size != size && (wasExpanded || model.reviewExpanded)
+        let shouldAnimateReview = panel.isVisible && !holdsPill
+            && (reviewChangedSize || reviewResizeTarget != nil)
+            && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if shouldAnimateReview {
+            animateReviewFrame(to: CGRect(origin: origin, size: size))
+            return
+        }
+        cancelReviewResize()
         if panel.frame.size != size {
             panel.setFrame(NSRect(origin: panel.frame.origin, size: size), display: false)
             // Lay the new capsule out now, so the pill it will show is known before the panel moves.
             content.layoutSubtreeIfNeeded()
         }
-        let origin = Self.origin(atTop: model.showsCapsuleAtTop, placement: placement, size: size,
-                                 frame: screen.frame, visibleFrame: visible, safeTop: screen.safeAreaInsets.top)
-        placementShown = placement
         if let resting, let pill = laidOutPillSize() {
             holdPill(at: resting.center, size: pill)
         }
         glide(to: origin, animated: animated && panel.isVisible)
+    }
+
+    private func cancelReviewResize() {
+        reviewResize?.cancel()
+        reviewResize = nil
+        reviewResizeTarget = nil
+    }
+
+    private func animateReviewFrame(to target: CGRect) {
+        guard target != reviewResizeTarget else { return }
+        cancelReviewResize()
+        let start = panel.frame
+        guard start != target else { return }
+        glide?.cancel()
+        glide = nil
+        fadeGeneration += 1
+        panel.alphaValue = 1
+        reviewResizeTarget = target
+        reviewResize = Task { @MainActor [weak self] in
+            let began = ContinuousClock.now
+            let duration = Duration.milliseconds(230)
+            while !Task.isCancelled {
+                guard let self else { return }
+                let progress = began.duration(to: .now) / duration
+                self.panel.setFrame(Self.reviewFrame(from: start, to: target, progress: progress), display: true)
+                if progress >= 1 {
+                    self.reviewResize = nil
+                    self.reviewResizeTarget = nil
+                    self.content.trackPointer()
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(16))
+            }
+        }
+    }
+
+    static func reviewFrame(from start: CGRect, to end: CGRect, progress: Double) -> CGRect {
+        let t = min(1, max(0, progress))
+        let eased = CGFloat(1 - (1 - t) * (1 - t) * (1 - t))
+        func interpolate(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * eased }
+        return CGRect(x: interpolate(start.minX, end.minX), y: interpolate(start.minY, end.minY),
+                      width: interpolate(start.width, end.width), height: interpolate(start.height, end.height))
     }
 
     /// The panel origin on the screen showing the call, else the frontmost app's window, else the pointer.
