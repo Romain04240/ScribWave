@@ -426,7 +426,7 @@ final class AppModel {
     var unpasted: String? { if case .unpasted(let text) = phase { text } else { nil } }
     var unverifiedPaste: String? { if case .pasteUnverified(let text) = phase { text } else { nil } }
     var showsTranscriptCapsule: Bool {
-        phase == .reviewing || showsPausedEditor || unverifiedPaste != nil || unpasted != nil || failure?.clipboardText != nil
+        unverifiedPaste != nil || unpasted != nil || failure?.clipboardText != nil
     }
     var showsPausedEditor: Bool { phase == .recording && isDictationPaused }
     var hasTimedPasteRecovery: Bool {
@@ -1257,9 +1257,9 @@ final class AppModel {
                 self.isDictationPaused = false
                 self.pausedDraft = nil
                 self.statusMessage = self.listeningStatus
-                if self.pausedEdit != nil {
-                    // The editor already showed this text. Keep the edit for delivery without a second preview bubble.
-                    self.liveTranscript = LiveTranscript()
+                if let edit = self.pausedEdit {
+                    // The same compact bubble changes back to read-only while recording resumes.
+                    self.liveTranscript = LiveTranscript(confirmed: edit.text)
                 } else {
                     self.startLivePreview(self.live, model: self.selectedModel, token: token)
                 }

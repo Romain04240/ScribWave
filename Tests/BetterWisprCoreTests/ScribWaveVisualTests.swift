@@ -401,21 +401,6 @@ struct ScribWaveVisualTests {
         }
     }
 
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] != nil))
-    func renderPausedDictationActionsInOneRow() throws {
-        _ = NSApplication.shared
-        let path = try #require(ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"])
-        let output = URL(fileURLWithPath: path, isDirectory: true)
-        try export("capsule-pause-boutons", size: CGSize(width: 312, height: 205), scheme: .dark, to: output) {
-            TranscriptCapsuleCard(text: .constant("Première phrase.\nUne retouche."), guidance: "Edit the draft, resume, or finish the dictation.",
-                                  permissionActionTitle: "", copyAgain: {}, openAccessibility: {}, dismiss: {},
-                                  clipboardContainsText: false, showsAccessibility: false, title: L10n.tr("Dictation paused"),
-                                  editing: true, resume: {}, finishRecording: {})
-        }
-        #expect(L10n.localized("Resume", locale: Locale(identifier: "fr")) == "Reprendre")
-        #expect(L10n.localized("Confirm dictation", locale: Locale(identifier: "fr")) == "Valider")
-    }
-
     @Test func nativeTranscriptCapsuleKeepsItsTypographyAndScrolls() async throws {
         _ = NSApplication.shared
         let fixture = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -432,7 +417,7 @@ struct ScribWaveVisualTests {
         try #require(model.phase == .reviewing)
         let hover = CapsuleHover()
         let view = CapsuleView(model: model, hover: hover)
-        let bounds = CGRect(x: 0, y: 0, width: CapsuleHover.transcriptWidth, height: 500)
+        let bounds = CGRect(origin: .zero, size: CapsulePlacement.bottomCenter.panelSize)
         let host = NSHostingView(rootView: view)
         let window = RecordingPanel(contentRect: bounds, styleMask: [.borderless, .nonactivatingPanel],
                                     backing: .buffered, defer: false)
@@ -444,12 +429,11 @@ struct ScribWaveVisualTests {
         window.orderBack(nil)
         defer { window.close() }
 
-        func layoutHeight() throws -> CGFloat {
+        func layout() {
             for _ in 0..<5 {
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
                 host.layoutSubtreeIfNeeded()
             }
-            return try #require(hover.transcriptPanelHeight)
         }
         func findEditor(in view: NSView) -> ReviewTextEditor.Editor? {
             if let editor = view as? ReviewTextEditor.Editor { return editor }
@@ -457,22 +441,26 @@ struct ScribWaveVisualTests {
         }
         let output = ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"]
             .map { URL(fileURLWithPath: $0, isDirectory: true) }
-        func capture(_ name: String, height: CGFloat) throws {
+        func capture(_ name: String) throws {
             if let output {
-                try export(name, size: CGSize(width: CapsuleHover.transcriptWidth, height: ceil(height)),
-                           scheme: .dark, to: output) { view }
+                try export(name, size: bounds.size, scheme: .dark, to: output) { view }
             }
         }
-        let previewHeight = try layoutHeight()
+        layout()
+        let preview = try #require(hover.draftEditor)
+        let bar = try #require(hover.surface)
+        #expect(preview.maxY <= bar.minY)
+        #expect(!model.showsTranscriptCapsule)
         let editor = try #require(findEditor(in: host))
         let scroll = try #require(editor.enclosingScrollView)
         let viewport = scroll.frame.size
         #expect(!editor.isEditable)
         #expect(!editor.needsPanelToBecomeKey)
-        try capture("capsule-apercu", height: previewHeight)
+        try capture("capsule-apercu")
 
         model.expandDictationReview()
-        #expect(try layoutHeight() == previewHeight)
+        layout()
+        #expect(hover.draftEditor == preview)
         #expect(findEditor(in: host) === editor)
         #expect(editor.isEditable)
         #expect(editor.acceptsFirstMouse(for: nil))
@@ -492,7 +480,8 @@ struct ScribWaveVisualTests {
         let addition = "\n" + (3...18).map { "Ligne \($0)" }.joined(separator: "\n")
         editor.insertText(addition, replacementRange: NSRange(location: (two as NSString).length + 1, length: 0))
         #expect(model.dictationReview?.text == two + "!" + addition)
-        #expect(try layoutHeight() == previewHeight)
+        layout()
+        #expect(hover.draftEditor == preview)
         #expect(scroll.frame.size == viewport)
         let storage = try #require(editor.textStorage)
         var pointSizes = Set<CGFloat>()
@@ -505,18 +494,20 @@ struct ScribWaveVisualTests {
         #expect(scroll.contentView.bounds.minY > 0)
 
         model.editDictationReview(two)
-        _ = try layoutHeight()
-        try capture("capsule-edition", height: previewHeight)
+        layout()
+        try capture("capsule-edition")
         model.finishDictationReview(.insert)
         #expect(await review.value.action == .insert)
         model.settings.soundEffects = false
         model.offerCopyAfterReviewInsertionFailed(two)
-        let recoveryHeight = try layoutHeight()
+        layout()
+        #expect(model.showsTranscriptCapsule)
+        #expect(hover.draftEditor == nil)
         let recoveryEditor = try #require(findEditor(in: host))
-        #expect(recoveryEditor.enclosingScrollView?.frame.size == viewport)
+        #expect(recoveryEditor.enclosingScrollView?.frame.height == TranscriptTextLayout.viewportHeight)
         #expect(recoveryEditor.font?.pointSize == TranscriptTextLayout.font.pointSize)
         #expect(!recoveryEditor.isEditable)
-        try capture("capsule-collage-indisponible", height: recoveryHeight)
+        try capture("capsule-collage-indisponible")
     }
 
     private func isClosed(_ path: Path) -> Bool {
@@ -531,7 +522,7 @@ struct ScribWaveVisualTests {
         return start
     }
 
-    private func export<Content: View>(_ name: String, size: CGSize, scheme: ColorScheme, to output: URL,
+    func export<Content: View>(_ name: String, size: CGSize, scheme: ColorScheme, to output: URL,
                                        @ViewBuilder content: () -> Content) throws {
         let bounds = CGRect(origin: .zero, size: size)
         let host = NSHostingView(rootView: content()

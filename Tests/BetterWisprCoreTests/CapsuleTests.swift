@@ -637,3 +637,16 @@ func pendingSendStaysCancellableThroughTheFinalPromptCheck(delay: Duration) asyn
         }
     }
 }
+
+@Test @MainActor func compactDraftAndControlsShareTheHoverArea() {
+    let hover = CapsuleHover()
+    let bar = CGRect(x: 70, y: 100, width: 270, height: 28)
+    let editor = CGRect(x: 20, y: 45, width: 384, height: 48)
+    hover.update(regions: [.surface: bar, .draftEditor: editor])
+    for y in [110.0, 96.0, 55.0] {
+        hover.move(to: CGPoint(x: 180, y: y))
+        #expect(hover.isHovering)
+    }
+    hover.move(to: CGPoint(x: 180, y: 10))
+    #expect(!hover.isHovering)
+}

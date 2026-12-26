@@ -6,7 +6,12 @@ import SwiftUI
 enum TranscriptTextLayout {
     static let font = NSFont.systemFont(ofSize: 13)
     static let inset = NSSize(width: 8, height: 6)
-    static let viewportHeight = ceil(NSLayoutManager().defaultLineHeight(for: font) * 3 + inset.height * 2)
+    static let viewportHeight = height(lines: 3)
+    static let compactViewportHeight = height(lines: 2)
+
+    private static func height(lines: CGFloat) -> CGFloat {
+        ceil(NSLayoutManager().defaultLineHeight(for: font) * lines + inset.height * 2)
+    }
 }
 
 /// Native editing retains macOS selection, context menus, keyboard shortcuts and accessibility.
@@ -17,6 +22,7 @@ struct ReviewTextEditor: NSViewRepresentable {
     let reportMenu: (Bool) -> Void
     let isEditable: Bool
     let requestsKeyboard: Bool
+    var compact = false
 
     final class Editor: NSTextView {
         var reportFocus: ((Bool) -> Void)?
@@ -109,7 +115,8 @@ struct ReviewTextEditor: NSViewRepresentable {
         scroll.scrollerStyle = .overlay
         scroll.drawsBackground = false
         let editor = Editor(usingTextLayoutManager: false)
-        editor.frame.size = NSSize(width: 0, height: TranscriptTextLayout.viewportHeight)
+        editor.frame.size = NSSize(width: 0, height: compact
+                                   ? TranscriptTextLayout.compactViewportHeight : TranscriptTextLayout.viewportHeight)
         editor.isRichText = false
         editor.allowsUndo = true
         editor.usesFontPanel = false
@@ -132,7 +139,10 @@ struct ReviewTextEditor: NSViewRepresentable {
         guard let editor = scroll.documentView as? Editor else { return }
         context.coordinator.parent = self
         configure(editor, context: context)
-        if editor.string != text { loadText(in: editor) }
+        if editor.string != text {
+            loadText(in: editor)
+            editor.scrollRangeToVisible(NSRange(location: 0, length: 0))
+        }
         let coordinator = context.coordinator
         let request = isEditable && requestsKeyboard
         defer { coordinator.requestedKeyboard = request }

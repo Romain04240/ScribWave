@@ -29,7 +29,7 @@ struct CapsuleView: View {
         }
     }
     private var surfaceRadius: CGFloat {
-        if isRecording && !isSide && !model.isDictationPaused { return 14 }
+        if (isRecording || model.phase == .reviewing) && !isSide { return 14 }
         return if model.phase != .idle { 24 } else if failure == nil, meetingPrompt != nil { 26 } else if showsCard { 22 } else { 18 }
     }
     private var showsToolbar: Bool { !showsCard && !model.isBusy && !isMeetingCapturing && hover.isHovering }
@@ -136,9 +136,7 @@ struct CapsuleView: View {
             if !model.isBusy, !showsCard, let target = hover.target {
                 tooltip(for: target)
             }
-            if !model.showsTranslationLanguages, model.isBusy, !model.liveTranscript.isEmpty {
-                livePreview
-            }
+            transcriptBubble
         }
         .frame(maxWidth: 96, alignment: position == .leftEdge ? .leading : .trailing)
     }
@@ -167,21 +165,12 @@ struct CapsuleView: View {
         } else if !showsCard, let target = hover.target {
             tooltip(for: target)
         }
-        if !model.showsTranslationLanguages, model.isBusy, !model.liveTranscript.isEmpty {
-            livePreview
-        }
+        transcriptBubble
     }
 
     private var surface: some View {
         VStack(spacing: 0) {
-            if model.showsPausedEditor {
-                if model.showsTranslationLanguages { translationLanguageList }
-                pausedTranscriptCard
-                translationControls
-                    .buttonStyle(.plain)
-                    .font(.system(size: 10, weight: .semibold))
-                    .padding(.bottom, 10)
-            } else if model.showsTranscriptCapsule {
+            if model.showsTranscriptCapsule {
                 transcriptCard
                     .transition(.opacity)
             } else if let failure {
@@ -209,6 +198,8 @@ struct CapsuleView: View {
             } else if isNotetaking {
                 notetakingPill
                     .transition(swap)
+            } else if model.phase == .reviewing {
+                reviewPill
             } else if model.isBusy {
                 dictationPill
                     .transition(swap)
@@ -223,12 +214,12 @@ struct CapsuleView: View {
         }
         .background {
             if !showsToolbar {
-                CapsuleGlass(cornerRadius: surfaceRadius, followsCountdown: showsCard && model.cardCountdown != nil,
-                             recordingAccent: isRecording)
+                CapsuleGlass(cornerRadius: surfaceRadius, followsCountdown: showsCard && model.phase != .reviewing && model.cardCountdown != nil,
+                             recordingAccent: isRecording || model.phase == .reviewing)
             }
         }
         .overlay {
-            if showsCard, let countdown = model.cardCountdown {
+            if showsCard, model.phase != .reviewing, let countdown = model.cardCountdown {
                 CapsuleCountdown(countdown: countdown, cornerRadius: surfaceRadius)
                     .allowsHitTesting(false)
             }
@@ -289,7 +280,7 @@ struct CapsuleView: View {
             case .transcribing: model.statusMessage.isEmpty ? L10n.tr("Transcribing…") : model.statusMessage
             default: L10n.tr("Starting microphone…")
             }
-        case .surface, .translationLanguages: ""
+        case .surface, .translationLanguages, .draftEditor: ""
         }
     }
 
@@ -356,63 +347,104 @@ struct CapsuleView: View {
         .frame(width: cardWidth, alignment: .leading)
     }
 
-    private var pausedTranscriptCard: some View {
-        TranscriptCapsuleCard(
-            text: Binding(get: { model.pausedDraft?.text ?? "" }, set: model.editPausedDraft),
-            guidance: model.pausedDraftMessage,
-            permissionActionTitle: L10n.tr("Paste help"),
-            copyAgain: {},
-            openAccessibility: {},
-            dismiss: model.cancelRecording,
-            clipboardContainsText: false,
-            showsAccessibility: false,
-            title: L10n.tr("Dictation paused"),
-            editing: model.pausedDraft != nil && !model.isResumingDictation && !model.showsTranslationLanguages,
-            dismissLabel: L10n.tr("Cancel dictation"),
-            resume: model.toggleDictationPause,
-            finishRecording: model.toggleRecording,
-            isResuming: model.isResumingDictation
-        )
+    @ViewBuilder private var transcriptBubble: some View {
+        if !model.showsTranslationLanguages {
+            if model.showsPausedEditor || model.phase == .reviewing {
+                compactDictationEditor
+            } else if model.isBusy, !model.liveTranscript.isEmpty {
+                livePreview
+            }
+        }
+    }
+
+    private var compactDictationEditor: some View {
+        let reviewing = model.phase == .reviewing
+        let editable = reviewing ? model.reviewExpanded : model.pausedDraft != nil && !model.isResumingDictation
+        let binding = reviewing
+            ? Binding(get: { model.dictationReview?.text ?? "" }, set: model.editDictationReview)
+            : Binding(get: { model.pausedDraft?.text ?? "" }, set: model.editPausedDraft)
+        let countdown = reviewing ? model.cardCountdown : nil
+        return Group {
+            if !reviewing, model.pausedDraft == nil {
+                Text(model.pausedDraftMessage)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8)
+            } else {
+                ReviewTextEditor(text: binding, didFocus: model.setReviewEditorFocused,
+                                 memorize: model.memorizeReviewSelection, reportMenu: model.setReviewMenuTracking,
+                                 isEditable: editable, requestsKeyboard: reviewing && model.reviewKeyboardRequested, compact: true)
+                    .overlay {
+                        if reviewing && !editable {
+                            Button(action: model.expandDictationReview) {
+                                Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(L10n.tr("Edit final dictation"))
+                        }
+                    }
+            }
+        }
+        .frame(width: isSide ? 88 : 376, height: TranscriptTextLayout.compactViewportHeight)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 2)
+        .background { CapsuleGlass(cornerRadius: 14, followsCountdown: countdown != nil) }
+        .overlay {
+            if let countdown {
+                CapsuleCountdown(countdown: countdown, cornerRadius: 14)
+                    .allowsHitTesting(false)
+            }
+        }
+        .capsuleRegion(.draftEditor)
+    }
+
+    private var reviewPill: some View {
+        let canInsert = model.dictationReview?.requiresConfirmation == true && model.dictationReview?.hasOriginalTarget == true
+        let hasText = model.dictationReview?.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        return HStack(spacing: 5) {
+            reviewControl("Cancel dictation", icon: "xmark") { model.finishDictationReview(.cancel) }
+            reviewControl("Copy", icon: "doc.on.doc") { model.finishDictationReview(.copy) }
+                .disabled(!hasText)
+            if canInsert {
+                reviewControl("Insert", icon: "checkmark", primary: true) { model.finishDictationReview(.insert) }
+                    .disabled(!hasText)
+            }
+        }
+        .padding(.horizontal, 4)
+        .frame(height: 28)
+        .buttonStyle(.plain)
+    }
+
+    private func reviewControl(_ label: String, icon: String, primary: Bool = false,
+                               action: @escaping @MainActor () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(primary ? ScribWavePalette.ink : .white)
+                .frame(width: 20, height: 20)
+                .background(primary ? ScribWavePalette.mint : .white.opacity(0.15), in: Circle())
+                .frame(width: 24, height: 24)
+                .contentShape(Circle())
+        }
+        .help(L10n.tr(label))
+        .accessibilityLabel(L10n.tr(label))
     }
 
     private var transcriptCard: some View {
-        let reviewing = model.phase == .reviewing
         let text = failure?.clipboardText ?? model.unverifiedPaste ?? model.unpasted ?? ""
-        let edited = reviewing && model.dictationReview?.requiresConfirmation == true
-        let canInsert = edited && model.dictationReview?.hasOriginalTarget == true
-        let reviewText = Binding(get: { model.dictationReview?.text ?? "" }, set: model.editDictationReview)
-        let reviewGuidance = edited
-            ? (canInsert ? L10n.tr("Click Insert when ready.") : L10n.tr("Copy the edited text to paste it yourself."))
-            : L10n.tr("Delivery waits while you edit. Leave the capsule to resume.")
-        let insertAction: @MainActor @Sendable () -> Void = { [model] in model.finishDictationReview(.insert) }
         return TranscriptCapsuleCard(
-            text: reviewing ? reviewText : .constant(text),
-            guidance: reviewing ? reviewGuidance
-                : failure?.message ?? (model.unverifiedPaste != nil ? AppModel.unverifiedPasteGuidance : nil),
+            text: .constant(text),
+            guidance: failure?.message ?? (model.unverifiedPaste != nil ? AppModel.unverifiedPasteGuidance : nil),
             permissionActionTitle: L10n.tr("Paste help"),
-            copyAgain: {
-                if reviewing { model.finishDictationReview(.copy) }
-                else { model.copyText(text, dismissCardAfterCopy: true) }
-            },
+            copyAgain: { model.copyText(text, dismissCardAfterCopy: true) },
             openAccessibility: model.showPasteHelp,
-            dismiss: {
-                if reviewing { model.finishDictationReview(.cancel) }
-                else { model.dismissCard() }
-            },
+            dismiss: model.dismissCard,
             stopMeeting: failure?.needsAccessibility == true && isMeetingCapturing ? model.meetings.stop : nil,
-            clipboardContainsText: !reviewing && (failure?.clipboardContainsText ?? (model.unverifiedPaste == nil)),
-            showsAccessibility: !reviewing && (failure?.offersPasteHelp ?? true),
-            title: reviewing ? L10n.tr("Review dictation")
-                : failure?.title ?? (model.unverifiedPaste != nil ? L10n.tr("Paste shortcut issued") : nil),
-            editing: reviewing && model.reviewExpanded,
-            requestsKeyboard: reviewing && model.reviewKeyboardRequested,
-            expand: reviewing && !model.reviewExpanded ? model.expandDictationReview : nil,
-            didFocus: model.setReviewEditorFocused,
-            memorize: model.memorizeReviewSelection,
-            reportMenu: model.setReviewMenuTracking,
-            dismissLabel: reviewing ? L10n.tr("Cancel") : L10n.tr("Dismiss"),
-            insert: canInsert ? insertAction : nil,
-            reservesReviewGuidance: reviewing
+            clipboardContainsText: failure?.clipboardContainsText ?? (model.unverifiedPaste == nil),
+            showsAccessibility: failure?.offersPasteHelp ?? true,
+            title: failure?.title ?? (model.unverifiedPaste != nil ? L10n.tr("Paste shortcut issued") : nil)
         )
     }
 
@@ -778,7 +810,7 @@ struct CapsuleView: View {
             .truncationMode(.head)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: 360, alignment: .leading)
+            .frame(width: isSide ? 72 : 360, height: TranscriptTextLayout.compactViewportHeight - 12, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background { CapsuleGlass(cornerRadius: 14) }
@@ -1258,19 +1290,6 @@ struct TranscriptCapsuleCard: View {
     var clipboardContainsText = true
     var showsAccessibility: Bool
     var title: String?
-    var editing = false
-    var requestsKeyboard = false
-    var expand: (@MainActor () -> Void)?
-    var didFocus: (Bool) -> Void = { _ in }
-    var memorize: (String) -> Void = { _ in }
-    var reportMenu: (Bool) -> Void = { _ in }
-    var dismissLabel = L10n.tr("Dismiss")
-    var insert: (@MainActor () -> Void)?
-    var reservesReviewGuidance = false
-    var resume: (@MainActor () -> Void)?
-    var finishRecording: (@MainActor () -> Void)?
-    var isResuming = false
-
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 6) {
@@ -1298,48 +1317,20 @@ struct TranscriptCapsuleCard: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(dismissLabel)
+                .accessibilityLabel(L10n.tr("Dismiss"))
             }
-            Group {
-                if reservesReviewGuidance {
-                    Text(guidance ?? "").lineLimit(2, reservesSpace: true)
-                } else {
-                    Text(guidance ?? L10n.tr("Click where the text should go, then paste with ⌘V."))
-                }
-            }
-            .font(.callout)
-            .foregroundStyle(.white.opacity(0.78))
-            .fixedSize(horizontal: false, vertical: true)
-            ReviewTextEditor(text: $text, didFocus: didFocus, memorize: memorize, reportMenu: reportMenu,
-                             isEditable: editing, requestsKeyboard: requestsKeyboard)
+            Text(guidance ?? L10n.tr("Click where the text should go, then paste with ⌘V."))
+                .font(.callout)
+                .foregroundStyle(.white.opacity(0.78))
+                .fixedSize(horizontal: false, vertical: true)
+            ReviewTextEditor(text: $text, didFocus: { _ in }, memorize: { _ in }, reportMenu: { _ in },
+                             isEditable: false, requestsKeyboard: false)
                 .frame(height: TranscriptTextLayout.viewportHeight)
                 .background(.white.opacity(0.08), in: .rect(cornerRadius: 8))
                 .clipShape(.rect(cornerRadius: 8))
-                .overlay {
-                    if let expand {
-                        Button(action: expand) {
-                            Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
-                        }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(L10n.tr("Edit final dictation"))
-                    }
-                }
-            if let resume, let finishRecording {
-                HStack(spacing: 8) {
-                    Button(L10n.tr("Resume"), systemImage: "play.fill", action: resume)
-                        .buttonStyle(ScribWavePrimaryButtonStyle())
-                        .accessibilityLabel(L10n.tr("Resume dictation"))
-                    Button(L10n.tr("Confirm dictation"), systemImage: "checkmark", action: finishRecording)
-                        .buttonStyle(.bordered)
-                        .accessibilityLabel(L10n.tr("Finish dictation"))
-                }
-                .disabled(isResuming)
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { actions }
-                        .fixedSize(horizontal: true, vertical: false)
-                    VStack(alignment: .leading, spacing: 6) { actions }
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { actions }.fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 6) { actions }
             }
             if let stopMeeting {
                 Button(L10n.tr("Stop notetaker"), action: stopMeeting)
@@ -1353,11 +1344,6 @@ struct TranscriptCapsuleCard: View {
     }
 
     @ViewBuilder private var actions: some View {
-        if let insert {
-            Button(L10n.tr("Insert"), action: insert)
-                .buttonStyle(ScribWavePrimaryButtonStyle())
-                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
         if showsAccessibility {
             Button(action: openAccessibility) {
                 Text(permissionActionTitle).fixedSize(horizontal: false, vertical: true)

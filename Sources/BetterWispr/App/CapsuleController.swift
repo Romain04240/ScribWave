@@ -24,7 +24,7 @@ final class CapsuleHover {
 
     func clearTranscriptHeight() { transcriptPanelHeight = nil }
 
-    enum Target: Hashable { case surface, microphone, notetaker, meetingNotes, dictation, translationLanguages }
+    enum Target: Hashable { case surface, microphone, notetaker, meetingNotes, dictation, translationLanguages, draftEditor }
 
     private(set) var isHovering = false
     private(set) var target: Target?
@@ -34,6 +34,7 @@ final class CapsuleHover {
 
     /// Where the pill sat in the last layout, so a placement change can hold it still while the panel moves.
     var surface: CGRect? { regions[.surface] }
+    var draftEditor: CGRect? { regions[.draftEditor] }
 
     func update(regions: [Target: CGRect]) {
         self.regions = regions
@@ -52,7 +53,8 @@ final class CapsuleHover {
         let height = max(48, surface.height + 16)
         let activation = CGRect(x: surface.midX - width / 2, y: surface.midY - height / 2,
                                 width: width, height: height)
-        let inside = activation.contains(point) || regions[.translationLanguages]?.contains(point) == true
+        let activeArea = regions[.draftEditor].map { activation.union($0) } ?? activation
+        let inside = activeArea.contains(point) || regions[.translationLanguages]?.contains(point) == true
         let hit = [Target.microphone, .notetaker, .meetingNotes, .dictation].first { regions[$0]?.contains(point) == true }
         // Crossing the narrow gap between controls must not flash the tooltip off.
         set(isHovering: inside, target: hit ?? (inside && target.flatMap { regions[$0] } != nil ? target : nil))
@@ -296,7 +298,7 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     }
 
     @objc private func focusChanged() {
-        guard !model.showsTranscriptCapsule else { return }
+        guard !model.showsTranscriptCapsule, !model.showsPausedEditor, model.phase != .reviewing else { return }
         reposition(animated: true)
     }
 

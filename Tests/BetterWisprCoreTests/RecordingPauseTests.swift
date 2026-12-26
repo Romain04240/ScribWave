@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 @preconcurrency import AVFoundation
 import CoreAudio
+import SwiftUI
 import Testing
 @testable import BetterWispr
 @testable import BetterWisprCore
@@ -169,12 +170,28 @@ private final class FixturePausedSpeechProvider: SpeechProvider {
 
     try await waitUntil { model.pausedDraft != nil }
     #expect(model.pausedDraft?.text == "Mardi à 10 heures.")
+    #expect(!model.showsTranscriptCapsule)
+    if let path = ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] {
+        let output = URL(fileURLWithPath: path, isDirectory: true)
+        try ScribWaveVisualTests().export("capsule-pause-compacte", size: CapsulePlacement.bottomCenter.panelSize,
+                                          scheme: .dark, to: output) {
+            CapsuleView(model: model, hover: CapsuleHover())
+        }
+    }
     model.editPausedDraft("Vendredi à 11 heures.\n")
     model.toggleRecordingTranslation()
     model.chooseRecordingTranslationLanguage("en")
     model.toggleDictationPause()
     try await waitUntil { !model.isDictationPaused }
-    #expect(model.liveTranscript.isEmpty)
+    #expect(model.liveTranscript.confirmed == "Vendredi à 11 heures.\n")
+    #expect(!model.showsTranscriptCapsule)
+    if let path = ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] {
+        let output = URL(fileURLWithPath: path, isDirectory: true)
+        try ScribWaveVisualTests().export("capsule-reprise-compacte", size: CapsulePlacement.bottomCenter.panelSize,
+                                          scheme: .dark, to: output) {
+            CapsuleView(model: model, hover: CapsuleHover())
+        }
+    }
     model.toggleDictationPause()
     try await waitUntil { model.pausedDraft != nil }
     #expect(model.pausedDraft?.text == "Vendredi à 11 heures.\nApporter le dossier.")
