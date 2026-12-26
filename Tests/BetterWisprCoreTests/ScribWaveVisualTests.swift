@@ -471,15 +471,10 @@ struct ScribWaveVisualTests {
         let model = AppModel(store: LocalStore(directory: fixture), startsServices: false)
         let two = "Première ligne\nDeuxième ligne"
         let transcript = Transcript(text: two, rawText: two, duration: 2, modelName: "Fixture", language: "fr")
-        let review = Task { await model.awaitDictationReview(transcript, seconds: 5, saveHistory: false, hasOriginalTarget: true) }
-        defer {
-            model.finishDictationReview(.cancel)
-            review.cancel()
-        }
-        for _ in 0..<100 where model.phase != .reviewing { await Task.yield() }
-        try #require(model.phase == .reviewing)
+        model.settings.capsulePlacement = .bottomCenter
+        model.phase = .recording
+        model.liveTranscript = LiveTranscript(confirmed: "A provisional transcript.")
         let hover = CapsuleHover()
-        hover.setReviewing(true)
         let view = CapsuleView(model: model, hover: hover)
         let bounds = CGRect(origin: .zero, size: CapsulePlacement.bottomCenter.panelSize)
         let host = NSHostingView(rootView: view)
@@ -510,6 +505,23 @@ struct ScribWaveVisualTests {
                 try export(name, size: bounds.size, scheme: .dark, to: output) { view }
             }
         }
+        layout()
+        #expect(hover.livePreview != nil)
+        model.phase = .transcribing
+        layout()
+        #expect(hover.surface?.size == CGSize(width: 62, height: 28))
+        #expect(hover.livePreview == nil)
+        #expect(hover.draftEditor == nil)
+        try capture("capsule-traitement")
+
+        let review = Task { await model.awaitDictationReview(transcript, seconds: 5, saveHistory: false, hasOriginalTarget: true) }
+        defer {
+            model.finishDictationReview(.cancel)
+            review.cancel()
+        }
+        for _ in 0..<100 where model.phase != .reviewing { await Task.yield() }
+        try #require(model.phase == .reviewing)
+        hover.setReviewing(true)
         layout()
         let preview = try #require(hover.draftEditor)
         let bar = try #require(hover.surface)

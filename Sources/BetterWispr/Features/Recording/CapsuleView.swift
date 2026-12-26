@@ -180,6 +180,7 @@ struct CapsuleView: View {
                     .transition(.opacity)
             } else if let text = model.unverifiedPaste {
                 pasteRecoveryPill(text)
+                    .transition(.identity)
             } else if let failure {
                 failureCard(failure)
                     .transition(swap)
@@ -205,11 +206,15 @@ struct CapsuleView: View {
             } else if isNotetaking {
                 notetakingPill
                     .transition(swap)
+            } else if model.phase == .transcribing {
+                transcriptionPill
+                    .transition(.identity)
             } else if model.phase == .reviewing {
                 reviewPill
+                    .transition(.identity)
             } else if model.isBusy {
                 dictationPill
-                    .transition(swap)
+                    .transition(.identity)
             } else if showsToolbar {
                 controls
                     .transition(swap)
@@ -356,7 +361,7 @@ struct CapsuleView: View {
 
     @ViewBuilder private var transcriptBubble: some View {
         let showsEditor = model.showsPausedEditor || model.phase == .reviewing
-        if !model.showsTranslationLanguages, showsEditor || (model.isBusy && !model.liveTranscript.isEmpty) {
+        if !model.showsTranslationLanguages, showsEditor || (isRecording && !model.liveTranscript.isEmpty) {
             let reviewing = model.phase == .reviewing
             let layout = reviewing ? hover.reviewLayout : nil
             let countdown = reviewing ? model.cardCountdown : nil
@@ -382,6 +387,7 @@ struct CapsuleView: View {
             }
             .capsuleRegion(showsEditor ? .draftEditor : .livePreview)
             .allowsHitTesting(showsEditor)
+            .transition(.identity)
         }
     }
 
@@ -845,6 +851,13 @@ struct CapsuleView: View {
             .accessibilityValue(live.confirmed + separator + live.hypothesis)
     }
 
+    private var transcriptionPill: some View {
+        ProgressView()
+            .controlSize(.small)
+            .frame(width: 62, height: 28)
+            .accessibilityLabel(model.statusMessage.isEmpty ? L10n.tr("Transcribing") : model.statusMessage)
+    }
+
     @ViewBuilder private var dictationPill: some View {
         if isSide { sideDictationPill } else { bottomDictationPill }
     }
@@ -864,12 +877,7 @@ struct CapsuleView: View {
                 }
             }
             if isRecording { translationControls }
-            if model.phase == .transcribing {
-                ProgressView()
-                    .controlSize(.small)
-                    .frame(width: 22, height: 72)
-                    .accessibilityLabel(L10n.tr("Transcribing"))
-            } else if model.isDictationPaused {
+            if model.isDictationPaused {
                 Image(systemName: "pause")
                     .font(.subheadline)
                     .frame(width: 24, height: 88)
@@ -951,7 +959,6 @@ struct CapsuleView: View {
     }
 
     private var dictationTitle: String {
-        if model.phase == .transcribing { return L10n.tr("Transcribing…") }
         guard model.phase == .recording else { return L10n.tr("Starting microphone…") }
         if model.isDictationPaused { return L10n.tr("Dictation paused") }
         return model.isHeldSession
@@ -972,12 +979,7 @@ struct CapsuleView: View {
                 .help(L10n.tr("Cancel dictation"))
                 .accessibilityLabel(L10n.tr("Cancel dictation"))
             }
-            if model.phase == .transcribing {
-                ProgressView()
-                    .controlSize(.small)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityLabel(model.statusMessage.isEmpty ? L10n.tr("Transcribing") : model.statusMessage)
-            } else if model.isDictationPaused {
+            if model.isDictationPaused {
                 Text(L10n.tr("Paused"))
                     .lineLimit(1)
                     .frame(maxWidth: .infinity)
