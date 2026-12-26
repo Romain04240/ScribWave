@@ -29,7 +29,7 @@ struct CapsuleView: View {
         }
     }
     private var surfaceRadius: CGFloat {
-        if (isRecording || model.phase == .reviewing) && !isSide { return 14 }
+        if (isRecording || model.phase == .reviewing || model.unverifiedPaste != nil) && !isSide { return 14 }
         return if model.phase != .idle { 24 } else if failure == nil, meetingPrompt != nil { 26 } else if showsCard { 22 } else { 18 }
     }
     private var showsToolbar: Bool { !showsCard && !model.isBusy && !isMeetingCapturing && hover.isHovering }
@@ -178,6 +178,8 @@ struct CapsuleView: View {
             if model.showsTranscriptCapsule {
                 transcriptCard
                     .transition(.opacity)
+            } else if let text = model.unverifiedPaste {
+                pasteRecoveryPill(text)
             } else if let failure {
                 failureCard(failure)
                     .transition(swap)
@@ -445,19 +447,31 @@ struct CapsuleView: View {
         .accessibilityLabel(L10n.tr(label))
     }
 
+    private func pasteRecoveryPill(_ text: String) -> some View {
+        HStack(spacing: 5) {
+            reviewControl("Dismiss", icon: "xmark", action: model.dismissCard)
+            reviewControl("Copy", icon: "doc.on.doc") { model.copyText(text, dismissCardAfterCopy: true) }
+        }
+        .padding(.horizontal, 4)
+        .frame(height: 28)
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L10n.tr("Paste shortcut issued"))
+    }
+
     private var transcriptCard: some View {
-        let text = failure?.clipboardText ?? model.unverifiedPaste ?? model.unpasted ?? ""
+        let text = failure?.clipboardText ?? model.unpasted ?? ""
         return TranscriptCapsuleCard(
             text: .constant(text),
-            guidance: failure?.message ?? (model.unverifiedPaste != nil ? AppModel.unverifiedPasteGuidance : nil),
+            guidance: failure?.message,
             permissionActionTitle: L10n.tr("Paste help"),
             copyAgain: { model.copyText(text, dismissCardAfterCopy: true) },
             openAccessibility: model.showPasteHelp,
             dismiss: model.dismissCard,
             stopMeeting: failure?.needsAccessibility == true && isMeetingCapturing ? model.meetings.stop : nil,
-            clipboardContainsText: failure?.clipboardContainsText ?? (model.unverifiedPaste == nil),
+            clipboardContainsText: failure?.clipboardContainsText ?? true,
             showsAccessibility: failure?.offersPasteHelp ?? true,
-            title: failure?.title ?? (model.unverifiedPaste != nil ? L10n.tr("Paste shortcut issued") : nil)
+            title: failure?.title
         )
     }
 

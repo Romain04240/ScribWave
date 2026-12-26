@@ -161,6 +161,7 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     private let content: CapsuleHostingView
     private weak var previousKeyWindow: NSWindow?
     private var waitingToShowAfterKeyboardRelease = false
+    private var pauseEditorBorrowedKeyboard = false
     private var pointerMonitors: [Any] = []
     private var glide: Task<Void, Never>?
     private var reviewResizeTarget: CGRect?
@@ -218,7 +219,17 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         hover.setReviewing(model.phase == .reviewing)
         guard !waitingToShowAfterKeyboardRelease else { return }
         let editingPause = model.showsPausedEditor && model.pausedDraft != nil
-        let needsKeyboard = model.showsCapsule && (model.reviewExpanded || editingPause || (model.phase == .recording && model.showsTranslationLanguages))
+        if editingPause { pauseEditorBorrowedKeyboard = true }
+        // While recording continues there is no paste to hand off. Keep the panel onscreen
+        // until focus leaves normally or transcription needs to return it to the target.
+        let continuingWithKeyboard = pauseEditorBorrowedKeyboard && panel.isKeyWindow
+            && model.phase == .recording && !model.isDictationPaused && model.showsCapsule
+        if !editingPause, !continuingWithKeyboard { pauseEditorBorrowedKeyboard = false }
+        if continuingWithKeyboard, panel.firstResponder is ReviewTextEditor.Editor {
+            panel.makeFirstResponder(nil)
+        }
+        let needsKeyboard = model.showsCapsule && (model.reviewExpanded || editingPause || continuingWithKeyboard
+            || (model.phase == .recording && model.showsTranslationLanguages))
         if needsKeyboard, !panel.acceptsLanguageNavigation {
             previousKeyWindow = NSApp.isActive ? NSApp.keyWindow : nil
             panel.acceptsLanguageNavigation = true
@@ -258,13 +269,6 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         panel.acceptsLanguageNavigation = false
         if restoreKeyWindow, previousKeyWindow?.isVisible == true { previousKeyWindow?.makeKey() }
         previousKeyWindow = nil
-        // Resume retains the same panel and geometry. If AppKit has already handed off
-        // the key window, put the non-key panel back in this display transaction.
-        if model.phase == .recording, !model.isDictationPaused, model.showsCapsule, !panel.isKeyWindow {
-            waitingToShowAfterKeyboardRelease = false
-            show()
-            return
-        }
         // Leave the panel out of the window list until AppKit has handed back keyboard focus.
         DispatchQueue.main.async { [weak self] in
             guard let self, self.waitingToShowAfterKeyboardRelease else { return }
@@ -276,7 +280,13 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     func windowDidResignKey(_ notification: Notification) {
         guard !waitingToShowAfterKeyboardRelease, panel.acceptsLanguageNavigation else { return }
         if model.phase == .reviewing { model.reviewWindowResigned() }
-        else { model.showsTranslationLanguages = false }
+        else {
+            model.showsTranslationLanguages = false
+            if pauseEditorBorrowedKeyboard, !model.isDictationPaused {
+                // A click in another window ended the keyboard loan without hiding the capsule.
+                update()
+            }
+        }
     }
 
     private func observeMeetings() {

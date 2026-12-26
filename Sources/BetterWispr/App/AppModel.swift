@@ -426,7 +426,7 @@ final class AppModel {
     var unpasted: String? { if case .unpasted(let text) = phase { text } else { nil } }
     var unverifiedPaste: String? { if case .pasteUnverified(let text) = phase { text } else { nil } }
     var showsTranscriptCapsule: Bool {
-        unverifiedPaste != nil || unpasted != nil || failure?.clipboardText != nil
+        unpasted != nil || failure?.clipboardText != nil
     }
     var showsPausedEditor: Bool { phase == .recording && isDictationPaused }
     var hasTimedPasteRecovery: Bool {

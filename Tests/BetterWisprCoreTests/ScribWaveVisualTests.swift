@@ -118,12 +118,21 @@ struct ScribWaveVisualTests {
         let text = "Synthetic capsule text"
         model.showPasteRecovery(text, commandPosted: true, needsAccessibility: false)
         #expect(model.unverifiedPaste == text)
+        #expect(!model.showsTranscriptCapsule)
         #expect(model.failure == nil)
         #expect(model.cardDeadline != nil)
         #expect(!model.isBusy)
         #expect(model.shouldPausePasteCountdown(pointerInside: true, voiceOverEnabled: false))
         #expect(model.shouldPausePasteCountdown(pointerInside: false, voiceOverEnabled: true))
         #expect(!model.shouldPausePasteCountdown(pointerInside: false, voiceOverEnabled: false))
+        if let path = ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] {
+            _ = NSApplication.shared
+            let output = URL(fileURLWithPath: path, isDirectory: true)
+            try export("capsule-apres-collage", size: CapsulePlacement.bottomCenter.panelSize, scheme: .dark, to: output) {
+                CapsuleView(model: model, hover: CapsuleHover())
+            }
+        }
+
 
         let deadline = try #require(model.cardDeadline)
         let pauseAt = deadline.advanced(by: .seconds(-2))
@@ -146,6 +155,7 @@ struct ScribWaveVisualTests {
         let second = "A later dictation"
         model.showPasteRecovery(second, commandPosted: false, needsAccessibility: true)
         let refused = try #require(model.failure)
+        #expect(model.showsTranscriptCapsule)
         #expect(refused.title == L10n.tr("Automatic paste unavailable"))
         #expect(refused.needsAccessibility)
         #expect(refused.clipboardText == second)
