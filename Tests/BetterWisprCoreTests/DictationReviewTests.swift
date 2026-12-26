@@ -6,18 +6,20 @@ import Testing
 private let syntheticTranscript = Transcript(text: "Romain jeudi à 10 heures", rawText: "Romain jeudi à dix heures",
                                              duration: 2, modelName: "Fixture", language: "fr")
 
-@Test func timedReviewDoesNotFinishWhileExpandedAndNeverConsumesTwice() {
-    var review = DictationReview(text: syntheticTranscript.text)
+@Test func editedReviewWaitsForInsertAndNeverConsumesTwice() {
+    var review = DictationReview(text: syntheticTranscript.text, hasOriginalTarget: true)
     review.setInteraction(active: true)
     review.text = "Romain vendredi à 11 heures"
     #expect(review.finish(.automatic) == nil)
     review.setInteraction(active: false)
-    let decision = review.finish(.automatic)
-    #expect(decision?.action == .automatic)
+    #expect(review.finish(.automatic) == nil)
+    let decision = review.finish(.insert)
+    #expect(decision?.action == .insert)
     #expect(decision?.text == "Romain vendredi à 11 heures")
     #expect(decision?.wasReviewed == true)
     #expect(review.finish(.automatic) == nil)
     #expect(review.finish(.copy) == nil)
+    #expect(review.finish(.insert) == nil)
     #expect(review.original == syntheticTranscript.text)
 }
 
@@ -34,17 +36,16 @@ private let syntheticTranscript = Transcript(text: "Romain jeudi à 10 heures", 
 }
 
 @Test func reviewDeliveryRespectsAutomaticPasteAndExplicitLocalLearning() {
-    var review = DictationReview(text: "Original")
-    review.setInteraction(active: true)
-    review.text = "Edited"
-    review.setInteraction(active: false)
-    let decision = review.finish(.automatic)
-    let denied = ReviewDeliveryPolicy(decision: decision, automaticPaste: false, copyToClipboard: false,
+    var review = DictationReview(text: "Original", hasOriginalTarget: true)
+    var untouched = DictationReview(text: "Original")
+    let denied = ReviewDeliveryPolicy(decision: untouched.finish(.automatic), automaticPaste: false, copyToClipboard: false,
                                       localReviewLearning: true, unchangedLanguage: true)
     #expect(!denied.wantsPaste)
     #expect(!denied.wantsCopy)
     #expect(!denied.mayLearnLocally)
-    let allowed = ReviewDeliveryPolicy(decision: decision, automaticPaste: true, copyToClipboard: false,
+    review.text = "Edited"
+    let decision = review.finish(.insert)
+    let allowed = ReviewDeliveryPolicy(decision: decision, automaticPaste: false, copyToClipboard: false,
                                        localReviewLearning: true, unchangedLanguage: true)
     #expect(allowed.wantsPaste)
     #expect(!allowed.canAutoSend)
@@ -105,11 +106,11 @@ private let syntheticTranscript = Transcript(text: "Romain jeudi à 10 heures", 
     #expect(ReviewPasteSelection(location: 3, length: 1) != ReviewPasteSelection(location: 4, length: 0))
 }
 
-@Test @MainActor func realReviewCountdownPausesForHoverTypingAndMenuAndResumesRemainingTime() async throws {
+@Test @MainActor func realReviewCountdownResumesWithoutEditsButStopsAfterTyping() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
     let model = AppModel(store: LocalStore(directory: directory), startsServices: false)
-    let task = Task { await model.awaitDictationReview(syntheticTranscript, seconds: 3, saveHistory: false) }
+    let task = Task { await model.awaitDictationReview(syntheticTranscript, seconds: 3, saveHistory: false, hasOriginalTarget: true) }
     for _ in 0..<100 where model.phase != .reviewing { await Task.yield() }
     try #require(model.phase == .reviewing)
     let originalDeadline = try #require(model.cardDeadline)
@@ -118,7 +119,6 @@ private let syntheticTranscript = Transcript(text: "Romain jeudi à 10 heures", 
     #expect(model.cardDeadline == nil)
     model.dismissExpiredCard(at: originalDeadline.advanced(by: .seconds(1)))
     #expect(model.phase == .reviewing)
-    model.dictationReview?.text = "Romain samedi"
     model.setReviewEditorFocused(true)
     model.setReviewPointer(false)
     #expect(model.reviewExpanded)
@@ -131,11 +131,19 @@ private let syntheticTranscript = Transcript(text: "Romain jeudi à 10 heures", 
     let resumed = try #require(model.cardDeadline)
     model.dismissExpiredCard(at: resumed.advanced(by: .milliseconds(-1)))
     #expect(model.phase == .reviewing)
-    model.dismissExpiredCard(at: resumed)
+    model.editDictationReview("Romain samedi")
+    model.setReviewPointer(true)
+    model.setReviewPointer(false)
+    model.editDictationReview(syntheticTranscript.text)
+    #expect(model.dictationReview?.requiresConfirmation == true)
+    #expect(model.cardCountdown == nil)
+    model.dismissExpiredCard(at: resumed.advanced(by: .seconds(30)))
+    #expect(model.phase == .reviewing)
+    model.finishDictationReview(.insert)
     model.finishDictationReview(.copy)
     let decision = await task.value
-    #expect(decision.action == .automatic)
-    #expect(decision.text == "Romain samedi")
+    #expect(decision.action == .insert)
+    #expect(decision.text == syntheticTranscript.text)
     #expect(decision.wasReviewed)
     #expect(model.dictationReview == nil)
     #expect(model.history.isEmpty) // delivery belongs to the calling transcribe operation
@@ -156,4 +164,22 @@ private let syntheticTranscript = Transcript(text: "Romain jeudi à 10 heures", 
     #expect(model.history.isEmpty)
     #expect(model.pasteRecoveryCopies == [syntheticTranscript.text, "Un autre message"])
     #expect(model.vocabulary.isEmpty)
+}
+
+@Test @MainActor func changedReviewTargetOffersCopyWithoutClaimingClipboardWrite() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let model = AppModel(store: LocalStore(directory: directory), startsServices: false)
+    model.settings.soundEffects = false
+    var withoutAnchor = DictationReview(text: "Original")
+    withoutAnchor.text = "Edited"
+    #expect(withoutAnchor.finish(.insert) == nil)
+    #expect(withoutAnchor.finish(.copy)?.text == "Edited")
+    model.offerCopyAfterReviewInsertionFailed("Edited")
+    let failure = try #require(model.failure)
+    #expect(failure.clipboardText == "Edited")
+    #expect(!failure.clipboardContainsText)
+    #expect(!failure.offersPasteHelp)
+    #expect(model.cardDeadline == nil)
+    #expect(model.showsTranscriptCapsule)
 }

@@ -3,7 +3,7 @@ import BetterWisprCore
 
 /// Final text only. The live recording preview remains read-only.
 struct DictationReview: Equatable {
-    enum Action: Equatable { case automatic, copy, cancel }
+    enum Action: Equatable { case automatic, insert, copy, cancel }
     struct Decision: Equatable {
         let action: Action
         let text: String
@@ -11,14 +11,24 @@ struct DictationReview: Equatable {
     }
 
     let original: String
-    var text: String
+    var text: String {
+        didSet {
+            if oldValue != text {
+                requiresConfirmation = true
+                wasReviewed = true
+            }
+        }
+    }
+    let hasOriginalTarget: Bool
+    private(set) var requiresConfirmation = false
     private(set) var expanded = false
     private(set) var wasReviewed = false
     private(set) var consumed = false
 
-    init(text: String) {
+    init(text: String, hasOriginalTarget: Bool = false) {
         original = text
         self.text = text
+        self.hasOriginalTarget = hasOriginalTarget
     }
 
     mutating func setInteraction(active: Bool) {
@@ -28,7 +38,9 @@ struct DictationReview: Equatable {
     }
 
     mutating func finish(_ action: Action) -> Decision? {
-        guard !consumed, action != .automatic || !expanded else { return nil }
+        guard !consumed else { return nil }
+        if action == .automatic, expanded || requiresConfirmation { return nil }
+        if action == .insert, !requiresConfirmation || !hasOriginalTarget { return nil }
         guard action == .cancel || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
         consumed = true
         return Decision(action: action, text: text, wasReviewed: wasReviewed)
@@ -46,7 +58,7 @@ struct ReviewDeliveryPolicy: Equatable {
          localReviewLearning: Bool, unchangedLanguage: Bool) {
         let automatic = decision == nil || decision?.action == .automatic
         let interacted = decision?.wasReviewed == true
-        wantsPaste = automatic && automaticPaste
+        wantsPaste = decision?.action == .insert || (automatic && automaticPaste)
         wantsCopy = automatic ? copyToClipboard : decision?.action == .copy
         canAutoSend = automatic && !interacted && wantsPaste
         mayLearnLocally = wantsPaste && interacted && localReviewLearning && unchangedLanguage

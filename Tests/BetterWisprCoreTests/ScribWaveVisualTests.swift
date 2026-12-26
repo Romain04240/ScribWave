@@ -392,7 +392,7 @@ struct ScribWaveVisualTests {
         let model = AppModel(store: LocalStore(directory: fixture), startsServices: false)
         let two = "Première ligne\nDeuxième ligne"
         let transcript = Transcript(text: two, rawText: two, duration: 2, modelName: "Fixture", language: "fr")
-        let review = Task { await model.awaitDictationReview(transcript, seconds: 5, saveHistory: false) }
+        let review = Task { await model.awaitDictationReview(transcript, seconds: 5, saveHistory: false, hasOriginalTarget: true) }
         defer {
             model.finishDictationReview(.cancel)
             review.cancel()
@@ -473,12 +473,13 @@ struct ScribWaveVisualTests {
         editor.scrollRangeToVisible(NSRange(location: storage.length - 1, length: 1))
         #expect(scroll.contentView.bounds.minY > 0)
 
-        model.dictationReview?.text = two
+        model.editDictationReview(two)
         _ = try layoutHeight()
         try capture("capsule-edition", height: previewHeight)
-        model.finishDictationReview(.copy)
-        #expect(await review.value.action == .copy)
-        model.phase = .unpasted(two)
+        model.finishDictationReview(.insert)
+        #expect(await review.value.action == .insert)
+        model.settings.soundEffects = false
+        model.offerCopyAfterReviewInsertionFailed(two)
         let recoveryHeight = try layoutHeight()
         let recoveryEditor = try #require(findEditor(in: host))
         #expect(recoveryEditor.enclosingScrollView?.frame.size == viewport)

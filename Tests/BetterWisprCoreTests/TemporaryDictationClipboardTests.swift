@@ -154,10 +154,20 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
 }
 
 @MainActor
-@Test func pasteBetweenTwoNativeEditorsRequiresTheOriginalEditorAndExactNewRange() async throws {
+@Test func pasteBetweenTwoNativeWindowsRequiresTheOriginalEditorAndExactNewRange() async throws {
     _ = NSApplication.shared
     let first = NSTextView(frame: NSRect(x: 0, y: 0, width: 400, height: 100))
     let second = NSTextView(frame: first.frame)
+    let windows = [first, second].map { editor in
+        let window = NSWindow(contentRect: editor.frame, styleMask: [.borderless], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentView = editor
+        return window
+    }
+    defer { windows.forEach { $0.close() } }
+    #expect(first.window === windows[0])
+    #expect(second.window === windows[1])
+    let testPID = ProcessInfo.processInfo.processIdentifier
     first.string = "Début "
     second.string = "Intact"
     let start = first.string.utf16.count
@@ -165,9 +175,9 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
     let dictation = "Essai 🌊"
     var current = first
     let reader = PasteFocus<NSTextView>(
-        targetPID: 41, isFrontmost: { true }, trusted: { true }, secureInput: { false },
+        targetPID: testPID, isFrontmost: { true }, trusted: { true }, secureInput: { false },
         applicationFocus: { nil }, systemFocus: { current }, parent: { _ in nil },
-        attributes: { .init(pid: 41, role: kAXTextAreaRole, secure: false,
+        attributes: { .init(pid: testPID, role: kAXTextAreaRole, secure: false,
                             focused: $0 === current, writable: $0.isEditable) },
         same: { $0 === $1 })
     let captured = try reader.resolve(.capture).get().editor
@@ -203,6 +213,8 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
     #expect(refused == .pasteNotAttempted)
     #expect(posts == 0)
     #expect(reads.isEmpty)
+    #expect(first.string == "Début ")
+    #expect(second.string == "Intact")
     current = first
     let accepted = try await attempt()
     #expect(accepted == .pastedAtBoundary(into: "Fixture editor"))

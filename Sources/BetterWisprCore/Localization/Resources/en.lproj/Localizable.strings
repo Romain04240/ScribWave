@@ -1509,6 +1509,10 @@
 /* Final dictation review */
 "Dictation kept in Recover Dictations." = "Dictation kept in Recover Dictations.";
 "Dictation ready. Hover to edit before delivery." = "Dictation ready. Hover to edit before delivery.";
+"Insert" = "Insert";
+"Click Insert when ready." = "Click Insert when ready.";
+"Copy the edited text to paste it yourself." = "Copy the edited text to paste it yourself.";
+"Couldn’t insert dictation" = "Couldn’t insert dictation";
 "Review dictation" = "Review dictation";
 "Dictation ready" = "Dictation ready";
 "Delivery waits while you edit. Leave the capsule to resume." = "Delivery waits while you edit. Leave the capsule to resume.";

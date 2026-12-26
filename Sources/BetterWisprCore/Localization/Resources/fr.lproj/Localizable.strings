@@ -1509,6 +1509,10 @@
 /* Final dictation review */
 "Dictation kept in Recover Dictations." = "Dictée conservée dans Récupérer les dictées.";
 "Dictation ready. Hover to edit before delivery." = "Dictée prête. Survolez la capsule pour la modifier avant son insertion.";
+"Insert" = "Insérer";
+"Click Insert when ready." = "Cliquez sur Insérer quand le texte est prêt.";
+"Copy the edited text to paste it yourself." = "Copiez le texte modifié pour le coller vous-même.";
+"Couldn’t insert dictation" = "Insertion de la dictée impossible";
 "Review dictation" = "Relire la dictée";
 "Dictation ready" = "Dictée prête";
 "Delivery waits while you edit. Leave the capsule to resume." = "Insertion en pause pendant la modification. Quittez la capsule pour reprendre.";

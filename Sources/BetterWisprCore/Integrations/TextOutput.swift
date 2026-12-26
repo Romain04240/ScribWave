@@ -213,7 +213,7 @@ public struct FocusedAppIntegration: TextOutputIntegration {
 
     private func manualPasteFallback(_ text: String, reason: String) async throws -> OutputResult {
         let result = Self.notAttempted(reason)
-        guard keepsCopy else { return result }
+        guard keepsCopy, reviewAnchor == nil else { return result }
         _ = try await ClipboardIntegration().deliver(text, to: nil)
         return .copiedForManualPaste
     }

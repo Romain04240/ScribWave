@@ -76,6 +76,7 @@ struct DictationFailure: Equatable {
     var needsAccessibility = false
     var clipboardText: String?
     var clipboardContainsText = true
+    var offersPasteHelp = true
     var symbol: String {
         if needsAccessibility { return "lock.shield" }
         if self == .noSpeech { return "waveform.slash" }
@@ -1542,7 +1543,8 @@ final class AppModel {
                 let originalTranscript = transcript
                 let delay = writingSettings.dictationReviewDelay
                 let reviewed: DictationReview.Decision? = if delay > 0 {
-                    await self.awaitDictationReview(transcript, seconds: delay, saveHistory: writingSettings.saveHistory)
+                    await self.awaitDictationReview(transcript, seconds: delay, saveHistory: writingSettings.saveHistory,
+                                                    hasOriginalTarget: recording.reviewAnchor != nil)
                 } else { nil }
                 guard self.generation == token, !Task.isCancelled else { return }
                 if let reviewed, reviewed.action == .cancel {
@@ -1603,7 +1605,7 @@ final class AppModel {
                         let attempt: OutputResult = if reviewPolicy.mayAttemptPaste(anchorAvailable: recording.reviewAnchor != nil) {
                             try await paste.deliver(delivered, to: recording.target)
                         } else { .pasteNotAttempted }
-                        if attempt == .pasteNotAttempted {
+                        if attempt == .pasteNotAttempted, reviewed?.action != .insert {
                             _ = try await ClipboardIntegration().deliver(delivered, to: nil)
                             result = .copiedForManualPaste
                         } else {
@@ -1628,7 +1630,9 @@ final class AppModel {
                 }
                 Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "DictationTiming").notice("Dictation output: outcome=\(outcome, privacy: .public) sinceStop=\(String(describing: recording.stoppedAt.duration(to: .now)), privacy: .public)")
                 guard self.generation == token else { return }
-                if result == .pasteUnconfirmedCountMismatch {
+                if reviewed?.action == .insert, result == .pasteNotAttempted {
+                    self.offerCopyAfterReviewInsertionFailed(output)
+                } else if result == .pasteUnconfirmedCountMismatch {
                     keepDictationForSilentPasteRecovery(delivered)
                 } else if result == .pasteUnconfirmed || result == .pasteNotAttempted {
                     self.showPasteRecovery(delivered, commandPosted: result == .pasteUnconfirmed,
@@ -3081,13 +3085,22 @@ final class AppModel {
         }
     }
 
+    func offerCopyAfterReviewInsertionFailed(_ text: String) {
+        pasteRecoveryCopies.append(text)
+        continuesIn = nil
+        fail(DictationFailure(title: L10n.tr("Couldn’t insert dictation"),
+                             message: L10n.tr("Copy the edited text to paste it yourself."),
+                             clipboardText: text, clipboardContainsText: false, offersPasteHelp: false))
+    }
+
     /// One final transcript owns the preview; the countdown cannot validate it twice.
-    func awaitDictationReview(_ transcript: Transcript, seconds: Int, saveHistory: Bool) async -> DictationReview.Decision {
+    func awaitDictationReview(_ transcript: Transcript, seconds: Int, saveHistory: Bool,
+                              hasOriginalTarget: Bool = false) async -> DictationReview.Decision {
         await withCheckedContinuation { continuation in
             reviewContinuation = continuation
             reviewOriginalTranscript = transcript
             reviewSavesHistory = saveHistory
-            dictationReview = DictationReview(text: transcript.text)
+            dictationReview = DictationReview(text: transcript.text, hasOriginalTarget: hasOriginalTarget)
             reviewKeyboardRequested = false
             reviewPointerInside = false
             reviewEditorFocused = false
@@ -3105,6 +3118,14 @@ final class AppModel {
         reviewKeyboardRequested = true
         updateReviewInteraction()
         onPresentationChange?()
+    }
+
+    func editDictationReview(_ text: String) {
+        guard phase == .reviewing, dictationReview?.text != text else { return }
+        dictationReview?.text = text
+        // Explicit confirmation now owns delivery, even if the pointer leaves or the edit is undone.
+        cardDismissal?.cancel()
+        cardCountdown = nil
     }
 
     func setReviewPointer(_ inside: Bool) {
@@ -3238,7 +3259,7 @@ final class AppModel {
         scheduleCardDismissal()
     }
 
-    private var hasTimedReview: Bool { phase == .reviewing && cardCountdown != nil }
+    private var hasTimedReview: Bool { phase == .reviewing && dictationReview?.requiresConfirmation != true && cardCountdown != nil }
 
     func shouldPausePasteCountdown(pointerInside: Bool, voiceOverEnabled: Bool) -> Bool {
         hasTimedPasteRecovery && (pointerInside || voiceOverEnabled)

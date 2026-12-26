@@ -349,10 +349,16 @@ struct CapsuleView: View {
     private var transcriptCard: some View {
         let reviewing = model.phase == .reviewing
         let text = failure?.clipboardText ?? model.unverifiedPaste ?? model.unpasted ?? ""
-        let reviewText = Binding(get: { model.dictationReview?.text ?? "" }, set: { model.dictationReview?.text = $0 })
+        let edited = reviewing && model.dictationReview?.requiresConfirmation == true
+        let canInsert = edited && model.dictationReview?.hasOriginalTarget == true
+        let reviewText = Binding(get: { model.dictationReview?.text ?? "" }, set: model.editDictationReview)
+        let reviewGuidance = edited
+            ? (canInsert ? L10n.tr("Click Insert when ready.") : L10n.tr("Copy the edited text to paste it yourself."))
+            : L10n.tr("Delivery waits while you edit. Leave the capsule to resume.")
+        let insertAction: @MainActor @Sendable () -> Void = { [model] in model.finishDictationReview(.insert) }
         return TranscriptCapsuleCard(
             text: reviewing ? reviewText : .constant(text),
-            guidance: reviewing ? L10n.tr("Delivery waits while you edit. Leave the capsule to resume.")
+            guidance: reviewing ? reviewGuidance
                 : failure?.message ?? (model.unverifiedPaste != nil ? AppModel.unverifiedPasteGuidance : nil),
             permissionActionTitle: L10n.tr("Paste help"),
             copyAgain: {
@@ -366,7 +372,7 @@ struct CapsuleView: View {
             },
             stopMeeting: failure?.needsAccessibility == true && isMeetingCapturing ? model.meetings.stop : nil,
             clipboardContainsText: !reviewing && (failure?.clipboardContainsText ?? (model.unverifiedPaste == nil)),
-            showsAccessibility: !reviewing,
+            showsAccessibility: !reviewing && (failure?.offersPasteHelp ?? true),
             title: reviewing ? L10n.tr("Review dictation")
                 : failure?.title ?? (model.unverifiedPaste != nil ? L10n.tr("Paste shortcut issued") : nil),
             editing: reviewing && model.reviewExpanded,
@@ -375,7 +381,9 @@ struct CapsuleView: View {
             didFocus: model.setReviewEditorFocused,
             memorize: model.memorizeReviewSelection,
             reportMenu: model.setReviewMenuTracking,
-            dismissLabel: reviewing ? L10n.tr("Cancel") : L10n.tr("Dismiss")
+            dismissLabel: reviewing ? L10n.tr("Cancel") : L10n.tr("Dismiss"),
+            insert: canInsert ? insertAction : nil,
+            reservesReviewGuidance: reviewing
         )
     }
 
@@ -1194,6 +1202,8 @@ struct TranscriptCapsuleCard: View {
     var memorize: (String) -> Void = { _ in }
     var reportMenu: (Bool) -> Void = { _ in }
     var dismissLabel = L10n.tr("Dismiss")
+    var insert: (@MainActor () -> Void)?
+    var reservesReviewGuidance = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -1224,10 +1234,16 @@ struct TranscriptCapsuleCard: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(dismissLabel)
             }
-            Text(guidance ?? L10n.tr("Click where the text should go, then paste with ⌘V."))
-                .font(.callout)
-                .foregroundStyle(.white.opacity(0.78))
-                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                if reservesReviewGuidance {
+                    Text(guidance ?? "").lineLimit(2, reservesSpace: true)
+                } else {
+                    Text(guidance ?? L10n.tr("Click where the text should go, then paste with ⌘V."))
+                }
+            }
+            .font(.callout)
+            .foregroundStyle(.white.opacity(0.78))
+            .fixedSize(horizontal: false, vertical: true)
             ReviewTextEditor(text: $text, didFocus: didFocus, memorize: memorize, reportMenu: reportMenu,
                              isEditable: editing, requestsKeyboard: requestsKeyboard)
                 .frame(height: TranscriptTextLayout.viewportHeight)
@@ -1259,6 +1275,11 @@ struct TranscriptCapsuleCard: View {
     }
 
     @ViewBuilder private var actions: some View {
+        if let insert {
+            Button(L10n.tr("Insert"), action: insert)
+                .buttonStyle(ScribWavePrimaryButtonStyle())
+                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
         if showsAccessibility {
             Button(action: openAccessibility) {
                 Text(permissionActionTitle).fixedSize(horizontal: false, vertical: true)
