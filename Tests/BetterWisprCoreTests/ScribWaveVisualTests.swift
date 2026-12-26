@@ -401,6 +401,44 @@ struct ScribWaveVisualTests {
         }
     }
 
+    @Test func finalReviewGivesLongTextRoomAboveTheBar() async throws {
+        _ = NSApplication.shared
+        let screen = CGSize(width: 1280, height: 800)
+        let short = DictationReviewLayout(text: "Une courte dictée.", placement: .bottomCenter, visible: screen)
+        let line = "La relecture laisse assez de place pour repérer les mots à corriger."
+        let paragraph = Array(repeating: line, count: 7).joined(separator: " ")
+        let long = DictationReviewLayout(text: paragraph, placement: .bottomCenter, visible: screen)
+        let narrow = DictationReviewLayout(text: paragraph, placement: .bottomCenter,
+                                           visible: CGSize(width: 640, height: 480))
+        let veryLong = DictationReviewLayout(text: Array(repeating: paragraph, count: 12).joined(separator: " "),
+                                             placement: .bottomCenter, visible: screen)
+        #expect(short.panelSize == CapsulePlacement.bottomCenter.panelSize)
+        #expect(long.textWidth == short.textWidth * 2)
+        #expect(long.viewportHeight > short.viewportHeight)
+        #expect(narrow.panelSize.width < 640)
+        #expect(narrow.viewportHeight <= 216)
+        #expect(veryLong.viewportHeight == 320)
+
+        guard let path = ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] else { return }
+        let fixture = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: fixture) }
+        let model = AppModel(store: LocalStore(directory: fixture), startsServices: false)
+        let transcript = Transcript(text: paragraph, rawText: paragraph, duration: 7, modelName: "Fixture", language: "fr")
+        let review = Task { await model.awaitDictationReview(transcript, seconds: 5, saveHistory: false, hasOriginalTarget: true) }
+        defer {
+            model.finishDictationReview(.cancel)
+            review.cancel()
+        }
+        for _ in 0..<100 where model.phase != .reviewing { await Task.yield() }
+        try #require(model.phase == .reviewing)
+        let hover = CapsuleHover()
+        hover.reviewLayout = long
+        try export("capsule-relecture-elargie", size: long.panelSize, scheme: .dark,
+                   to: URL(fileURLWithPath: path, isDirectory: true)) {
+            CapsuleView(model: model, hover: hover)
+        }
+    }
+
     @Test func nativeTranscriptCapsuleKeepsItsTypographyAndScrolls() async throws {
         _ = NSApplication.shared
         let fixture = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

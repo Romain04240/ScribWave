@@ -79,6 +79,7 @@ public final class LiveTranscriber {
     private let interval: Duration
     private var samples: [Float] = []
     private var passedCount = 0
+    private var editedPrefixEndFrame: Int64?
     private var engine = WordAgreementEngine()
     private var loop: Task<Void, Never>?
 
@@ -123,9 +124,23 @@ public final class LiveTranscriber {
         state = .stopped
     }
 
-    /// Restarts recognition after a pause that didn't commit a manual edit.
-    public func resumeBuffering() {
-        guard state == .stopped else { return }
+    /// Reopen the preview after a pause. A new edit owns the previous audio, so the preview starts after it.
+    public func resumeBuffering(afterEditedPrefix endFrame: Int64? = nil) {
+        guard state == .stopped || state == .buffering else { return }
+        if editedPrefixEndFrame != endFrame {
+            editedPrefixEndFrame = endFrame
+            samples.removeAll(keepingCapacity: true)
+            receivedSamples = 0
+            passedCount = 0
+            segments.removeAll(keepingCapacity: true)
+            segmentedSamples = 0
+            vocabularyFixes = 0
+            segmentedWords = 0
+            segmentsFailed = false
+            engine = WordAgreementEngine()
+            transcript = LiveTranscript()
+            lastPass = .zero
+        }
         state = .buffering
     }
 

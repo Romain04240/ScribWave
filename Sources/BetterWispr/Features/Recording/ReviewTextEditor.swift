@@ -14,6 +14,48 @@ enum TranscriptTextLayout {
     }
 }
 
+/// Keep the recording bar anchored and give only the final text more room when it needs it.
+@MainActor
+struct DictationReviewLayout {
+    let originalText: String
+    let placement: CapsulePlacement
+    let visibleSize: CGSize
+    let textWidth: CGFloat
+    let viewportHeight: CGFloat
+    let panelSize: CGSize
+
+    init(text: String, placement: CapsulePlacement, visible: CGSize) {
+        originalText = text
+        self.placement = placement
+        visibleSize = visible
+        let base = placement.panelSize
+        let compactWidth: CGFloat = placement.restsAtBottom ? 376 : 88
+        let compactHeight = TranscriptTextLayout.compactViewportHeight
+        let fitsCompact = Self.textHeight(text, width: compactWidth) <= compactHeight
+        let room = max(compactWidth, visible.width - 64)
+        textWidth = placement.restsAtBottom && !fitsCompact ? min(752, room) : compactWidth
+        let maxHeight = max(compactHeight, min(320, floor(visible.height * 0.45)))
+        let requestedHeight = fitsCompact ? compactHeight : Self.textHeight(text, width: textWidth)
+        viewportHeight = min(maxHeight, max(compactHeight, requestedHeight))
+        panelSize = placement.restsAtBottom
+            ? CGSize(width: max(base.width, textWidth + 32), height: max(base.height, viewportHeight + 64))
+            : base
+    }
+
+    private static func textHeight(_ text: String, width: CGFloat) -> CGFloat {
+        let inset = TranscriptTextLayout.inset
+        let storage = NSTextStorage(string: text, attributes: [.font: TranscriptTextLayout.font])
+        let layout = NSLayoutManager()
+        let container = NSTextContainer(size: CGSize(width: max(1, width - inset.width * 2),
+                                                     height: .greatestFiniteMagnitude))
+        container.lineFragmentPadding = 0
+        storage.addLayoutManager(layout)
+        layout.addTextContainer(container)
+        layout.ensureLayout(for: container)
+        return ceil(max(layout.usedRect(for: container).maxY, layout.extraLineFragmentRect.maxY) + inset.height * 2)
+    }
+}
+
 /// Native editing retains macOS selection, context menus, keyboard shortcuts and accessibility.
 struct ReviewTextEditor: NSViewRepresentable {
     @Binding var text: String

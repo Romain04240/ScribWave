@@ -12,6 +12,7 @@ final class RecordingPanel: NSPanel {
 @MainActor @Observable
 final class CapsuleHover {
     static let transcriptWidth: CGFloat = 336
+    var reviewLayout: DictationReviewLayout?
     @ObservationIgnored private(set) var transcriptPanelHeight: CGFloat?
     @ObservationIgnored var onTranscriptHeightChange: (() -> Void)?
 
@@ -310,12 +311,25 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         let resting = holdsPill ? pillOnScreen() : nil
         let hadTranscript = transcriptWasVisible
         let showsTranscript = model.showsTranscriptCapsule
-        transcriptWasVisible = showsTranscript
-        if !showsTranscript { transcriptScreen = nil }
+        let reviewing = model.phase == .reviewing
+        let showsEditor = showsTranscript || reviewing
+        transcriptWasVisible = showsEditor
+        if !showsEditor { transcriptScreen = nil }
+        if !reviewing, hover.reviewLayout != nil { hover.reviewLayout = nil }
         guard let screen = transcriptScreen ?? restingScreen() else { return }
         let visible = screen.visibleFrame
         let size: CGSize
-        if showsTranscript {
+        if reviewing, let text = model.dictationReview?.original {
+            transcriptScreen = screen
+            if let layout = hover.reviewLayout, layout.originalText == text,
+               layout.placement == placement, layout.visibleSize == visible.size {
+                size = layout.panelSize
+            } else {
+                let layout = DictationReviewLayout(text: text, placement: placement, visible: visible.size)
+                hover.reviewLayout = layout
+                size = layout.panelSize
+            }
+        } else if showsTranscript {
             transcriptScreen = screen
             let height = min(hover.transcriptPanelHeight ?? 240, visible.height - 24)
             size = CGSize(width: CapsuleHover.transcriptWidth, height: height)
@@ -326,7 +340,7 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         let origin = Self.origin(atTop: model.showsCapsuleAtTop, placement: placement, size: size,
                                  frame: screen.frame, visibleFrame: visible, safeTop: screen.safeAreaInsets.top)
         placementShown = placement
-        let reviewChangedSize = panel.frame.size != size && (hadTranscript || showsTranscript)
+        let reviewChangedSize = panel.frame.size != size && (hadTranscript || showsEditor)
         let shouldAnimateReview = panel.isVisible && !holdsPill
             && (reviewChangedSize || reviewResizeTarget != nil)
             && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion

@@ -121,6 +121,37 @@ private final class PassLog {
     #expect(log.sliceCounts.count == 2)
 }
 
+@Test @MainActor func resumedLivePreviewOnlyTranscribesAudioAfterAnEditedPrefix() async throws {
+    let transcriber = LiveTranscriber(interval: .milliseconds(20))
+    transcriber.beginBuffering()
+    transcriber.append([Float](repeating: 0.1, count: 32_000))
+    await transcriber.stop()
+
+    transcriber.resumeBuffering(afterEditedPrefix: 32_000)
+    #expect(transcriber.receivedSamples == 0)
+    transcriber.append([Float](repeating: 0.2, count: 32_000))
+    let log = PassLog()
+    transcriber.onUpdate = { log.updates.append($0) }
+    transcriber.start { samples in
+        #expect(samples.count == 48_000)
+        #expect(samples.prefix(32_000).allSatisfy { $0 == 0.2 })
+        #expect(samples.suffix(16_000).allSatisfy { $0 == 0 })
+        return LivePass(words: words("la suite"), confidence: 1)
+    }
+    let deadline = ContinuousClock.now + .seconds(2)
+    while log.updates.isEmpty, ContinuousClock.now < deadline {
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(log.updates.first == LiveTranscript(confirmed: "", hypothesis: "la suite"))
+
+    await transcriber.stop()
+    transcriber.resumeBuffering(afterEditedPrefix: 32_000)
+    #expect(transcriber.receivedSamples == 32_000)
+    await transcriber.stop()
+    transcriber.resumeBuffering(afterEditedPrefix: 64_000)
+    #expect(transcriber.receivedSamples == 0)
+}
+
 @Test @MainActor func stopWaitsForTheInFlightPassAndDropsItsResult() async throws {
     let transcriber = LiveTranscriber(interval: .milliseconds(20))
     transcriber.beginBuffering()

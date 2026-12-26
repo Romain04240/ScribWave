@@ -40,6 +40,11 @@ struct CapsuleView: View {
     /// A side capsule is a column that reads top to bottom, so its cards are narrow and its content stacks.
     private var cardWidth: CGFloat { isSide ? 196 : 360 }
 
+    private var bottomPanelSize: CGSize {
+        if model.phase == .reviewing, let size = hover.reviewLayout?.panelSize { return size }
+        return position.panelSize
+    }
+
     private var pausesPasteCountdown: Bool {
         model.shouldPausePasteCountdown(pointerInside: hover.isHovering, voiceOverEnabled: voiceOverEnabled)
     }
@@ -71,7 +76,7 @@ struct CapsuleView: View {
             } else {
                 stack
                     .padding(padding)
-                    .frame(width: CapsulePlacement.capsuleWidth, height: CapsulePlacement.capsuleHeight,
+                    .frame(width: bottomPanelSize.width, height: bottomPanelSize.height,
                            alignment: atTop ? .top : position.alignment)
             }
         }
@@ -364,6 +369,7 @@ struct CapsuleView: View {
             ? Binding(get: { model.dictationReview?.text ?? "" }, set: model.editDictationReview)
             : Binding(get: { model.pausedDraft?.text ?? "" }, set: model.editPausedDraft)
         let countdown = reviewing ? model.cardCountdown : nil
+        let layout = reviewing ? hover.reviewLayout : nil
         return Group {
             if !reviewing, model.pausedDraft == nil {
                 Text(model.pausedDraftMessage)
@@ -387,7 +393,8 @@ struct CapsuleView: View {
                     }
             }
         }
-        .frame(width: isSide ? 88 : 376, height: TranscriptTextLayout.compactViewportHeight)
+        .frame(width: layout?.textWidth ?? (isSide ? 88 : 376),
+               height: layout?.viewportHeight ?? TranscriptTextLayout.compactViewportHeight)
         .padding(.horizontal, 4)
         .padding(.vertical, 2)
         .background { CapsuleGlass(cornerRadius: 14, followsCountdown: countdown != nil) }
@@ -801,7 +808,8 @@ struct CapsuleView: View {
     /// Confirmed words stay bright and the provisional tail is dimmed; only the newest two lines show.
     private var livePreview: some View {
         let live = model.liveTranscript
-        let separator = live.confirmed.isEmpty || live.hypothesis.isEmpty ? "" : " "
+        let needsSpace = !live.confirmed.isEmpty && !live.hypothesis.isEmpty && live.confirmed.last?.isWhitespace != true
+        let separator = needsSpace ? " " : ""
         return (Text(live.confirmed).foregroundStyle(.white.opacity(0.92))
             + Text(separator)
             + Text(live.hypothesis).foregroundStyle(.white.opacity(0.5)))

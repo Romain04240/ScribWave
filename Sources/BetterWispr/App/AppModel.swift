@@ -1144,7 +1144,8 @@ final class AppModel {
             let digits = settings.writesNumbersAsDigits
             live?.onUpdate = { [weak self] transcript in
                 guard let self, self.generation == token else { return }
-                self.liveTranscript = digits ? transcript.writingNumbersAsDigits(language: language) : transcript
+                let tail = digits ? transcript.writingNumbersAsDigits(language: language) : transcript
+                self.liveTranscript = self.pausedEdit?.preview(appending: tail) ?? tail
             }
         }
         pieceEdits?.tasks.values.forEach { $0.cancel() }
@@ -1250,7 +1251,7 @@ final class AppModel {
                 await preview?.value
                 guard self.generation == token else { return }
                 self.pausePreviewTask = nil
-                if self.pausedEdit == nil { self.live?.resumeBuffering() }
+                self.live?.resumeBuffering(afterEditedPrefix: self.pausedEdit?.endFrame)
                 try await self.recorder.resume()
                 guard self.generation == token else { return }
                 self.isResumingDictation = false
@@ -1258,11 +1259,9 @@ final class AppModel {
                 self.pausedDraft = nil
                 self.statusMessage = self.listeningStatus
                 if let edit = self.pausedEdit {
-                    // The same compact bubble changes back to read-only while recording resumes.
-                    self.liveTranscript = LiveTranscript(confirmed: edit.text)
-                } else {
-                    self.startLivePreview(self.live, model: self.selectedModel, token: token)
+                    self.liveTranscript = edit.preview(appending: self.live?.transcript ?? LiveTranscript())
                 }
+                self.startLivePreview(self.live, model: self.selectedModel, token: token)
                 self.onPresentationChange?()
             } catch {
                 guard self.generation == token else { return }
@@ -1278,7 +1277,11 @@ final class AppModel {
     }
 
     private func commitPausedDraft() {
-        if let edit = pausedDraft?.edit { pausedEdit = edit }
+        if let edit = pausedDraft?.edit {
+            pausedEdit = edit
+            pieceEdits?.tasks.values.forEach { $0.cancel() }
+            pieceEdits = nil
+        }
     }
 
     private func preparePausedDraft() {
@@ -1356,8 +1359,13 @@ final class AppModel {
             let spellsScreenNames = self.spellsScreenNames(with: model, settings: self.settings)
             parakeet.usesPhraseBooster = self.settings.usePhraseBooster
             parakeet.detectionLanguages = self.settings.dictationLanguages
+            let pass: LiveTranscriber.Pass = { try await parakeet.liveTranscribe($0, language: language) }
+            if self.pausedEdit != nil {
+                live.start(pass: pass)
+                return
+            }
             live.onSegment = { [weak self] in self?.editAhead($0, token: token) }
-            live.start(pass: { try await parakeet.liveTranscribe($0, language: language) }, segment: { [weak self] samples in
+            live.start(pass: pass, segment: { [weak self] samples in
                 let context = self?.dictationContext
                 let screenTerms = spellsScreenNames ? await context?.value(within: .milliseconds(300), cancellingOnTimeout: false)?.spellingTerms() ?? [] : []
                 return try await parakeet.transcribe(samples: samples, language: language, vocabulary: hints, screenTerms: screenTerms)

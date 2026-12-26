@@ -9,6 +9,10 @@ struct PausedDictationEdit: Equatable {
 
     func appending(_ suffix: String) -> String { Self.join(text, suffix) }
 
+    func preview(appending tail: LiveTranscript) -> LiveTranscript {
+        LiveTranscript(confirmed: appending(tail.confirmed), hypothesis: tail.hypothesis)
+    }
+
     static func join(_ prefix: String, _ suffix: String) -> String {
         guard !prefix.isEmpty, !suffix.isEmpty else { return prefix + suffix }
         let spacing = prefix.last?.isWhitespace == true || suffix.first?.isWhitespace == true ? "" : " "

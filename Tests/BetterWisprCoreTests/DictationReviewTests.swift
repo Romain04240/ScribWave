@@ -190,6 +190,8 @@ private let syntheticTranscript = Transcript(text: "Romain jeudi à 10 heures", 
     first.text = "Vendredi à 11 heures.\n"
     let checkpoint = try #require(first.edit)
     #expect(checkpoint.endFrame == 3_200)
+    #expect(checkpoint.preview(appending: LiveTranscript(confirmed: "Apporter le dossier.", hypothesis: "Puis"))
+        == LiveTranscript(confirmed: "Vendredi à 11 heures.\nApporter le dossier.", hypothesis: "Puis"))
 
     var second = PausedDictationDraft(prefix: checkpoint, recognition: "Apporter le dossier.", endFrame: 6_400)
     #expect(second.text == "Vendredi à 11 heures.\nApporter le dossier.")
