@@ -2,6 +2,7 @@
 @preconcurrency import AVFoundation
 import CoreAudio
 import Testing
+@testable import BetterWispr
 @testable import BetterWisprCore
 
 @MainActor
@@ -49,6 +50,11 @@ private final class FixtureMicrophone: DictationMicrophoneInput {
     #expect(!recorder.pause())
     try first.emit(0.9)
     #expect(recorder.capturedDuration == 0.2)
+    let prefix = try await recorder.pausedAudio(after: 0)
+    #expect(prefix.endFrame == 3_200)
+    let prefixURL = try #require(prefix.url)
+    defer { try? FileManager.default.removeItem(at: prefixURL) }
+    #expect(try AVAudioFile(forReading: prefixURL).length == 3_200)
 
     try await recorder.resume()
     #expect(!recorder.isPaused)
@@ -69,6 +75,15 @@ private final class FixtureMicrophone: DictationMicrophoneInput {
     #expect(channel[3_199] == 0.1)
     #expect(channel[3_200] == 0.2)
     #expect(channel[6_399] == 0.2)
+
+    let suffix = try await AudioRecorder.copyAudio(audio.url, from: prefix.endFrame)
+    let suffixURL = try #require(suffix)
+    defer { try? FileManager.default.removeItem(at: suffixURL) }
+    let suffixFile = try AVAudioFile(forReading: suffixURL)
+    try suffixFile.read(into: buffer)
+    #expect(buffer.frameLength == 3_200)
+    #expect(channel[0] == 0.2)
+    #expect(try await AudioRecorder.copyAudio(audio.url, from: 6_400) == nil)
 }
 
 @Test @MainActor func failedResumeKeepsPausedDictationAvailableToFinish() async throws {
@@ -89,4 +104,85 @@ private final class FixtureMicrophone: DictationMicrophoneInput {
     defer { try? FileManager.default.removeItem(at: audio.url) }
     #expect(audio.duration == 0.2)
     #expect(audio.hasSpeech)
+}
+
+@MainActor
+private final class FixturePausedSpeechProvider: SpeechProvider {
+    var onProgress: (@MainActor @Sendable (Double) -> Void)?
+    var onPartialTranscript: (@MainActor @Sendable (String) -> Void)?
+    var recognizedSamples: [Float] = []
+
+    func prepare(model: SpeechModel, download: Bool) async throws {}
+    func cancel() {}
+
+    func transcribe(audioURL: URL, language: String?, vocabulary: [String]) async throws -> String {
+        let file = try AVAudioFile(forReading: audioURL)
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 1))
+        try file.read(into: buffer)
+        let sample = try #require(buffer.floatChannelData?[0][0])
+        recognizedSamples.append(sample)
+        return sample < 0.15 ? "Mardi à 10 heures." : "Apporter le dossier."
+    }
+}
+
+@Test @MainActor func pauseEditorFeedsEditedPrefixAndOnlyNewAudioToTranslation() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    var inputs = [FixtureMicrophone(sample: 0.1), FixtureMicrophone(sample: 0.2)]
+    let authorization = MicrophoneAuthorization(readStatus: { .granted }, prompt: { false })
+    let recorder = AudioRecorder(microphoneAuthorization: authorization) { _ in inputs.removeFirst() }
+    let speech = FixturePausedSpeechProvider()
+    let connection = SpeechConnection(api: .openAICompatible)
+    var translationSource: String?
+    let model = AppModel(store: LocalStore(directory: directory), startsServices: false,
+                         translateDictation: { source, target, _ in
+                             #expect(target == "en")
+                             translationSource = source
+                             return "Friday at eleven. Bring the file."
+                         }, permissions: AppPermissions(microphone: authorization,
+                                                        isAccessibilityGranted: { false },
+                                                        promptForAccessibility: {}, openSettings: { _ in }),
+                         audioRecorder: recorder)
+    defer { model.discardRecording() }
+    model.settings.language = "fr"
+    model.settings.notesConnections = [connection]
+    model.settings.translationSelection = .connection(connection.id)
+    model.settings.cleanup = .none
+    model.settings.autoPaste = false
+    model.settings.copyToClipboard = false
+    model.settings.dictationReviewDelay = 0
+    model.settings.soundEffects = false
+    let parakeet = try #require(SpeechModel.catalog.first { $0.engine == .parakeet })
+    model.selectModel(parakeet, prepared: speech)
+    try await recorder.start()
+    model.phase = .recording
+    model.toggleDictationPause()
+    #expect(model.showsPausedEditor)
+
+    func waitUntil(_ condition: () -> Bool) async throws {
+        for _ in 0..<150 {
+            if condition() { return }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try #require(condition())
+    }
+
+    try await waitUntil { model.pausedDraft != nil }
+    #expect(model.pausedDraft?.text == "Mardi à 10 heures.")
+    model.editPausedDraft("Vendredi à 11 heures.\n")
+    model.toggleRecordingTranslation()
+    model.chooseRecordingTranslationLanguage("en")
+    model.toggleDictationPause()
+    try await waitUntil { !model.isDictationPaused }
+    model.toggleDictationPause()
+    try await waitUntil { model.pausedDraft != nil }
+    #expect(model.pausedDraft?.text == "Vendredi à 11 heures.\nApporter le dossier.")
+    model.toggleRecording()
+    try await waitUntil { model.phase.isAsking }
+    #expect(translationSource == nil)
+    model.answerQuestion(true)
+    try await waitUntil { !model.phase.isAsking && !model.isBusy }
+    #expect(translationSource == "Vendredi à 11 heures.\nApporter le dossier.")
+    #expect(speech.recognizedSamples == [0.1, 0.2, 0.2])
+    #expect(model.partialTranscript == "Friday at eleven. Bring the file.")
 }

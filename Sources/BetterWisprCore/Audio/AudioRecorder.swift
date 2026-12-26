@@ -148,6 +148,43 @@ public final class AudioRecorder {
         }
     }
 
+    /// Takes a bounded snapshot of the audio through the last frame written before Pause.
+    public func pausedAudio(after start: Int64) async throws -> (url: URL?, endFrame: Int64) {
+        guard isPaused, let recordingURL, let writer else { throw AudioRecordingError.notRecording }
+        let end = writer.capturedFrames
+        let url = try await Self.copyAudio(recordingURL, from: start, through: end)
+        return (url, end)
+    }
+
+    /// The edited prefix owns all frames before `start`; only the unedited suffix is recognized again.
+    @concurrent nonisolated
+    public static func copyAudio(_ source: URL, from start: Int64, through limit: Int64? = nil) async throws -> URL? {
+        let input = try AVAudioFile(forReading: source)
+        let end = limit ?? input.length
+        guard start >= 0, end >= start, end <= input.length else { throw SpeechError.audioUnavailable }
+        guard start < end else { return nil }
+        let format = input.processingFormat
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 16_384) else { throw SpeechError.audioUnavailable }
+        let destination = FileManager.default.temporaryDirectory
+            .appending(path: "\(ScribWaveIdentity.temporaryPrefix)\(UUID().uuidString).caf")
+        do {
+            let output = try AVAudioFile(forWriting: destination, settings: format.settings,
+                                         commonFormat: format.commonFormat, interleaved: format.isInterleaved)
+            input.framePosition = start
+            while input.framePosition < end {
+                try Task.checkCancellation()
+                let count = AVAudioFrameCount(min(end - input.framePosition, Int64(buffer.frameCapacity)))
+                try input.read(into: buffer, frameCount: count)
+                guard buffer.frameLength == count else { throw SpeechError.audioUnavailable }
+                try output.write(from: buffer)
+            }
+            return destination
+        } catch {
+            try? FileManager.default.removeItem(at: destination)
+            throw error
+        }
+    }
+
     /// Enables dropout reporting once the dictation UI is ready to handle an interrupted recording.
     public func watchForDictationInputLoss() {
         writer?.watchForBluetoothDropouts()
@@ -497,7 +534,8 @@ final class RecordingWriter: @unchecked Sendable {
     }
 
     var reachedFrameLimit: Bool { lock.withLock { frames >= frameLimit } }
-    var capturedDuration: TimeInterval { lock.withLock { Double(frames) / sampleRate } }
+    var capturedFrames: Int64 { lock.withLock { frames } }
+    var capturedDuration: TimeInterval { Double(capturedFrames) / sampleRate }
     var inputInterrupted: Bool { lock.withLock { inputSignal.action == .interrupted } }
 
     func beginInput(isBluetooth: Bool) {

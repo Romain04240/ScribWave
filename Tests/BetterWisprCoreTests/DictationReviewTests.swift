@@ -183,3 +183,19 @@ private let syntheticTranscript = Transcript(text: "Romain jeudi à 10 heures", 
     #expect(model.cardDeadline == nil)
     #expect(model.showsTranscriptCapsule)
 }
+
+@Test func editedPauseCheckpointsKeepTheLiteralPrefixAndAppendOnlyNewDictation() throws {
+    var first = PausedDictationDraft(prefix: nil, recognition: "Mardi à 10 heures.", endFrame: 3_200)
+    #expect(first.edit == nil)
+    first.text = "Vendredi à 11 heures.\n"
+    let checkpoint = try #require(first.edit)
+    #expect(checkpoint.endFrame == 3_200)
+
+    var second = PausedDictationDraft(prefix: checkpoint, recognition: "Apporter le dossier.", endFrame: 6_400)
+    #expect(second.text == "Vendredi à 11 heures.\nApporter le dossier.")
+    second.text += " Et le reçu."
+    let finalEdit = try #require(second.edit)
+    #expect(finalEdit.endFrame == 6_400)
+    #expect(finalEdit.recognized == "Mardi à 10 heures. Apporter le dossier.")
+    #expect(finalEdit.appending("Merci.") == "Vendredi à 11 heures.\nApporter le dossier. Et le reçu. Merci.")
+}

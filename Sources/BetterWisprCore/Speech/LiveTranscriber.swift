@@ -123,6 +123,12 @@ public final class LiveTranscriber {
         state = .stopped
     }
 
+    /// Restarts recognition after a pause that didn't commit a manual edit.
+    public func resumeBuffering() {
+        guard state == .stopped else { return }
+        state = .buffering
+    }
+
     /// Whether stopping can recognize only the audio after `segments`: there are pieces and the buffer holds the whole recording.
     public var hasPieces: Bool { !segments.isEmpty && receivedSamples <= Self.maximumSamples }
 

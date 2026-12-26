@@ -199,16 +199,17 @@ final class CapsuleController: NSObject, NSWindowDelegate {
 
     func update() {
         guard !waitingToShowAfterKeyboardRelease else { return }
-        let needsKeyboard = model.showsCapsule && (model.reviewExpanded || (model.phase == .recording && model.showsTranslationLanguages))
+        let editingPause = model.showsPausedEditor && model.pausedDraft != nil
+        let needsKeyboard = model.showsCapsule && (model.reviewExpanded || editingPause || (model.phase == .recording && model.showsTranslationLanguages))
         if needsKeyboard, !panel.acceptsLanguageNavigation {
             previousKeyWindow = NSApp.isActive ? NSApp.keyWindow : nil
             panel.acceptsLanguageNavigation = true
-            if model.reviewExpanded {
+            if model.reviewExpanded || editingPause {
                 show()
                 // Hover makes the editor eligible to take keyboard focus, but does not steal it.
-                if model.reviewKeyboardRequested { panel.makeKey() }
+                if model.reviewKeyboardRequested || model.showsTranslationLanguages { panel.makeKey() }
             } else { panel.makeKey() }
-        } else if needsKeyboard && model.reviewKeyboardRequested && !panel.isKeyWindow {
+        } else if needsKeyboard && (model.reviewKeyboardRequested || model.showsTranslationLanguages) && !panel.isKeyWindow {
             panel.makeKey()
         } else if !needsKeyboard, panel.acceptsLanguageNavigation {
             releaseLanguageKeyboard()

@@ -22,7 +22,8 @@ struct CapsuleView: View {
     private var atTop: Bool { model.showsCapsuleAtTop }
     private var position: CapsulePlacement { atTop ? .bottomCenter : model.settings.capsulePlacement }
     private var showsCard: Bool {
-        switch model.phase {
+        if model.showsPausedEditor { return true }
+        return switch model.phase {
         case .cancelled, .completed, .unpasted, .pasteUnverified, .failed, .sending, .asking, .translationFailed, .reviewing: true
         default: failure != nil || meetingPrompt != nil
         }
@@ -172,7 +173,14 @@ struct CapsuleView: View {
 
     private var surface: some View {
         VStack(spacing: 0) {
-            if model.showsTranscriptCapsule {
+            if model.showsPausedEditor {
+                if model.showsTranslationLanguages { translationLanguageList }
+                pausedTranscriptCard
+                translationControls
+                    .buttonStyle(.plain)
+                    .font(.system(size: 10, weight: .semibold))
+                    .padding(.bottom, 10)
+            } else if model.showsTranscriptCapsule {
                 transcriptCard
                     .transition(.opacity)
             } else if let failure {
@@ -344,6 +352,25 @@ struct CapsuleView: View {
         }
         .padding(18)
         .frame(width: cardWidth, alignment: .leading)
+    }
+
+    private var pausedTranscriptCard: some View {
+        TranscriptCapsuleCard(
+            text: Binding(get: { model.pausedDraft?.text ?? "" }, set: model.editPausedDraft),
+            guidance: model.pausedDraftMessage,
+            permissionActionTitle: L10n.tr("Paste help"),
+            copyAgain: {},
+            openAccessibility: {},
+            dismiss: model.cancelRecording,
+            clipboardContainsText: false,
+            showsAccessibility: false,
+            title: L10n.tr("Dictation paused"),
+            editing: model.pausedDraft != nil && !model.isResumingDictation && !model.showsTranslationLanguages,
+            dismissLabel: L10n.tr("Cancel dictation"),
+            resume: model.toggleDictationPause,
+            finishRecording: model.toggleRecording,
+            isResuming: model.isResumingDictation
+        )
     }
 
     private var transcriptCard: some View {
@@ -1236,6 +1263,9 @@ struct TranscriptCapsuleCard: View {
     var dismissLabel = L10n.tr("Dismiss")
     var insert: (@MainActor () -> Void)?
     var reservesReviewGuidance = false
+    var resume: (@MainActor () -> Void)?
+    var finishRecording: (@MainActor () -> Void)?
+    var isResuming = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -1307,24 +1337,34 @@ struct TranscriptCapsuleCard: View {
     }
 
     @ViewBuilder private var actions: some View {
-        if let insert {
-            Button(L10n.tr("Insert"), action: insert)
+        if let resume, let finishRecording {
+            Button(L10n.tr("Resume dictation"), systemImage: "play.fill", action: resume)
                 .buttonStyle(ScribWavePrimaryButtonStyle())
-                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
-        if showsAccessibility {
-            Button(action: openAccessibility) {
-                Text(permissionActionTitle).fixedSize(horizontal: false, vertical: true)
+                .disabled(isResuming)
+            Button(L10n.tr("Finish dictation"), action: finishRecording)
+                .buttonStyle(.bordered)
+                .disabled(isResuming)
+        } else {
+            if let insert {
+                Button(L10n.tr("Insert"), action: insert)
+                    .buttonStyle(ScribWavePrimaryButtonStyle())
+                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            .buttonStyle(ScribWavePrimaryButtonStyle())
+            if showsAccessibility {
+                Button(action: openAccessibility) {
+                    Text(permissionActionTitle).fixedSize(horizontal: false, vertical: true)
+                }
+                .buttonStyle(ScribWavePrimaryButtonStyle())
+            }
+            Button(action: copyAgain) {
+                Label(clipboardContainsText ? L10n.tr("Copy again") : L10n.tr("Copy"), systemImage: "doc.on.doc")
+                    .frame(minHeight: 24)
+            }
+            .buttonStyle(.bordered)
+            .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
-        Button(action: copyAgain) {
-            Label(clipboardContainsText ? L10n.tr("Copy again") : L10n.tr("Copy"), systemImage: "doc.on.doc")
-                .frame(minHeight: 24)
-        }
-        .buttonStyle(.bordered)
-        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
+
 }
 
 struct CapsuleProgressContour: Shape {

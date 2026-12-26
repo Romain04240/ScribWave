@@ -1518,6 +1518,10 @@
 "Dictation paused" = "Dictée en pause";
 "Paused" = "En pause";
 "Couldn’t resume dictation." = "Impossible de reprendre la dictée.";
+"Editing during a pause is available with on-device transcription." = "La modification pendant la pause est disponible avec la transcription sur ce Mac.";
+"Preparing the text recorded so far…" = "Préparation du texte déjà dicté…";
+"Edit the draft, resume, or finish the dictation." = "Modifiez le brouillon, puis reprenez ou terminez la dictée.";
+"No new text is available to edit yet." = "Aucun nouveau texte à modifier pour le moment.";
 "Review dictation" = "Relire la dictée";
 "Dictation ready" = "Dictée prête";
 "Delivery waits while you edit. Leave the capsule to resume." = "Insertion en pause pendant la modification. Quittez la capsule pour reprendre.";

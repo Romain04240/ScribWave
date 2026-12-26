@@ -1,6 +1,40 @@
 import Foundation
 import BetterWisprCore
 
+/// A manual edit replaces the recognition of exactly the recorded prefix it represents.
+struct PausedDictationEdit: Equatable {
+    let text: String
+    let recognized: String
+    let endFrame: Int64
+
+    func appending(_ suffix: String) -> String { Self.join(text, suffix) }
+
+    static func join(_ prefix: String, _ suffix: String) -> String {
+        guard !prefix.isEmpty, !suffix.isEmpty else { return prefix + suffix }
+        let spacing = prefix.last?.isWhitespace == true || suffix.first?.isWhitespace == true ? "" : " "
+        return prefix + spacing + suffix
+    }
+}
+
+struct PausedDictationDraft {
+    let original: String
+    let recognized: String
+    let endFrame: Int64
+    var text: String
+
+    init(prefix: PausedDictationEdit?, recognition: String, endFrame: Int64) {
+        let appended = prefix?.appending(recognition) ?? recognition
+        self.original = appended
+        self.text = appended
+        self.recognized = PausedDictationEdit.join(prefix?.recognized ?? "", recognition)
+        self.endFrame = endFrame
+    }
+
+    var edit: PausedDictationEdit? {
+        text == original ? nil : PausedDictationEdit(text: text, recognized: recognized, endFrame: endFrame)
+    }
+}
+
 /// Final text only. The live recording preview remains read-only.
 struct DictationReview: Equatable {
     enum Action: Equatable { case automatic, insert, copy, cancel }

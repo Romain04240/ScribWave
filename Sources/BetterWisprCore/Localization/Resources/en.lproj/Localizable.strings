@@ -1518,6 +1518,10 @@
 "Dictation paused" = "Dictation paused";
 "Paused" = "Paused";
 "Couldn’t resume dictation." = "Couldn’t resume dictation.";
+"Editing during a pause is available with on-device transcription." = "Editing during a pause is available with on-device transcription.";
+"Preparing the text recorded so far…" = "Preparing the text recorded so far…";
+"Edit the draft, resume, or finish the dictation." = "Edit the draft, resume, or finish the dictation.";
+"No new text is available to edit yet." = "No new text is available to edit yet.";
 "Review dictation" = "Review dictation";
 "Dictation ready" = "Dictation ready";
 "Delivery waits while you edit. Leave the capsule to resume." = "Delivery waits while you edit. Leave the capsule to resume.";
