@@ -454,6 +454,7 @@ struct ScribWaveVisualTests {
         for _ in 0..<100 where model.phase != .reviewing { await Task.yield() }
         try #require(model.phase == .reviewing)
         let hover = CapsuleHover()
+        hover.setReviewing(true)
         let view = CapsuleView(model: model, hover: hover)
         let bounds = CGRect(origin: .zero, size: CapsulePlacement.bottomCenter.panelSize)
         let host = NSHostingView(rootView: view)
@@ -488,6 +489,29 @@ struct ScribWaveVisualTests {
         let preview = try #require(hover.draftEditor)
         let bar = try #require(hover.surface)
         #expect(preview.maxY <= bar.minY)
+        // The text bubble is much wider than the bar. A stationary pointer beside the bar
+        // belongs to the underlying app, even though it falls inside the bounding rectangle.
+        let besideBar = CGPoint(x: preview.maxX - 12, y: bar.midY)
+        #expect(preview.union(bar).contains(besideBar))
+        #expect(!preview.contains(besideBar) && !bar.contains(besideBar))
+        hover.move(to: besideBar)
+        layout()
+        #expect(!hover.isHovering)
+        #expect(model.cardCountdown?.deadline != nil)
+
+        hover.move(to: CGPoint(x: preview.midX, y: preview.midY))
+        layout()
+        #expect(hover.isHovering)
+        #expect(model.cardCountdown?.deadline == nil)
+        hover.move(to: CGPoint(x: bar.midX, y: bar.midY))
+        layout()
+        #expect(hover.isHovering)
+        let gap = CGPoint(x: bar.midX, y: (preview.maxY + bar.minY) / 2)
+        hover.move(to: gap)
+        layout()
+        #expect(!hover.isHovering)
+        #expect(model.cardCountdown?.deadline != nil)
+
         #expect(!model.showsTranscriptCapsule)
         let editor = try #require(findEditor(in: host))
         let scroll = try #require(editor.enclosingScrollView)

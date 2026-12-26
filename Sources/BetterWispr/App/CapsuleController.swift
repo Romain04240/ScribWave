@@ -31,6 +31,7 @@ final class CapsuleHover {
     private(set) var target: Target?
     @ObservationIgnored private var regions: [Target: CGRect] = [:]
     @ObservationIgnored private var location: CGPoint?
+    @ObservationIgnored private var reviewing = false
     @ObservationIgnored var freezesPointerForReviewResize = false
 
     /// Where the pill sat in the last layout, so a placement change can hold it still while the panel moves.
@@ -42,11 +43,23 @@ final class CapsuleHover {
         move(to: location)
     }
 
+    func setReviewing(_ reviewing: Bool) {
+        guard self.reviewing != reviewing else { return }
+        self.reviewing = reviewing
+        move(to: location)
+    }
+
     func move(to point: CGPoint?) {
         location = point
         guard !freezesPointerForReviewResize else { return }
         guard let point, let surface = regions[.surface] else {
             set(isHovering: false, target: nil)
+            return
+        }
+        if reviewing {
+            // The wide draft and the narrow toolbar are separate, with click-through space around them.
+            let inside = regions[.draftEditor].map { $0.contains(point) || surface.contains(point) } ?? false
+            set(isHovering: inside, target: nil)
             return
         }
         // Keep the activation area stable while the small resting pill expands, whichever edge it rests on.
@@ -201,6 +214,7 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     }
 
     func update() {
+        hover.setReviewing(model.phase == .reviewing)
         guard !waitingToShowAfterKeyboardRelease else { return }
         let editingPause = model.showsPausedEditor && model.pausedDraft != nil
         let needsKeyboard = model.showsCapsule && (model.reviewExpanded || editingPause || (model.phase == .recording && model.showsTranslationLanguages))
