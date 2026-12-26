@@ -38,6 +38,42 @@ public struct ClipboardIntegration: TextOutputIntegration {
     }
 }
 
+/// Selection coordinates only; never reads the original field text.
+public struct ReviewPasteSelection: Equatable, Sendable {
+    public let location: Int
+    public let length: Int
+
+    public init?(location: Int, length: Int) {
+        guard location >= 0, length >= 0, location <= Int.max - length else { return nil }
+        self.location = location
+        self.length = length
+    }
+
+    fileprivate init?(_ range: CFRange?) {
+        guard let range else { return nil }
+        self.init(location: range.location, length: range.length)
+    }
+}
+
+/// Retains the exact editor, window and caret at the start of dictation.
+@MainActor
+public struct ReviewPasteAnchor {
+    fileprivate let pid: pid_t
+    fileprivate let editor: AXUIElement
+    fileprivate let window: AXUIElement
+    fileprivate let selection: ReviewPasteSelection
+
+    fileprivate func matches(_ target: NSRunningApplication, field: AXUIElement, requireSelection: Bool) -> Bool {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.1)
+        guard target.processIdentifier == pid, CFEqual(editor, field),
+              let fieldWindow = field.element(kAXWindowAttribute), CFEqual(window, fieldWindow),
+              let focusedWindow = app.element(kAXFocusedWindowAttribute),
+              CFEqual(window, focusedWindow) else { return false }
+        return !requireSelection || ReviewPasteSelection(field.selectedTextRange) == selection
+    }
+}
+
 @MainActor
 public struct FocusedAppIntegration: TextOutputIntegration {
     private static var pendingRestore: (items: [NSPasteboardItem], changeCount: Int)?
@@ -45,12 +81,25 @@ public struct FocusedAppIntegration: TextOutputIntegration {
     public let keepsCopy: Bool
     private let expectedFocus: AXUIElement?
     private let requiresExactCount: Bool
-    public init(keepsCopy: Bool, expectedFocus: AXUIElement? = nil, requiresExactCount: Bool = true) {
+    private let reviewAnchor: ReviewPasteAnchor?
+    public init(keepsCopy: Bool, expectedFocus: AXUIElement? = nil, requiresExactCount: Bool = true,
+                reviewAnchor: ReviewPasteAnchor? = nil) {
         self.requiresExactCount = requiresExactCount
         self.keepsCopy = keepsCopy
         self.expectedFocus = expectedFocus
+        self.reviewAnchor = reviewAnchor
     }
     private static let logger = Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "PasteDelivery")
+
+    /// Optional, strict capture for delayed review: same focused nonsensitive field, never an activation.
+    public static func captureReviewAnchor(in target: NSRunningApplication?, focused field: AXUIElement?) -> ReviewPasteAnchor? {
+        guard let target, let field,
+              case .success(let confirmed) = PasteFocus(target: target).resolve(.delivery(field)),
+              let window = confirmed.editor.element(kAXWindowAttribute),
+              let selection = ReviewPasteSelection(confirmed.editor.selectedTextRange) else { return nil }
+        let anchor = ReviewPasteAnchor(pid: target.processIdentifier, editor: confirmed.editor, window: window, selection: selection)
+        return anchor.matches(target, field: confirmed.editor, requireSelection: true) ? anchor : nil
+    }
 
     public func deliver(_ text: String, to target: NSRunningApplication?) async throws -> OutputResult {
         try Task.checkCancellation()
@@ -64,17 +113,23 @@ public struct FocusedAppIntegration: TextOutputIntegration {
             field = match.editor
             Self.logger.notice("Paste delivery: source=\(match.source.rawValue, privacy: .public)")
         }
-        func focusBlock() -> String? {
+        func focusBlock(requireSelection: Bool = false) -> String? {
             if case .failure(let block) = focus.resolve(.delivery(field)) { return block.rawValue }
+            if let reviewAnchor, !reviewAnchor.matches(target, field: field, requireSelection: requireSelection) {
+                return "reviewContextChanged"
+            }
             return nil
         }
         let selection = field.selectedTextRange
+        if let reviewAnchor, ReviewPasteSelection(selection) != reviewAnchor.selection {
+            return Self.notAttempted("reviewSelectionChanged")
+        }
         let previousCharacterCount = Self.characterCount(field)
         let pasteboard = NSPasteboard.general
         let originalChange = pasteboard.changeCount
         guard let previousItems = keepsCopy ? [] : Self.clipboardItems(pasteboard, pending: Self.pendingRestore),
               pasteboard.changeCount == originalChange else { return Self.notAttempted("clipboardSnapshot") }
-        if let reason = focusBlock() { return Self.notAttempted(reason) }
+        if let reason = focusBlock(requireSelection: true) { return Self.notAttempted(reason) }
         guard pasteboard.changeCount == originalChange else { return Self.notAttempted("clipboardChangedBeforeStaging") }
         let isScreenSharing = target.bundleIdentifier == Self.screenSharing
         do {
@@ -110,7 +165,7 @@ public struct FocusedAppIntegration: TextOutputIntegration {
                     return "selectionChangedBeforePosting"
                 }
             }
-            if let reason = focusBlock() { return reason }
+            if let reason = focusBlock(requireSelection: true) { return reason }
             try Task.checkCancellation()
             guard pasteboard.changeCount == ourChange else { return "clipboardChangedBeforePosting" }
             // Process-directed delivery keeps the command away from a newly active app.

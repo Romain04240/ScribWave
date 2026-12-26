@@ -1505,3 +1505,24 @@
 "Go to %@" = "Ouvrir %@";
 
 "Also available in the ScribWave menu under Recover Dictations until you quit." = "Vous pouvez aussi retrouver cette dictée dans le menu ScribWave → Récupérer les dictées, jusqu’à la fermeture de l’app.";
+
+/* Final dictation review */
+"Dictation kept in Recover Dictations." = "Dictée conservée dans Récupérer les dictées.";
+"Dictation ready. Hover to edit before delivery." = "Dictée prête. Survolez la capsule pour la modifier avant son insertion.";
+"Review dictation" = "Relire la dictée";
+"Dictation ready" = "Dictée prête";
+"Delivery waits while you edit. Leave the capsule to resume." = "Insertion en pause pendant la modification. Quittez la capsule pour reprendre.";
+"Edit final dictation" = "Modifier la dictée finale";
+"Review before delivery" = "Relire avant insertion";
+"Preview the finished dictation before it is pasted or copied. Choose Review to stop the timer and edit." = "Affichez la dictée finale avant le collage ou la copie. Survolez la capsule pour suspendre le compte à rebours et modifier le texte.";
+"Immediate" = "Immédiat";
+"3 seconds" = "3 secondes";
+"5 seconds" = "5 secondes";
+"Learn reviewed corrections locally" = "Apprendre localement les corrections de relecture";
+"After a verified paste, learn the words you changed in the review. No extra AI processing." = "Après un collage vérifié, mémorisez les mots modifiés lors de la relecture. Aucun traitement IA supplémentaire.";
+"Remember spelling in Vocabulary" = "Mémoriser dans le vocabulaire";
+"Vocabulary unchanged" = "Vocabulaire inchangé";
+"That phrase is already in your vocabulary, or it is full." = "Cette expression figure déjà dans votre vocabulaire ou la limite est atteinte.";
+"Spelling saved in Vocabulary" = "Orthographe mémorisée dans le vocabulaire";
+"Manage or remove it in Vocabulary." = "Gérez-la ou supprimez-la dans Vocabulaire.";
+"Couldn’t save spelling" = "Impossible de mémoriser l’orthographe";

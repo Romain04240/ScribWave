@@ -20,13 +20,14 @@ enum RecordingPhase: Equatable {
     case unpasted(String)
     case pasteUnverified(String)
     case translationFailed
+    case reviewing
     /// Waiting, with no timeout, for the user to approve what happens to a long dictation.
     case asking(DictationQuestion)
 
-    var isBusy: Bool { self == .preparing || self == .recording || self == .transcribing }
+    var isBusy: Bool { self == .preparing || self == .recording || self == .transcribing || self == .reviewing }
     var isAsking: Bool { if case .asking = self { true } else { false } }
     /// Escape cancels a busy dictation, holds back a pending send, and answers no to a question.
-    var armsCancelShortcut: Bool { isBusy || self == .sending || isAsking }
+    var armsCancelShortcut: Bool { isBusy || self == .sending || self == .reviewing || isAsking }
     var holdsMicrophone: Bool { self == .preparing || self == .recording }
 }
 
@@ -115,6 +116,7 @@ final class DictationRecording {
     let vocabulary: [VocabularyEntry]
     let target: NSRunningApplication?
     let targetElement: AXUIElement?
+    let reviewAnchor: ReviewPasteAnchor?
     let mode: WritingMode?
     /// Set for Dictate and format: the kind of app the text lands in and the user's examples there.
     let format: DictationFormat?
@@ -131,7 +133,7 @@ final class DictationRecording {
     var stoppedAt = ContinuousClock.now
 
     init(audio: RecordedAudio, model: SpeechModel, settings: AppSettings, vocabulary: [VocabularyEntry],
-         target: NSRunningApplication?, targetElement: AXUIElement? = nil, mode: WritingMode? = nil, format: DictationFormat? = nil,
+         target: NSRunningApplication?, targetElement: AXUIElement? = nil, reviewAnchor: ReviewPasteAnchor? = nil, mode: WritingMode? = nil, format: DictationFormat? = nil,
          context: Task<DictationContext, Never>? = nil, holdsBackReturn: Bool = false, continuesIn: pid_t? = nil) {
         self.audio = audio
         self.model = model
@@ -139,6 +141,7 @@ final class DictationRecording {
         self.vocabulary = vocabulary
         self.target = target
         self.targetElement = targetElement
+        self.reviewAnchor = reviewAnchor
         self.mode = mode
         self.format = format
         self.context = context
@@ -259,6 +262,16 @@ final class AppModel {
         }
     }
     private(set) var cardCountdown: CapsuleCardCountdown?
+    var dictationReview: DictationReview?
+    @ObservationIgnored private var reviewContinuation: CheckedContinuation<DictationReview.Decision, Never>?
+    @ObservationIgnored private var reviewOriginalTranscript: Transcript?
+    @ObservationIgnored private var reviewSavesHistory = false
+    var reviewExpanded: Bool { phase == .reviewing && dictationReview?.expanded == true }
+    private(set) var reviewKeyboardRequested = false
+    private var reviewPointerInside = false
+    private var reviewEditorFocused = false
+    private var reviewVoiceOverEnabled = false
+    private var reviewMenuTracking = false
     var cardDeadline: ContinuousClock.Instant? { cardCountdown?.deadline }
     /// Manual recovery for the current session, independent of history and clipboard preferences.
     private(set) var pasteRecoveryCopies: [String] = []
@@ -373,6 +386,7 @@ final class AppModel {
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var targetApplication: NSRunningApplication?
     @ObservationIgnored private var targetElement: AXUIElement?
+    @ObservationIgnored private var targetReviewAnchor: ReviewPasteAnchor?
     @ObservationIgnored private var writingMode: WritingMode?
     /// This dictation started from the Dictate and format shortcut.
     @ObservationIgnored private var formatsDictation = false
@@ -538,6 +552,7 @@ final class AppModel {
     }
 
     func shortcutPressed(formatting: Bool = false) {
+        if phase == .reviewing { expandDictationReview(); return }
         guard shortcutPressedAt == nil || !isBusy else { return }
         guard settings.dictationMode != .toggle, !isBusy else { toggleRecording(formatting: formatting); return }
         let pressed = formatting ? formatShortcut.pressStartedAt : globalShortcut.pressStartedAt
@@ -841,7 +856,8 @@ final class AppModel {
     }
 
     private func cancelOrHoldBack() {
-        if phase.isAsking { answerQuestion(false) } else if phase == .sending { holdBackReturn() } else { cancelRecording() }
+        if phase == .reviewing { finishDictationReview(.cancel) }
+        else if phase.isAsking { answerQuestion(false) } else if phase == .sending { holdBackReturn() } else { cancelRecording() }
     }
 
     /// Shift held while starting or finishing a dictation pastes it without sending.
@@ -1044,6 +1060,7 @@ final class AppModel {
     }
 
     private func startRecording(held: Bool, formatting: Bool = false) {
+        if phase == .reviewing { expandDictationReview(); return }
         guard !isBusy else { return }
         if case .asking(.translate) = phase { return }
         answerQuestion(false)
@@ -1070,6 +1087,8 @@ final class AppModel {
         targetApplication = NSWorkspace.shared.frontmostApplication
         if let app = targetApplication { SendAfterPaste.prepare(app, settings: settings) }
         targetElement = FocusedAppIntegration.focusedElement(in: targetApplication)
+        targetReviewAnchor = settings.dictationReviewDelay > 0
+            ? FocusedAppIntegration.captureReviewAnchor(in: targetApplication, focused: targetElement) : nil
         let modes = settings.modes
         formatsDictation = formatting
         targetURL = nil
@@ -1268,6 +1287,7 @@ final class AppModel {
         let entries = vocabulary
         let target = targetApplication
         let targetElement = targetElement
+        let reviewAnchor = targetReviewAnchor
         let mode = writingMode
         let format = dictationFormat
         let translationLanguage = recordingTranslationLanguage.take()
@@ -1320,7 +1340,7 @@ final class AppModel {
                     self.updateSendKeystroke(holdingBack: holdsBackReturn)
                 }
                 let recording = DictationRecording(audio: audio, model: model, settings: settings,
-                                                   vocabulary: entries, target: target, targetElement: targetElement, mode: mode, format: format, context: context,
+                                                   vocabulary: entries, target: target, targetElement: targetElement, reviewAnchor: reviewAnchor, mode: mode, format: format, context: context,
                                                    holdsBackReturn: holdsBackReturn, continuesIn: continuesIn)
                 recording.streamed = streamed
                 recording.translationLanguage = translationLanguage
@@ -1508,6 +1528,21 @@ final class AppModel {
                     guard self.generation == token, !Task.isCancelled else { return }
                 }
                 self.activeRecording = nil
+                let originalTranscript = transcript
+                let delay = writingSettings.dictationReviewDelay
+                let reviewed: DictationReview.Decision? = if delay > 0 {
+                    await self.awaitDictationReview(transcript, seconds: delay, saveHistory: writingSettings.saveHistory)
+                } else { nil }
+                guard self.generation == token, !Task.isCancelled else { return }
+                if let reviewed, reviewed.action == .cancel {
+                    self.preserveCancelledReview(originalTranscript, edited: reviewed.text, saveHistory: writingSettings.saveHistory)
+                    self.continuesIn = nil
+                    self.partialTranscript = originalTranscript.text
+                    self.statusMessage = L10n.tr("Dictation kept in Recover Dictations.")
+                    self.present(.completed(self.statusMessage), for: Self.unpastedCardSeconds)
+                    return
+                }
+                if let reviewed { transcript.text = reviewed.text }
                 let output = transcript.text
                 self.partialTranscript = output
                 self.telemetry.record(.dictationCompleted(duration: audio.duration,
@@ -1518,18 +1553,28 @@ final class AppModel {
                 if writingSettings.saveHistory && self.settings.saveHistory {
                     do { try self.addToHistory(transcript) } catch { persistenceWarning = error.localizedDescription }
                 }
-                let returnDelay = translationLanguage == nil && recording.settings.sendsAfterPaste && !recording.holdsBackReturn ? recording.settings.sendDelay : nil
+                let automatic = reviewed == nil || reviewed?.action == .automatic
+                let untouched = reviewed?.wasReviewed != true
+                let reviewPolicy = ReviewDeliveryPolicy(decision: reviewed, automaticPaste: writingSettings.autoPaste,
+                    copyToClipboard: writingSettings.copyToClipboard,
+                    localReviewLearning: writingSettings.learnReviewedCorrections && self.settings.learnReviewedCorrections
+                        && writingSettings.learnCorrections && self.settings.learnCorrections,
+                    unchangedLanguage: originalTranscript.translation == nil)
+                let wantsPaste = reviewPolicy.wantsPaste
+                let wantsCopy = reviewPolicy.wantsCopy
+                let returnDelay = reviewPolicy.canAutoSend && translationLanguage == nil && recording.settings.sendsAfterPaste && !recording.holdsBackReturn ? recording.settings.sendDelay : nil
                 let paste = FocusedAppIntegration(keepsCopy: writingSettings.copyToClipboard,
-                                                 expectedFocus: recording.targetElement, requiresExactCount: false)
-                let integration: (any TextOutputIntegration)? = writingSettings.autoPaste
-                    ? paste : writingSettings.copyToClipboard ? ClipboardIntegration() : nil
-                let continues = recording.continuesIn != nil && recording.continuesIn == recording.target?.processIdentifier
+                                                 expectedFocus: recording.targetElement, requiresExactCount: false,
+                                                 reviewAnchor: reviewed == nil ? nil : recording.reviewAnchor)
+                let integration: (any TextOutputIntegration)? = wantsPaste
+                    ? paste : wantsCopy ? ClipboardIntegration() : nil
+                let continues = automatic && untouched && recording.continuesIn != nil && recording.continuesIn == recording.target?.processIdentifier
                 self.continuesIn = nil
-                let addsTrailingSpace = writingSettings.autoPaste && writingSettings.appendTrailingSpace
+                let addsTrailingSpace = wantsPaste && writingSettings.appendTrailingSpace
                 let delivered = TextJoin.pasted(output, joining: continues && !self.earlierPasteEndsInSpace, addsTrailingSpace: addsTrailingSpace)
                 self.earlierPasteEndsInSpace = addsTrailingSpace && delivered.last?.isWhitespace == true
                 var approved = true
-                if DictationLimits.asksBeforePasting(duration: audio.duration, autoPaste: writingSettings.autoPaste) {
+                if automatic && DictationLimits.asksBeforePasting(duration: audio.duration, autoPaste: wantsPaste) {
                     approved = await self.confirmPaste(duration: audio.duration, app: recording.target?.localizedName) {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(delivered, forType: .string)
@@ -1539,7 +1584,23 @@ final class AppModel {
                 }
                 let result: OutputResult?
                 do {
-                    result = approved ? try await integration?.deliver(delivered, to: recording.target) : .copied
+                    if approved, reviewed != nil, wantsPaste {
+                        // The panel has just released its keyboard. Do not activate any app or
+                        // infer a new target. If the original anchor cannot be proven, copy only.
+                        try await Task.sleep(for: .milliseconds(150))
+                        guard self.generation == token else { return }
+                        let attempt: OutputResult = if reviewPolicy.mayAttemptPaste(anchorAvailable: recording.reviewAnchor != nil) {
+                            try await paste.deliver(delivered, to: recording.target)
+                        } else { .pasteNotAttempted }
+                        if attempt == .pasteNotAttempted {
+                            _ = try await ClipboardIntegration().deliver(delivered, to: nil)
+                            result = .copiedForManualPaste
+                        } else {
+                            result = attempt
+                        }
+                    } else {
+                        result = approved ? try await integration?.deliver(delivered, to: recording.target) : .copied
+                    }
                 } catch is CancellationError {
                     throw CancellationError()
                 } catch {
@@ -1572,6 +1633,15 @@ final class AppModel {
                     switch result {
                     case .pasted:
                         self.phase = .idle
+                        if !untouched {
+                            // Explicit local-learning setting, only after verified insertion.
+                            // Never call the model-based reviewer or send after an interacted review.
+                            if reviewPolicy.mayLearnLocally, self.settings.learnReviewedCorrections,
+                               self.settings.learnCorrections, output != originalTranscript.text {
+                                self.learn(ReviewVocabularyPhrase.localLearning(from: originalTranscript.text, to: output))
+                            }
+                            break
+                        }
                         let styleFormat = styledFormat
                         let learnsStyle = styleFormat?.rules != nil && writingSettings.saveHistory
                         let watchCorrections = { [weak self] in
@@ -1796,7 +1866,7 @@ final class AppModel {
 
     private func sessionRecording(_ audio: RecordedAudio) -> DictationRecording {
         let recording = DictationRecording(audio: audio, model: selectedModel, settings: settings, vocabulary: vocabulary,
-                                           target: targetApplication, targetElement: targetElement, mode: writingMode,
+                                           target: targetApplication, targetElement: targetElement, reviewAnchor: targetReviewAnchor, mode: writingMode,
                                            format: dictationFormat, context: dictationContext.take(),
                                            holdsBackReturn: holdsBackReturn || targetKeystroke == nil, continuesIn: continuesIn)
         recording.translationLanguage = recordingTranslationLanguage
@@ -1845,6 +1915,10 @@ final class AppModel {
 
     /// Preserves unfinished dictation in History when the app quits and history is enabled.
     func keepDictationForQuit() {
+        if phase == .reviewing {
+            interruptDictationReview()
+            return
+        }
         var savedSource = false
         if let source = pendingTranslationSource.take(), settings.saveHistory,
            !history.contains(where: { $0.id == source.id }) {
@@ -1945,6 +2019,7 @@ final class AppModel {
 
     /// Immediate cleanup for failures and quitting; only user cancellation offers Undo.
     func discardRecording() {
+        if phase == .reviewing { interruptDictationReview() }
         answerQuestion(false)
         generation = UUID()
         sendKeystroke = nil
@@ -2944,6 +3019,7 @@ final class AppModel {
     }
 
     func dismissCard() {
+        if phase == .reviewing { finishDictationReview(.cancel); return }
         guard !isBusy else { return }
         if phase.isAsking { answerQuestion(false); return }
         if phase == .sending { holdBackReturn(); return }
@@ -2975,6 +3051,129 @@ final class AppModel {
             // The session menu already owns a copy, so the capsule can close without losing this text.
             fail(.pasteRecovery(text, needsAccessibility: needsAccessibility), dismissAfter: Self.unpastedCardSeconds)
         }
+    }
+
+    /// One final transcript owns the preview; the countdown cannot validate it twice.
+    func awaitDictationReview(_ transcript: Transcript, seconds: Int, saveHistory: Bool) async -> DictationReview.Decision {
+        await withCheckedContinuation { continuation in
+            reviewContinuation = continuation
+            reviewOriginalTranscript = transcript
+            reviewSavesHistory = saveHistory
+            dictationReview = DictationReview(text: transcript.text)
+            reviewKeyboardRequested = false
+            reviewPointerInside = false
+            reviewEditorFocused = false
+            reviewVoiceOverEnabled = false
+            reviewMenuTracking = false
+            present(.reviewing, for: Double(seconds))
+            // Presentation may synchronously report a hovering pointer before the countdown exists.
+            updateReviewInteraction()
+        }
+    }
+
+    /// Keyboard/VoiceOver can open the same review without having to hover.
+    func expandDictationReview() {
+        guard phase == .reviewing else { return }
+        reviewKeyboardRequested = true
+        updateReviewInteraction()
+        onPresentationChange?()
+    }
+
+    func setReviewPointer(_ inside: Bool) {
+        guard phase == .reviewing else { return }
+        reviewPointerInside = inside
+        updateReviewInteraction()
+    }
+
+    func setReviewEditorFocused(_ focused: Bool) {
+        guard phase == .reviewing else { return }
+        reviewEditorFocused = focused
+        updateReviewInteraction()
+    }
+
+    func setReviewVoiceOver(_ enabled: Bool) {
+        guard phase == .reviewing else { return }
+        reviewVoiceOverEnabled = enabled
+        updateReviewInteraction()
+    }
+
+    func setReviewMenuTracking(_ active: Bool) {
+        guard phase == .reviewing else { return }
+        reviewMenuTracking = active
+        updateReviewInteraction()
+    }
+
+    func memorizeReviewSelection(_ selected: String) {
+        guard phase == .reviewing, let review = dictationReview,
+              let spelling = ReviewVocabularyPhrase.validated(selected),
+              review.text.range(of: spelling) != nil else { return }
+        guard let entry = ReviewVocabularyPhrase.entry(for: spelling, existing: vocabulary) else {
+            ToastWindow.shared.show(Toast(title: L10n.tr("Vocabulary unchanged"),
+                message: L10n.tr("That phrase is already in your vocabulary, or it is full."), systemImage: "book"))
+            return
+        }
+        let previous = vocabulary
+        vocabulary.append(entry)
+        do {
+            try persist()
+            ToastWindow.shared.show(Toast(title: L10n.tr("Spelling saved in Vocabulary"),
+                message: L10n.tr("Manage or remove it in Vocabulary."), systemImage: "book"))
+        } catch {
+            vocabulary = previous
+            ToastWindow.shared.show(Toast(failure: L10n.tr("Couldn’t save spelling"), error))
+        }
+    }
+
+    func reviewWindowResigned() {
+        guard phase == .reviewing else { return }
+        reviewKeyboardRequested = false
+        reviewEditorFocused = false
+        updateReviewInteraction()
+    }
+
+    private func updateReviewInteraction() {
+        guard phase == .reviewing, var review = dictationReview else { return }
+        let active = reviewPointerInside || reviewEditorFocused || reviewKeyboardRequested || reviewVoiceOverEnabled || reviewMenuTracking
+        let changed = review.expanded != active
+        if changed {
+            review.setInteraction(active: active)
+            dictationReview = review
+        }
+        setPasteCountdownPaused(active)
+        if changed { onPresentationChange?() }
+    }
+
+    func finishDictationReview(_ action: DictationReview.Action) {
+        guard phase == .reviewing, var review = dictationReview, let decision = review.finish(action),
+              let continuation = reviewContinuation.take() else { return }
+        dictationReview = nil
+        reviewKeyboardRequested = false
+        reviewPointerInside = false
+        reviewEditorFocused = false
+        reviewVoiceOverEnabled = false
+        reviewMenuTracking = false
+        reviewOriginalTranscript = nil
+        reviewSavesHistory = false
+        phase = .transcribing
+        continuation.resume(returning: decision)
+    }
+
+    private func preserveCancelledReview(_ original: Transcript, edited: String, saveHistory: Bool) {
+        if !history.contains(where: { $0.id == original.id }), saveHistory && settings.saveHistory {
+            do { try addToHistory(original) } catch {
+                Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "Dictation").error("Couldn’t save cancelled review.")
+            }
+        }
+        pasteRecoveryCopies.append(original.text)
+        if edited != original.text && !edited.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            pasteRecoveryCopies.append(edited)
+        }
+    }
+
+    private func interruptDictationReview() {
+        guard let original = reviewOriginalTranscript, let review = dictationReview else { return }
+        preserveCancelledReview(original, edited: review.text, saveHistory: reviewSavesHistory)
+        finishDictationReview(.cancel)
     }
 
     private func fail(_ failure: DictationFailure, dismissAfter: Double? = nil) {
@@ -3011,12 +3210,14 @@ final class AppModel {
         scheduleCardDismissal()
     }
 
+    private var hasTimedReview: Bool { phase == .reviewing && cardCountdown != nil }
+
     func shouldPausePasteCountdown(pointerInside: Bool, voiceOverEnabled: Bool) -> Bool {
         hasTimedPasteRecovery && (pointerInside || voiceOverEnabled)
     }
 
     func setPasteCountdownPaused(_ paused: Bool, at now: ContinuousClock.Instant = .now) {
-        guard hasTimedPasteRecovery, var countdown = cardCountdown else { return }
+        guard hasTimedPasteRecovery || hasTimedReview, var countdown = cardCountdown else { return }
         let isPaused = countdown.deadline == nil
         guard isPaused != paused else { return }
         countdown.setPaused(paused, at: now)
@@ -3026,7 +3227,12 @@ final class AppModel {
 
     func dismissExpiredCard(at now: ContinuousClock.Instant = .now) {
         guard let deadline = cardDeadline, now >= deadline else { return }
-        dismissCard()
+        if phase == .reviewing {
+            // An empty edit must remain recoverable, not turn into a silent deletion.
+            if dictationReview?.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true {
+                finishDictationReview(.cancel)
+            } else { finishDictationReview(.automatic) }
+        } else { dismissCard() }
     }
 
     private func scheduleCardDismissal() {

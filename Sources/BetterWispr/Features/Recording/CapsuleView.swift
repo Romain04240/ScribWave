@@ -23,7 +23,7 @@ struct CapsuleView: View {
     private var position: CapsulePlacement { atTop ? .bottomCenter : model.settings.capsulePlacement }
     private var showsCard: Bool {
         switch model.phase {
-        case .cancelled, .completed, .unpasted, .pasteUnverified, .failed, .sending, .asking, .translationFailed: true
+        case .cancelled, .completed, .unpasted, .pasteUnverified, .failed, .sending, .asking, .translationFailed, .reviewing: true
         default: failure != nil || meetingPrompt != nil
         }
     }
@@ -44,7 +44,11 @@ struct CapsuleView: View {
 
     var body: some View {
         Group {
-            if isSide {
+            if model.reviewExpanded {
+                surface
+                    .padding(12)
+                    .frame(width: 600, height: 380, alignment: position.alignment)
+            } else if isSide {
                 HStack(alignment: .center, spacing: 8) {
                     if position == .rightEdge { sideExtras }
                     VStack(spacing: 6) {
@@ -60,7 +64,8 @@ struct CapsuleView: View {
             } else {
                 stack
                     .padding(padding)
-                    .frame(width: CapsulePlacement.capsuleWidth, height: CapsulePlacement.capsuleHeight, alignment: atTop ? .top : position.alignment)
+                    .frame(width: CapsulePlacement.capsuleWidth, height: CapsulePlacement.capsuleHeight,
+                           alignment: atTop ? .top : position.alignment)
             }
         }
         .coordinateSpace(name: "capsule")
@@ -75,8 +80,10 @@ struct CapsuleView: View {
         .animation(spring, value: hover.isHovering)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hover.target)
         .onChange(of: pausesPasteCountdown, initial: true) { _, paused in
-            model.setPasteCountdownPaused(paused)
+            if model.phase != .reviewing { model.setPasteCountdownPaused(paused) }
         }
+        .onChange(of: hover.isHovering, initial: true) { _, inside in model.setReviewPointer(inside) }
+        .onChange(of: voiceOverEnabled, initial: true) { _, enabled in model.setReviewVoiceOver(enabled) }
         .onChange(of: failure) {
             guard let failure else { return }
             let status = (failure.clipboardText == nil || !failure.clipboardContainsText) ? "" : L10n.tr("Text copied") + ". "
@@ -105,6 +112,10 @@ struct CapsuleView: View {
                 ).post()
             case .sending: AccessibilityNotification.Announcement(L10n.tr("Sending. Dictate again to add more first.")).post()
             case .asking(let question): AccessibilityNotification.Announcement("\(question.title) \(question.message)").post()
+            case .reviewing:
+                model.setReviewPointer(hover.isHovering)
+                model.setReviewVoiceOver(voiceOverEnabled)
+                AccessibilityNotification.Announcement(L10n.tr("Dictation ready. Hover to edit before delivery.")).post()
             case .translationFailed:
                 AccessibilityNotification.Announcement(L10n.tr("Couldn’t translate dictation")).post()
             default: break
@@ -156,7 +167,10 @@ struct CapsuleView: View {
 
     private var surface: some View {
         VStack(spacing: 0) {
-            if let failure, let text = failure.clipboardText {
+            if model.phase == .reviewing, model.dictationReview != nil {
+                reviewCard
+                    .transition(swap)
+            } else if let failure, let text = failure.clipboardText {
                 unpastedCard(text, guidance: failure.message, needsAccessibility: failure.needsAccessibility,
                              clipboardContainsText: failure.clipboardContainsText, title: failure.title)
                     .transition(swap)
@@ -336,6 +350,54 @@ struct CapsuleView: View {
         }
         .padding(18)
         .frame(width: cardWidth, alignment: .leading)
+    }
+
+    private var reviewCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "text.badge.checkmark").foregroundStyle(ScribWavePalette.mint)
+                Text(model.reviewExpanded ? L10n.tr("Review dictation") : L10n.tr("Dictation ready"))
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+            }
+            if model.reviewExpanded {
+                ReviewTextEditor(text: Binding(get: { model.dictationReview?.text ?? "" }, set: { model.dictationReview?.text = $0 }),
+                                 didFocus: model.setReviewEditorFocused, memorize: model.memorizeReviewSelection,
+                                 reportMenu: model.setReviewMenuTracking)
+                    .background(.white.opacity(0.08), in: .rect(cornerRadius: 8))
+                    .frame(height: 200)
+                Text(L10n.tr("Delivery waits while you edit. Leave the capsule to resume."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                HStack {
+                    Spacer()
+                    Button(L10n.tr("Copy")) { model.finishDictationReview(.copy) }
+                        .buttonStyle(ScribWavePrimaryButtonStyle())
+                        .disabled(model.dictationReview?.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false)
+                    Button(L10n.tr("Cancel")) { model.finishDictationReview(.cancel) }
+                        .buttonStyle(.bordered)
+                }
+            } else {
+                Button(action: model.expandDictationReview) {
+                    Text(model.dictationReview?.text ?? "")
+                        .font(.callout)
+                        .lineLimit(isSide ? 3 : 2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(7)
+                        .background(.white.opacity(0.08), in: .rect(cornerRadius: 8))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.tr("Review dictation"))
+                HStack {
+                    Spacer()
+                    Button(L10n.tr("Copy")) { model.finishDictationReview(.copy) }.buttonStyle(.bordered)
+                    Button(L10n.tr("Cancel")) { model.finishDictationReview(.cancel) }.buttonStyle(.bordered)
+                }
+            }
+        }
+        .padding(14)
+        .frame(width: model.reviewExpanded ? 560 : cardWidth, alignment: .leading)
     }
 
     private func unpastedCard(_ text: String, guidance: String? = nil, needsAccessibility: Bool = false,

@@ -1505,3 +1505,24 @@
 "Go to %@" = "Go to %@";
 
 "Also available in the ScribWave menu under Recover Dictations until you quit." = "Also available in the ScribWave menu under Recover Dictations until you quit.";
+
+/* Final dictation review */
+"Dictation kept in Recover Dictations." = "Dictation kept in Recover Dictations.";
+"Dictation ready. Hover to edit before delivery." = "Dictation ready. Hover to edit before delivery.";
+"Review dictation" = "Review dictation";
+"Dictation ready" = "Dictation ready";
+"Delivery waits while you edit. Leave the capsule to resume." = "Delivery waits while you edit. Leave the capsule to resume.";
+"Edit final dictation" = "Edit final dictation";
+"Review before delivery" = "Review before delivery";
+"Preview the finished dictation before it is pasted or copied. Choose Review to stop the timer and edit." = "Preview the finished dictation before it is pasted or copied. Choose Review to stop the timer and edit.";
+"Immediate" = "Immediate";
+"3 seconds" = "3 seconds";
+"5 seconds" = "5 seconds";
+"Learn reviewed corrections locally" = "Learn reviewed corrections locally";
+"After a verified paste, learn the words you changed in the review. No extra AI processing." = "After a verified paste, learn the words you changed in the review. No extra AI processing.";
+"Remember spelling in Vocabulary" = "Remember spelling in Vocabulary";
+"Vocabulary unchanged" = "Vocabulary unchanged";
+"That phrase is already in your vocabulary, or it is full." = "That phrase is already in your vocabulary, or it is full.";
+"Spelling saved in Vocabulary" = "Spelling saved in Vocabulary";
+"Manage or remove it in Vocabulary." = "Manage or remove it in Vocabulary.";
+"Couldn’t save spelling" = "Couldn’t save spelling";

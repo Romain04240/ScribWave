@@ -96,7 +96,7 @@ private final class CapsuleHostingView: NSHostingView<CapsuleView> {
 extension AppModel {
     /// The call the capsule offers the notetaker for; a dictation or a running notetaker hides the offer.
     var meetingPrompt: DetectedMeeting? {
-        isBusy || meetings.capturingID != nil ? nil : meetingDetector.meeting
+        isBusy || phase == .reviewing || meetings.capturingID != nil ? nil : meetingDetector.meeting
     }
 
     var showsCapsuleAtTop: Bool { meetingPrompt != nil && settings.meetingPromptPosition == .top }
@@ -115,6 +115,7 @@ extension AppModel {
     }
 
     var showsCapsule: Bool {
+        if phase == .reviewing { return true }
         if isBusy && settings.hideCapsuleWhileDictating { return false }
         return settings.showCapsule || phase != .idle || !meetings.runs.isEmpty || meetings.message != nil || meetingDetector.meeting != nil
     }
@@ -173,10 +174,16 @@ final class CapsuleController: NSObject, NSWindowDelegate {
 
     func update() {
         guard !waitingToShowAfterKeyboardRelease else { return }
-        let needsKeyboard = model.showsCapsule && model.phase == .recording && model.showsTranslationLanguages
+        let needsKeyboard = model.showsCapsule && (model.reviewExpanded || (model.phase == .recording && model.showsTranslationLanguages))
         if needsKeyboard, !panel.acceptsLanguageNavigation {
             previousKeyWindow = NSApp.isActive ? NSApp.keyWindow : nil
             panel.acceptsLanguageNavigation = true
+            if model.reviewExpanded {
+                show()
+                // Hover makes the editor eligible to take keyboard focus, but does not steal it.
+                if model.reviewKeyboardRequested { panel.makeKey() }
+            } else { panel.makeKey() }
+        } else if needsKeyboard && model.reviewKeyboardRequested && !panel.isKeyWindow {
             panel.makeKey()
         } else if !needsKeyboard, panel.acceptsLanguageNavigation {
             releaseLanguageKeyboard()
@@ -203,7 +210,8 @@ final class CapsuleController: NSObject, NSWindowDelegate {
 
     func windowDidResignKey(_ notification: Notification) {
         guard !waitingToShowAfterKeyboardRelease, panel.acceptsLanguageNavigation else { return }
-        model.showsTranslationLanguages = false
+        if model.phase == .reviewing { model.reviewWindowResigned() }
+        else { model.showsTranslationLanguages = false }
     }
 
     private func observeMeetings() {
@@ -222,6 +230,7 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     /// Lets clicks outside the capsule's hover area reach the apps below the transparent panel.
     private func observeHover() {
         panel.ignoresMouseEvents = !hover.isHovering
+        model.setReviewPointer(hover.isHovering)
         withObservationTracking {
             _ = hover.isHovering
         } onChange: { [weak self] in
@@ -255,8 +264,9 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         let holdsPill = animated && previous != placement
         // Read the pill's place on screen before the panel changes size, or the reading uses the new height.
         let resting = holdsPill ? pillOnScreen() : nil
-        if panel.frame.size != placement.panelSize {
-            panel.setFrame(NSRect(origin: panel.frame.origin, size: placement.panelSize), display: false)
+        let size = model.reviewExpanded ? CGSize(width: 600, height: 380) : placement.panelSize
+        if panel.frame.size != size {
+            panel.setFrame(NSRect(origin: panel.frame.origin, size: size), display: false)
             // Lay the new capsule out now, so the pill it will show is known before the panel moves.
             content.layoutSubtreeIfNeeded()
         }
