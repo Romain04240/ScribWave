@@ -174,6 +174,7 @@ private final class FixturePausedSpeechProvider: SpeechProvider {
     model.chooseRecordingTranslationLanguage("en")
     model.toggleDictationPause()
     try await waitUntil { !model.isDictationPaused }
+    #expect(model.liveTranscript.isEmpty)
     model.toggleDictationPause()
     try await waitUntil { model.pausedDraft != nil }
     #expect(model.pausedDraft?.text == "Vendredi à 11 heures.\nApporter le dossier.")

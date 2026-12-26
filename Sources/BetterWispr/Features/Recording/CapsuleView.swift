@@ -224,7 +224,7 @@ struct CapsuleView: View {
         .background {
             if !showsToolbar {
                 CapsuleGlass(cornerRadius: surfaceRadius, followsCountdown: showsCard && model.cardCountdown != nil,
-                             recordingAccent: isRecording && !model.isDictationPaused)
+                             recordingAccent: isRecording)
             }
         }
         .overlay {
@@ -1324,10 +1324,22 @@ struct TranscriptCapsuleCard: View {
                             .accessibilityLabel(L10n.tr("Edit final dictation"))
                     }
                 }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { actions }
-                    .fixedSize(horizontal: true, vertical: false)
-                VStack(alignment: .leading, spacing: 6) { actions }
+            if let resume, let finishRecording {
+                HStack(spacing: 8) {
+                    Button(L10n.tr("Resume"), systemImage: "play.fill", action: resume)
+                        .buttonStyle(ScribWavePrimaryButtonStyle())
+                        .accessibilityLabel(L10n.tr("Resume dictation"))
+                    Button(L10n.tr("Confirm dictation"), systemImage: "checkmark", action: finishRecording)
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel(L10n.tr("Finish dictation"))
+                }
+                .disabled(isResuming)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { actions }
+                        .fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: 6) { actions }
+                }
             }
             if let stopMeeting {
                 Button(L10n.tr("Stop notetaker"), action: stopMeeting)
@@ -1341,32 +1353,23 @@ struct TranscriptCapsuleCard: View {
     }
 
     @ViewBuilder private var actions: some View {
-        if let resume, let finishRecording {
-            Button(L10n.tr("Resume dictation"), systemImage: "play.fill", action: resume)
+        if let insert {
+            Button(L10n.tr("Insert"), action: insert)
                 .buttonStyle(ScribWavePrimaryButtonStyle())
-                .disabled(isResuming)
-            Button(L10n.tr("Finish dictation"), action: finishRecording)
-                .buttonStyle(.bordered)
-                .disabled(isResuming)
-        } else {
-            if let insert {
-                Button(L10n.tr("Insert"), action: insert)
-                    .buttonStyle(ScribWavePrimaryButtonStyle())
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            if showsAccessibility {
-                Button(action: openAccessibility) {
-                    Text(permissionActionTitle).fixedSize(horizontal: false, vertical: true)
-                }
-                .buttonStyle(ScribWavePrimaryButtonStyle())
-            }
-            Button(action: copyAgain) {
-                Label(clipboardContainsText ? L10n.tr("Copy again") : L10n.tr("Copy"), systemImage: "doc.on.doc")
-                    .frame(minHeight: 24)
-            }
-            .buttonStyle(.bordered)
-            .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
+        if showsAccessibility {
+            Button(action: openAccessibility) {
+                Text(permissionActionTitle).fixedSize(horizontal: false, vertical: true)
+            }
+            .buttonStyle(ScribWavePrimaryButtonStyle())
+        }
+        Button(action: copyAgain) {
+            Label(clipboardContainsText ? L10n.tr("Copy again") : L10n.tr("Copy"), systemImage: "doc.on.doc")
+                .frame(minHeight: 24)
+        }
+        .buttonStyle(.bordered)
+        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
 
 }

@@ -1257,8 +1257,9 @@ final class AppModel {
                 self.isDictationPaused = false
                 self.pausedDraft = nil
                 self.statusMessage = self.listeningStatus
-                if let edit = self.pausedEdit {
-                    self.liveTranscript = LiveTranscript(confirmed: edit.text)
+                if self.pausedEdit != nil {
+                    // The editor already showed this text. Keep the edit for delivery without a second preview bubble.
+                    self.liveTranscript = LiveTranscript()
                 } else {
                     self.startLivePreview(self.live, model: self.selectedModel, token: token)
                 }

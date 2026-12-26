@@ -401,6 +401,21 @@ struct ScribWaveVisualTests {
         }
     }
 
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] != nil))
+    func renderPausedDictationActionsInOneRow() throws {
+        _ = NSApplication.shared
+        let path = try #require(ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"])
+        let output = URL(fileURLWithPath: path, isDirectory: true)
+        try export("capsule-pause-boutons", size: CGSize(width: 312, height: 205), scheme: .dark, to: output) {
+            TranscriptCapsuleCard(text: .constant("Première phrase.\nUne retouche."), guidance: "Edit the draft, resume, or finish the dictation.",
+                                  permissionActionTitle: "", copyAgain: {}, openAccessibility: {}, dismiss: {},
+                                  clipboardContainsText: false, showsAccessibility: false, title: L10n.tr("Dictation paused"),
+                                  editing: true, resume: {}, finishRecording: {})
+        }
+        #expect(L10n.localized("Resume", locale: Locale(identifier: "fr")) == "Reprendre")
+        #expect(L10n.localized("Confirm dictation", locale: Locale(identifier: "fr")) == "Valider")
+    }
+
     @Test func nativeTranscriptCapsuleKeepsItsTypographyAndScrolls() async throws {
         _ = NSApplication.shared
         let fixture = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

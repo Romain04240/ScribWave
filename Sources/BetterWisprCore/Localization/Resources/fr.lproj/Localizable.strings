@@ -1522,6 +1522,8 @@
 "Preparing the text recorded so far…" = "Préparation du texte déjà dicté…";
 "Edit the draft, resume, or finish the dictation." = "Modifiez le brouillon, puis reprenez ou terminez la dictée.";
 "No new text is available to edit yet." = "Aucun nouveau texte à modifier pour le moment.";
+"Resume" = "Reprendre";
+"Confirm dictation" = "Valider";
 "Review dictation" = "Relire la dictée";
 "Dictation ready" = "Dictée prête";
 "Delivery waits while you edit. Leave the capsule to resume." = "Insertion en pause pendant la modification. Quittez la capsule pour reprendre.";
