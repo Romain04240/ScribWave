@@ -386,6 +386,21 @@ struct ScribWaveVisualTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] != nil))
+    func renderReleaseHistoryCards() throws {
+        let path = try #require(ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"])
+        _ = NSApplication.shared
+        let output = URL(fileURLWithPath: path, isDirectory: true)
+        let updater = AppUpdater()
+        for scheme in [ColorScheme.light, .dark] {
+            let appearance = scheme == .light ? "clair" : "sombre"
+            try export("historique-mises-a-jour-\(appearance)", size: CGSize(width: 560, height: 680),
+                       scheme: scheme, to: output) {
+                ReleaseHistoryView(updater: updater)
+            }
+        }
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] != nil))
     func renderBrandedRecordingCapsule() throws {
         _ = NSApplication.shared
         let fixture = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
