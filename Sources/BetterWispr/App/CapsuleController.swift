@@ -11,7 +11,7 @@ private final class RecordingPanel: NSPanel {
 
 @MainActor @Observable
 final class CapsuleHover {
-    static let reviewWidth: CGFloat = 600
+    static let reviewWidth: CGFloat = 440
     var reviewEditorHeightLimit: CGFloat = 360
     @ObservationIgnored private(set) var reviewPanelHeight: CGFloat?
     @ObservationIgnored var onReviewHeightChange: (() -> Void)?
@@ -31,6 +31,7 @@ final class CapsuleHover {
     private(set) var target: Target?
     @ObservationIgnored private var regions: [Target: CGRect] = [:]
     @ObservationIgnored private var location: CGPoint?
+    @ObservationIgnored var freezesPointerForReviewResize = false
 
     /// Where the pill sat in the last layout, so a placement change can hold it still while the panel moves.
     var surface: CGRect? { regions[.surface] }
@@ -42,6 +43,7 @@ final class CapsuleHover {
 
     func move(to point: CGPoint?) {
         location = point
+        guard !freezesPointerForReviewResize else { return }
         guard let point, let surface = regions[.surface] else {
             set(isHovering: false, target: nil)
             return
@@ -145,9 +147,10 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     private var waitingToShowAfterKeyboardRelease = false
     private var pointerMonitors: [Any] = []
     private var glide: Task<Void, Never>?
-    private var reviewResize: Task<Void, Never>?
     private var reviewResizeTarget: CGRect?
-    private var reviewWasExpanded = false
+    private var reviewResizeGeneration = 0
+    private var reviewWasVisible = false
+    private var reviewScreen: NSScreen?
     @ObservationIgnored private var fadeGeneration = 0
     /// The placement the panel currently reflects, so a change can glide instead of jumping.
     private var placementShown: CapsulePlacement?
@@ -172,9 +175,8 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         panel.contentView = content
         hover.onReviewHeightChange = { [weak self] in
             Task { @MainActor [weak self] in
-                guard let self, self.model.reviewExpanded, self.panel.isVisible else { return }
+                guard let self, self.model.phase == .reviewing, self.panel.isVisible else { return }
                 self.reposition(animated: false)
-                self.content.trackPointer()
             }
         }
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
@@ -289,10 +291,12 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     }
 
     @objc private func screensChanged() {
+        reviewScreen = nil
         reposition(animated: false)
     }
 
     @objc private func focusChanged() {
+        guard model.phase != .reviewing else { return }
         reposition(animated: true)
     }
 
@@ -302,12 +306,15 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         let holdsPill = animated && previous != placement
         // Read the pill's place on screen before the panel changes size, or the reading uses the new height.
         let resting = holdsPill ? pillOnScreen() : nil
-        guard let screen = restingScreen() else { return }
+        let wasReviewing = reviewWasVisible
+        let reviewing = model.phase == .reviewing
+        reviewWasVisible = reviewing
+        if !reviewing { reviewScreen = nil }
+        guard let screen = reviewScreen ?? restingScreen() else { return }
         let visible = screen.visibleFrame
-        let wasExpanded = reviewWasExpanded
-        reviewWasExpanded = model.reviewExpanded
         let size: CGSize
-        if model.reviewExpanded {
+        if reviewing {
+            reviewScreen = screen
             // Reserve room for the review controls and the screen edge margins.
             let heightLimit = max(ReviewEditorLayout.minimumHeight, visible.height - 160)
             if hover.reviewEditorHeightLimit != heightLimit { hover.reviewEditorHeightLimit = heightLimit }
@@ -320,7 +327,7 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         let origin = Self.origin(atTop: model.showsCapsuleAtTop, placement: placement, size: size,
                                  frame: screen.frame, visibleFrame: visible, safeTop: screen.safeAreaInsets.top)
         placementShown = placement
-        let reviewChangedSize = panel.frame.size != size && (wasExpanded || model.reviewExpanded)
+        let reviewChangedSize = panel.frame.size != size && (wasReviewing || reviewing)
         let shouldAnimateReview = panel.isVisible && !holdsPill
             && (reviewChangedSize || reviewResizeTarget != nil)
             && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -341,45 +348,40 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     }
 
     private func cancelReviewResize() {
-        reviewResize?.cancel()
-        reviewResize = nil
+        reviewResizeGeneration += 1
+        if reviewResizeTarget != nil {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0
+                panel.animator().setFrame(panel.frame, display: true)
+            }
+        }
         reviewResizeTarget = nil
+        hover.freezesPointerForReviewResize = false
     }
 
     private func animateReviewFrame(to target: CGRect) {
         guard target != reviewResizeTarget else { return }
-        cancelReviewResize()
-        let start = panel.frame
-        guard start != target else { return }
+        guard panel.frame != target || reviewResizeTarget != nil else { return }
         glide?.cancel()
         glide = nil
         fadeGeneration += 1
         panel.alphaValue = 1
         reviewResizeTarget = target
-        reviewResize = Task { @MainActor [weak self] in
-            let began = ContinuousClock.now
-            let duration = Duration.milliseconds(230)
-            while !Task.isCancelled {
-                guard let self else { return }
-                let progress = began.duration(to: .now) / duration
-                self.panel.setFrame(Self.reviewFrame(from: start, to: target, progress: progress), display: true)
-                if progress >= 1 {
-                    self.reviewResize = nil
-                    self.reviewResizeTarget = nil
-                    self.content.trackPointer()
-                    return
-                }
-                try? await Task.sleep(for: .milliseconds(16))
+        hover.freezesPointerForReviewResize = true
+        reviewResizeGeneration += 1
+        let generation = reviewResizeGeneration
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = 0.22
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            panel.animator().setFrame(target, display: true)
+        }, completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.reviewResizeGeneration == generation else { return }
+                self.reviewResizeTarget = nil
+                self.hover.freezesPointerForReviewResize = false
+                self.content.trackPointer()
             }
-        }
-    }
-
-    static func reviewFrame(from start: CGRect, to end: CGRect, progress: Double) -> CGRect {
-        let t = min(1, max(0, progress))
-        let eased = CGFloat(1 - (1 - t) * (1 - t) * (1 - t))
-        func interpolate(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * eased }
-        return CGRect(x: interpolate(start.minX, end.minX), y: interpolate(start.minY, end.minY),
-                      width: interpolate(start.width, end.width), height: interpolate(start.height, end.height))
+        })
     }
 
     /// The panel origin on the screen showing the call, else the frontmost app's window, else the pointer.

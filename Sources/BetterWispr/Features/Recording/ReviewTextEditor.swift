@@ -5,7 +5,8 @@ import SwiftUI
 @MainActor
 enum ReviewEditorLayout {
     static let minimumHeight: CGFloat = 36
-    static let font = NSFont.systemFont(ofSize: 16)
+    static let fontSize: CGFloat = 16
+    static let font = NSFont.systemFont(ofSize: fontSize)
     static let inset = NSSize(width: 8, height: 8)
 
     static func height(for text: String, width: CGFloat, maximumHeight: CGFloat) -> CGFloat {

@@ -45,16 +45,14 @@ struct CapsuleView: View {
     var body: some View {
         Group {
             if model.phase == .reviewing {
-                let expanded = model.reviewExpanded
                 surface
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(expanded ? EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12) : padding)
-                    .frame(width: expanded ? CapsuleHover.reviewWidth : position.panelSize.width,
-                           height: expanded ? nil : position.panelSize.height, alignment: position.alignment)
+                    .padding(12)
+                    .frame(width: CapsuleHover.reviewWidth, alignment: position.alignment)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                        if model.reviewExpanded { hover.recordReviewHeight(height) }
+                        if model.phase == .reviewing { hover.recordReviewHeight(height) }
                     }
-                    .transition(swap)
+                    .transition(.opacity)
             } else if isSide {
                 HStack(alignment: .center, spacing: 8) {
                     if position == .rightEdge { sideExtras }
@@ -361,50 +359,43 @@ struct CapsuleView: View {
 
     private var reviewCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "text.badge.checkmark").foregroundStyle(ScribWavePalette.mint)
-                Text(model.reviewExpanded ? L10n.tr("Review dictation") : L10n.tr("Dictation ready"))
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
+            Label(L10n.tr("Review dictation"), systemImage: "text.badge.checkmark")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Group {
+                if model.reviewExpanded {
+                    ReviewTextEditor(text: Binding(get: { model.dictationReview?.text ?? "" }, set: { model.dictationReview?.text = $0 }),
+                                     didFocus: model.setReviewEditorFocused, memorize: model.memorizeReviewSelection,
+                                     reportMenu: model.setReviewMenuTracking,
+                                     maximumHeight: hover.reviewEditorHeightLimit)
+                } else {
+                    Button(action: model.expandDictationReview) {
+                        Text(model.dictationReview?.text ?? "")
+                            .font(.system(size: ReviewEditorLayout.fontSize))
+                            .lineLimit(2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, ReviewEditorLayout.inset.width + 5)
+                            .padding(.vertical, ReviewEditorLayout.inset.height)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.tr("Review dictation"))
+                }
             }
-            if model.reviewExpanded {
-                ReviewTextEditor(text: Binding(get: { model.dictationReview?.text ?? "" }, set: { model.dictationReview?.text = $0 }),
-                                 didFocus: model.setReviewEditorFocused, memorize: model.memorizeReviewSelection,
-                                 reportMenu: model.setReviewMenuTracking,
-                                 maximumHeight: hover.reviewEditorHeightLimit)
-                    .background(.white.opacity(0.08), in: .rect(cornerRadius: 8))
-                Text(L10n.tr("Delivery waits while you edit. Leave the capsule to resume."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                HStack {
-                    Spacer()
-                    Button(L10n.tr("Copy")) { model.finishDictationReview(.copy) }
-                        .buttonStyle(ScribWavePrimaryButtonStyle())
-                        .disabled(model.dictationReview?.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false)
-                    Button(L10n.tr("Cancel")) { model.finishDictationReview(.cancel) }
-                        .buttonStyle(.bordered)
-                }
-            } else {
-                Button(action: model.expandDictationReview) {
-                    Text(model.dictationReview?.text ?? "")
-                        .font(.callout)
-                        .lineLimit(isSide ? 3 : 2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(7)
-                        .background(.white.opacity(0.08), in: .rect(cornerRadius: 8))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L10n.tr("Review dictation"))
-                HStack {
-                    Spacer()
-                    Button(L10n.tr("Copy")) { model.finishDictationReview(.copy) }.buttonStyle(.bordered)
-                    Button(L10n.tr("Cancel")) { model.finishDictationReview(.cancel) }.buttonStyle(.bordered)
-                }
+            .background(.white.opacity(0.08), in: .rect(cornerRadius: 8))
+            Text(L10n.tr("Delivery waits while you edit. Leave the capsule to resume."))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            HStack {
+                Spacer()
+                Button(L10n.tr("Copy")) { model.finishDictationReview(.copy) }
+                    .buttonStyle(.bordered)
+                    .disabled(model.dictationReview?.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false)
+                Button(L10n.tr("Cancel")) { model.finishDictationReview(.cancel) }
+                    .buttonStyle(.bordered)
             }
         }
         .padding(14)
-        .frame(width: model.reviewExpanded ? 560 : cardWidth, alignment: .leading)
+        .frame(width: CapsuleHover.reviewWidth - 24, alignment: .leading)
     }
 
     private func unpastedCard(_ text: String, guidance: String? = nil, needsAccessibility: Bool = false,

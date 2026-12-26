@@ -413,11 +413,10 @@ struct ScribWaveVisualTests {
         }
         for _ in 0..<100 where model.phase != .reviewing { await Task.yield() }
         try #require(model.phase == .reviewing)
-        model.expandDictationReview()
         let hover = CapsuleHover()
         hover.reviewEditorHeightLimit = 200
         let view = CapsuleView(model: model, hover: hover)
-        let bounds = CGRect(x: 0, y: 0, width: 600, height: 500)
+        let bounds = CGRect(x: 0, y: 0, width: CapsuleHover.reviewWidth, height: 500)
         let host = NSHostingView(rootView: view)
         let window = NSWindow(contentRect: bounds, styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
@@ -435,7 +434,15 @@ struct ScribWaveVisualTests {
             if let editor = view as? ReviewTextEditor.Editor { return editor }
             return view.subviews.lazy.compactMap { findEditor(in: $0) }.first
         }
+        let previewHeight = try layoutHeight()
+        if let path = ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] {
+            let output = URL(fileURLWithPath: path, isDirectory: true)
+            try export("relire-compact-coherent", size: CGSize(width: CapsuleHover.reviewWidth, height: ceil(previewHeight)),
+                       scheme: .dark, to: output) { view }
+        }
+        model.expandDictationReview()
         let twoHeight = try layoutHeight()
+        #expect(abs(twoHeight - previewHeight) < 12)
         let editor = try #require(findEditor(in: host))
         let addition = "\nTroisième ligne\nQuatrième ligne"
         let four = two + addition
@@ -458,9 +465,9 @@ struct ScribWaveVisualTests {
         if let path = ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] {
             let output = URL(fileURLWithPath: path, isDirectory: true)
             model.dictationReview?.text = two
-            try export("relire-deux-lignes", size: CGSize(width: 600, height: ceil(twoHeight)), scheme: .dark, to: output) { view }
+            try export("relire-deux-lignes", size: CGSize(width: CapsuleHover.reviewWidth, height: ceil(twoHeight)), scheme: .dark, to: output) { view }
             model.dictationReview?.text = four
-            try export("relire-quatre-lignes", size: CGSize(width: 600, height: ceil(fourHeight)), scheme: .dark, to: output) { view }
+            try export("relire-quatre-lignes", size: CGSize(width: CapsuleHover.reviewWidth, height: ceil(fourHeight)), scheme: .dark, to: output) { view }
         }
 
         model.finishDictationReview(.copy)

@@ -607,18 +607,33 @@ func pendingSendStaysCancellableThroughTheFinalPromptCheck(delay: Duration) asyn
 }
 
 
-@Test @MainActor func reviewPanelResizeKeepsTheBottomAnchorAndReachesBothFrames() {
-    let compact = CGRect(x: 500, y: 80, width: 440, height: 240)
-    let expanded = CGRect(x: 420, y: 80, width: 600, height: 270)
-    #expect(CapsuleController.reviewFrame(from: compact, to: expanded, progress: -1) == compact)
-    #expect(CapsuleController.reviewFrame(from: compact, to: expanded, progress: 1) == expanded)
-    let opening = CapsuleController.reviewFrame(from: compact, to: expanded, progress: 0.4)
-    let closing = CapsuleController.reviewFrame(from: expanded, to: compact, progress: 0.4)
-    for frame in [opening, closing] {
-        #expect(abs(frame.midX - compact.midX) < 0.001)
-        #expect(abs(frame.minY - compact.minY) < 0.001)
-        #expect(frame.width > compact.width && frame.width < expanded.width)
-        #expect(frame.height > compact.height && frame.height < expanded.height)
+@Test @MainActor func reviewResizeHoldsHoverUntilTheFinalGeometry() {
+    let hover = CapsuleHover()
+    hover.update(regions: [.surface: CGRect(x: 12, y: 12, width: 416, height: 170)])
+    hover.move(to: CGPoint(x: 100, y: 40))
+    #expect(hover.isHovering)
+    hover.freezesPointerForReviewResize = true
+    hover.update(regions: [.surface: CGRect(x: 12, y: 85, width: 416, height: 210)])
+    #expect(hover.isHovering)
+    hover.freezesPointerForReviewResize = false
+    hover.move(to: CGPoint(x: 100, y: 40))
+    #expect(!hover.isHovering)
+}
+
+@Test @MainActor func reviewPanelKeepsTheSameWidthAndAnchorWhenHeightChanges() {
+    for placement in CapsulePlacement.allCases {
+        let display = CGRect(x: 0, y: 0, width: 1100, height: 760)
+        let compact = CGSize(width: CapsuleHover.reviewWidth, height: 190)
+        let expanded = CGSize(width: CapsuleHover.reviewWidth, height: 245)
+        let a = CapsuleController.origin(atTop: false, placement: placement, size: compact,
+                                         frame: display, visibleFrame: display, safeTop: 0)
+        let b = CapsuleController.origin(atTop: false, placement: placement, size: expanded,
+                                         frame: display, visibleFrame: display, safeTop: 0)
+        #expect(a.x == b.x)
+        if placement.restsAtBottom {
+            #expect(a.y == b.y)
+        } else {
+            #expect(a.y + compact.height / 2 == b.y + expanded.height / 2)
+        }
     }
-    #expect(CapsuleController.reviewFrame(from: expanded, to: compact, progress: 2) == compact)
 }
