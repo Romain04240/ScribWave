@@ -12,10 +12,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Romain04240/ScribWave/releases/download/v0.1.0-beta.1-build3/ScribWave-0.1.0-build3-arm64.dmg"><strong>Télécharger ScribWave 0.1.0 bêta 1 · build 3 (.dmg)</strong></a> · <a href="https://github.com/Romain04240/ScribWave/releases/tag/v0.1.0-beta.1-build3">Nouveautés, ZIP et sources correspondantes</a>
+  <a href="https://github.com/Romain04240/ScribWave/releases/download/scribwave-v0.1.0/ScribWave-0.1.0-build4-arm64.zip"><strong>Télécharger ScribWave 0.1.0 (.zip)</strong></a> · <a href="https://github.com/Romain04240/ScribWave/releases/tag/scribwave-v0.1.0">Nouveautés, ZIP et sources correspondantes</a>
 </p>
 
-> **Première bêta publique, le 25 décembre 2026 (build 3, correctif de la capsule).** Mac Apple silicon, macOS 14 ou ultérieur. Signature Developer ID, notarisation Apple et empreintes SHA-256 vérifiées. Le canal bêta signé pointe vers le ZIP exact publié. Les Mac Intel ne sont pas encore qualifiés.
+> **ScribWave 0.1.0 est stable.** Mac Apple silicon, macOS 14 ou ultérieur. Signature Developer ID, notarisation Apple et empreintes SHA-256. Les installations bêta reçoivent la mise à jour stable dans ScribWave.
 
 ## Captures d’écran
 
@@ -42,7 +42,7 @@ Découvrez l’interface macOS native de la première bêta publique. Ces captur
 | **Migration** | Import local, sélectif et réversible de l’historique, du vocabulaire et des réglages compatibles de BetterWispr, sans remplacer l’espace original. |
 | **Aide et accessibilité** | Récupération du collage et centre d’aide intégré : 13 guides, raccourcis vers les rubriques et explications des autorisations. |
 
-Ouvrez le DMG et glissez ScribWave dans Applications. Si les droits macOS doivent être renouvelés, consultez **Aide → Aide au collage** dans ScribWave. C’est une bêta : conservez votre espace original et vos sauvegardes. Pour signaler un problème reproductible, utilisez du texte fictif.
+Décompressez le ZIP et déplacez ScribWave dans Applications. Si les droits macOS doivent être renouvelés, consultez **Aide → Aide au collage** dans ScribWave. Pour signaler un problème reproductible, utilisez du texte fictif.
 
 La distribution officielle est gratuite. La dictée locale ne requiert pas d’abonnement payant. [Confidentialité et services facultatifs](PRIVACY.md#confidentialité).
 
