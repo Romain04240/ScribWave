@@ -15,8 +15,9 @@ struct ReviewTextEditor: NSViewRepresentable {
         var reportMenu: ((Bool) -> Void)?
         private var menuObservers: [NSObjectProtocol] = []
 
-        deinit {
+        func stopObservingMenu() {
             menuObservers.forEach(NotificationCenter.default.removeObserver)
+            menuObservers.removeAll()
         }
 
         override func becomeFirstResponder() -> Bool {
@@ -49,7 +50,7 @@ struct ReviewTextEditor: NSViewRepresentable {
                 menu.addItem(.separator())
                 menu.addItem(item)
             }
-            menuObservers.forEach(NotificationCenter.default.removeObserver)
+            stopObservingMenu()
             let center = NotificationCenter.default
             menuObservers = [
                 center.addObserver(forName: NSMenu.didBeginTrackingNotification, object: menu, queue: .main) { [weak self] _ in
@@ -111,6 +112,15 @@ struct ReviewTextEditor: NSViewRepresentable {
         context.coordinator.parent = self
         configure(editor, context: context)
         if editor.string != text { editor.string = text }
+    }
+
+    static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
+        guard let editor = scroll.documentView as? Editor else { return }
+        editor.stopObservingMenu()
+        editor.delegate = nil
+        editor.reportFocus = nil
+        editor.memorize = nil
+        editor.reportMenu = nil
     }
 
     private func configure(_ editor: Editor, context: Context) {
