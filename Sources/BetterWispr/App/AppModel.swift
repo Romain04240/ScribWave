@@ -764,6 +764,7 @@ final class AppModel {
             microphoneKeyShortcutRetryPending = true
             if !isBusy, capturingRecorder == nil { registerShortcut() }
         }
+        if settings.usesInternalMicrophoneKey, !isBusy, capturingRecorder == nil { setMicrophoneKeyRemapped(true) }
         return true
     }
 
@@ -779,8 +780,13 @@ final class AppModel {
                               replacementShortcut: DictationShortcut? = nil) -> Bool {
         let abandonsPreference = recovering || disabling || (quitting && microphoneKeyRecoveryNeeded)
         do {
-            let clearedJournal = try microphoneKeyRemap.restore {
+            let clearedJournal = try microphoneKeyRemap.restore { verifiedPreviousMapping in
                 microphoneKeyRemapped = false
+                // A verified rollback after a forced restart can safely reapply the person's saved choice.
+                if recovering, verifiedPreviousMapping, settings.shortcut == .f5, settings.usesInternalMicrophoneKey {
+                    let saved = try store.load().settings
+                    if saved.shortcut == .f5, saved.usesInternalMicrophoneKey { return }
+                }
                 if abandonsPreference { try saveMicrophoneKeyPreference(false, replacementShortcut: replacementShortcut) }
             }
             microphoneKeyRemapped = false
@@ -2703,16 +2709,22 @@ final class AppModel {
         if !settings.sendsAfterPaste { holdBackReturn() }
         if startsServices { applyDockVisibility() }
         syncShiftShortcut()
-        do {
-            let registered = SMAppService.mainApp.status == .enabled
-            if settings.launchAtLogin != registered {
-                if settings.launchAtLogin { try SMAppService.mainApp.register() }
-                else { try SMAppService.mainApp.unregister() }
+        if startsServices {
+            do {
+                let registered = SMAppService.mainApp.status == .enabled
+                if settings.launchAtLogin != registered {
+                    if settings.launchAtLogin { try SMAppService.mainApp.register() }
+                    else { try SMAppService.mainApp.unregister() }
+                }
+            } catch {
+                settings.launchAtLogin = SMAppService.mainApp.status == .enabled
+                statusMessage = L10n.tr("Could not save settings: %@", String(error.localizedDescription))
             }
+        }
+        do {
             try persist()
             if !settings.saveHistory { deleteKeptAudio() }
         } catch {
-            settings.launchAtLogin = SMAppService.mainApp.status == .enabled
             statusMessage = L10n.tr("Could not save settings: %@", String(error.localizedDescription))
         }
         applyAppearance()

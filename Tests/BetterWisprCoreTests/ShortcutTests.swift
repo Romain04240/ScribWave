@@ -232,7 +232,7 @@ import Testing
         try #require(CreateEvent(nil, OSType(kEventClassKeyboard), UInt32(kind), 0, EventAttributes(kEventAttributeNone), &event) == noErr)
         let created = try #require(event)
         defer { ReleaseEvent(created) }
-        var hotKey = EventHotKeyID(signature: 0x42575350, id: 2)
+        var hotKey = EventHotKeyID(signature: ScribWaveIdentity.carbonShortcutSignature, id: 2)
         try #require(SetEventParameter(created, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
                                        MemoryLayout<EventHotKeyID>.size, &hotKey) == noErr)
         return cancel.handle(created)
@@ -260,7 +260,7 @@ import Testing
     try #require(CreateEvent(nil, OSType(kEventClassKeyboard), UInt32(kEventHotKeyPressed), 0, EventAttributes(kEventAttributeNone), &event) == noErr)
     let created = try #require(event)
     defer { ReleaseEvent(created) }
-    var hotKey = EventHotKeyID(signature: 0x42575350, id: 2)
+    var hotKey = EventHotKeyID(signature: ScribWaveIdentity.carbonShortcutSignature, id: 2)
     try #require(SetEventParameter(created, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
                                    MemoryLayout<EventHotKeyID>.size, &hotKey) == noErr)
     #expect(cancel.handle(created) == noErr)
@@ -287,7 +287,7 @@ import Testing
     cancel.onPress = { fired.append("cancel press") }
     cancel.onRelease = { fired.append("cancel release") }
 
-    func send(_ kind: Int, signature: OSType = 0x42575350, id: UInt32) throws -> [OSStatus] {
+    func send(_ kind: Int, signature: OSType = ScribWaveIdentity.carbonShortcutSignature, id: UInt32) throws -> [OSStatus] {
         var event: EventRef?
         try #require(CreateEvent(nil, OSType(kEventClassKeyboard), UInt32(kind), 0, EventAttributes(kEventAttributeNone), &event) == noErr)
         let created = try #require(event)

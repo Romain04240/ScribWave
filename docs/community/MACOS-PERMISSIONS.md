@@ -35,6 +35,19 @@ microphone request are kept in memory. The OS remains the authority.
 [Accessibility prompts](https://developer.apple.com/documentation/applicationservices/1459186-axisprocesstrustedwithoptions?language=objc) ·
 [Core Audio taps](https://developer.apple.com/documentation/CoreAudio/capturing-system-audio-with-core-audio-taps).
 
+## Keeping preferences across updates
+
+For a private replacement, ask ScribWave to quit normally and wait for it to
+exit before swapping the bundle. This lets ScribWave restore any temporary
+internal keyboard mapping. A recovery that verifies and restores the exact
+old mapping can reapply the saved choice after a forced restart. Manual
+disabling and recovery without that proof keep their existing safety behavior.
+
+Keep the installation path, bundle identifier, Developer ID and designated
+requirement stable. Preserve the existing ScribWave application support and
+preferences. macOS decides whether each authorization survives. Temporary
+per-app grants still expire under the system’s rules.
+
 ## Qualification when resources permit
 
 1. In a separate macOS test account, check the freshly launched ScribWave
@@ -75,3 +88,11 @@ macOS. Les suivants ouvrent le panneau correspondant. L’état est relu au
 retour dans l’app. L’audio système et l’enregistrement de l’écran restent
 distincts. La validation réelle attend un compte de test et deux builds dont
 l’identité de signature a été approuvée.
+
+
+Pour une mise à jour privée, quitter ScribWave normalement avant de remplacer
+le bundle. ScribWave restaure ainsi l’action d’origine de la touche micro
+et relit le choix enregistré au démarrage. Garder le dossier de données,
+les préférences, l’emplacement de l’app et son identité de signature.
+macOS décide de la durée des autorisations, notamment celles accordées
+temporairement à une autre app.
