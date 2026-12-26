@@ -215,6 +215,19 @@ func dictationMarksOnlyTemporaryLocalPastes(keepsCopy: Bool, isScreenSharing: Bo
 }
 
 @MainActor
+@Test func pasteCountMismatchIsDistinctFromMissingProofAndSuccess() async throws {
+    var posts = 0
+    let result = try await FocusedAppIntegration.issuePaste(into: { "Fixture editor" }) {
+        posts += 1
+        return nil
+    } verify: {
+        .characterCountMismatch
+    }
+    #expect(result == .pasteUnconfirmedCountMismatch)
+    #expect(posts == 1)
+}
+
+@MainActor
 @Test func pasteBoundaryRejectsStaleOrUnreadableEvidence() async throws {
     typealias Evidence = FocusedAppIntegration.PasteEvidence
     let text = "🌊abc"

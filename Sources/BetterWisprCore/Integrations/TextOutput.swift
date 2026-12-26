@@ -9,6 +9,8 @@ public enum OutputResult: Sendable, Equatable {
     case copiedForManualPaste
     case pasteNotAttempted
     case pasteUnconfirmed
+    /// The caret reached the expected insertion end, but the document count disagreed.
+    case pasteUnconfirmedCountMismatch
     case pasted(into: String)
     /// The new text was observed, with an inconsistent document-wide count.
     case pastedAtBoundary(into: String)
@@ -199,6 +201,7 @@ public struct FocusedAppIntegration: TextOutputIntegration {
         switch evidence {
         case .confirmed: return .pasted(into: name())
         case .confirmedAtBoundary: return .pastedAtBoundary(into: name())
+        case .characterCountMismatch: return .pasteUnconfirmedCountMismatch
         default: return .pasteUnconfirmed
         }
     }

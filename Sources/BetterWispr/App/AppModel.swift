@@ -1009,7 +1009,7 @@ final class AppModel {
             case .pasted(let name), .pastedAtBoundary(let name): return .replaced(in: name)
             case .copied, .copiedForManualPaste: return .copied
             case .pasteNotAttempted: return .pasteNotAttempted(replacement)
-            case .pasteUnconfirmed: return .pasteUnconfirmed(replacement)
+            case .pasteUnconfirmed, .pasteUnconfirmedCountMismatch: return .pasteUnconfirmed(replacement)
             }
         } catch {
             return .failed(error.localizedDescription)
@@ -1622,12 +1622,15 @@ final class AppModel {
                 case .pastedAtBoundary: "confirmedAtBoundary"
                 case .pasteNotAttempted: "notAttempted"
                 case .pasteUnconfirmed: "postedUnverified"
+                case .pasteUnconfirmedCountMismatch: "postedCountMismatch"
                 case .copiedForManualPaste, .copied: "copied"
                 case nil: "noAutomaticOutput"
                 }
                 Logger(subsystem: ScribWaveIdentity.bundleIdentifier, category: "DictationTiming").notice("Dictation output: outcome=\(outcome, privacy: .public) sinceStop=\(String(describing: recording.stoppedAt.duration(to: .now)), privacy: .public)")
                 guard self.generation == token else { return }
-                if result == .pasteUnconfirmed || result == .pasteNotAttempted {
+                if result == .pasteUnconfirmedCountMismatch {
+                    keepDictationForSilentPasteRecovery(delivered)
+                } else if result == .pasteUnconfirmed || result == .pasteNotAttempted {
                     self.showPasteRecovery(delivered, commandPosted: result == .pasteUnconfirmed,
                                            needsAccessibility: !AXIsProcessTrusted())
                 } else if result == .copiedForManualPaste {
@@ -1673,7 +1676,7 @@ final class AppModel {
                         self.phase = .idle
                     case .copied: self.present(.completed(L10n.tr("Copied to clipboard")), for: 1.6)
                     case nil: self.present(.completed(L10n.tr("Transcript ready")), for: 1.6)
-                    case .copiedForManualPaste, .pasteNotAttempted, .pasteUnconfirmed: break
+                    case .copiedForManualPaste, .pasteNotAttempted, .pasteUnconfirmed, .pasteUnconfirmedCountMismatch: break
                     }
                 }
                 if let persistenceWarning { self.statusMessage = L10n.tr("History could not be saved: %@", String(persistenceWarning)) }
@@ -3056,6 +3059,14 @@ final class AppModel {
     private func abandon(_ failure: DictationFailure) {
         discardRecording()
         fail(failure)
+    }
+
+    /// The cursor moved as expected, but that is insufficient to confirm insertion or send anything.
+    func keepDictationForSilentPasteRecovery(_ text: String) {
+        pasteRecoveryCopies.append(text)
+        continuesIn = nil
+        statusMessage = ""
+        phase = .idle
     }
 
     func showPasteRecovery(_ text: String, commandPosted: Bool, needsAccessibility: Bool) {
