@@ -173,9 +173,14 @@ public final class AudioRecorder {
             input.framePosition = start
             while input.framePosition < end {
                 try Task.checkCancellation()
-                let count = AVAudioFrameCount(min(end - input.framePosition, Int64(buffer.frameCapacity)))
+                let position = input.framePosition
+                let count = AVAudioFrameCount(min(end - position, Int64(buffer.frameCapacity)))
                 try input.read(into: buffer, frameCount: count)
-                guard buffer.frameLength == count else { throw SpeechError.audioUnavailable }
+                let frames = buffer.frameLength
+                // Core Audio can return a short block before EOF after an unaligned seek.
+                guard frames > 0, frames <= count, input.framePosition == position + Int64(frames) else {
+                    throw SpeechError.audioUnavailable
+                }
                 try output.write(from: buffer)
             }
             return destination

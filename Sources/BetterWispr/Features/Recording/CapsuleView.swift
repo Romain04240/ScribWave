@@ -29,7 +29,8 @@ struct CapsuleView: View {
         }
     }
     private var surfaceRadius: CGFloat {
-        if model.phase != .idle { 24 } else if failure == nil, meetingPrompt != nil { 26 } else if showsCard { 22 } else { 18 }
+        if isRecording && !isSide && !model.isDictationPaused { return 14 }
+        return if model.phase != .idle { 24 } else if failure == nil, meetingPrompt != nil { 26 } else if showsCard { 22 } else { 18 }
     }
     private var showsToolbar: Bool { !showsCard && !model.isBusy && !isMeetingCapturing && hover.isHovering }
     private var spring: Animation? { reduceMotion ? nil : .spring(duration: 0.26, bounce: 0) }
@@ -222,7 +223,8 @@ struct CapsuleView: View {
         }
         .background {
             if !showsToolbar {
-                CapsuleGlass(cornerRadius: surfaceRadius, followsCountdown: showsCard && model.cardCountdown != nil)
+                CapsuleGlass(cornerRadius: surfaceRadius, followsCountdown: showsCard && model.cardCountdown != nil,
+                             recordingAccent: isRecording && !model.isDictationPaused)
             }
         }
         .overlay {
@@ -851,9 +853,9 @@ struct CapsuleView: View {
                         .accessibilityLabel(L10n.tr("Cancel dictation"))
                         Button(action: model.toggleRecording) {
                             Image(systemName: "checkmark")
-                                .foregroundStyle(.black.opacity(isRecording ? 1 : 0.45))
+                                .foregroundStyle(ScribWavePalette.ink.opacity(isRecording ? 1 : 0.45))
                                 .frame(width: 20, height: 20)
-                                .background(.white.opacity(isRecording ? 1 : 0.25), in: Circle())
+                                .background(isRecording ? ScribWavePalette.mint : .white.opacity(0.25), in: Circle())
                                 .frame(width: 30, height: 30)
                                 .contentShape(Circle())
                         }
@@ -883,8 +885,8 @@ struct CapsuleView: View {
         return Button(action: model.toggleDictationPause) {
             Image(systemName: paused ? "play.fill" : "pause.fill")
                 .frame(width: size, height: size)
-                .foregroundStyle(paused ? ScribWavePalette.mint : .white)
-                .background(.white.opacity(paused ? 0.18 : 0.09), in: Circle())
+                .foregroundStyle(ScribWavePalette.mint)
+                .background(ScribWavePalette.mint.opacity(paused ? 0.18 : 0.10), in: Circle())
                 .contentShape(Circle())
         }
         .disabled(model.isResumingDictation)
@@ -944,9 +946,9 @@ struct CapsuleView: View {
             if !model.isHeldSession {
                 Button(action: model.toggleRecording) {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(.black.opacity(isRecording ? 1 : 0.45))
+                        .foregroundStyle(ScribWavePalette.ink.opacity(isRecording ? 1 : 0.45))
                         .frame(width: 18, height: 18)
-                        .background(.white.opacity(isRecording ? 1 : 0.25), in: Circle())
+                        .background(isRecording ? ScribWavePalette.mint : .white.opacity(0.25), in: Circle())
                         .frame(width: 24, height: 24)
                         .contentShape(Circle())
                 }
@@ -1211,7 +1213,9 @@ private struct CapsuleWaveform: View {
     var vertical = false
 
     var body: some View {
-        Waveform(mode: mode, animated: animated, count: count, vertical: vertical)
+        Waveform(mode: mode, animated: animated,
+                 color: !isNotetaking && model.phase == .recording ? ScribWavePalette.mint : .white,
+                 count: count, vertical: vertical)
     }
 
     private var mode: Waveform.Mode {
@@ -1470,6 +1474,7 @@ private struct CapsuleCountdown: View {
 private struct CapsuleGlass: View {
     var cornerRadius: CGFloat
     var followsCountdown = false
+    var recordingAccent = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -1484,13 +1489,17 @@ private struct CapsuleGlass: View {
     private func glass(_ shape: some InsettableShape) -> some View {
         Group {
             if reduceTransparency {
-                shape.fill(Color(white: 0.09))
+                shape.fill(recordingAccent ? ScribWavePalette.ink : Color(white: 0.09))
             } else {
                 shape.fill(.ultraThinMaterial)
-                    .overlay { shape.fill(.black.opacity(0.45)) }
+                    .overlay { shape.fill(recordingAccent ? ScribWavePalette.ink.opacity(0.82) : .black.opacity(0.45)) }
             }
         }
-        .overlay { shape.strokeBorder(.white.opacity(contrast == .increased ? 0.6 : 0.16), lineWidth: 1) }
+        .overlay {
+            let rim = recordingAccent ? ScribWavePalette.mint : .white
+            shape.strokeBorder(rim.opacity(contrast == .increased ? 0.75 : (recordingAccent ? 0.55 : 0.16)),
+                               lineWidth: 1)
+        }
         .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
         .allowsHitTesting(false)
     }

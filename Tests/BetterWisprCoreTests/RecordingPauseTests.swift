@@ -186,3 +186,38 @@ private final class FixturePausedSpeechProvider: SpeechProvider {
     #expect(speech.recognizedSamples == [0.1, 0.2, 0.2])
     #expect(model.partialTranscript == "Friday at eleven. Bring the file.")
 }
+
+@Test func editedDictationAcceptsShortCoreAudioReadsFromAnUnaligned48kHzFrame() async throws {
+    let source = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".caf")
+    defer { try? FileManager.default.removeItem(at: source) }
+    let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+    let frames: Int64 = 570_224
+    let boundary: Int64 = 287_441
+    do {
+        let writer = try AVAudioFile(forWriting: source, settings: format.settings,
+                                     commonFormat: .pcmFormatFloat32, interleaved: false)
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_800))
+        let channel = try #require(buffer.floatChannelData?[0])
+        var written: Int64 = 0
+        while written < frames {
+            buffer.frameLength = AVAudioFrameCount(min(frames - written, Int64(buffer.frameCapacity)))
+            for index in 0..<Int(buffer.frameLength) {
+                channel[index] = written + Int64(index) < boundary ? 0.1 : 0.2
+            }
+            try writer.write(from: buffer)
+            written += Int64(buffer.frameLength)
+        }
+    }
+
+    let result = try await AudioRecorder.copyAudio(source, from: boundary)
+    let suffix = try #require(result)
+    defer { try? FileManager.default.removeItem(at: suffix) }
+    let file = try AVAudioFile(forReading: suffix)
+    #expect(file.length == frames - boundary)
+    let frame = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 1))
+    try file.read(into: frame)
+    #expect(frame.floatChannelData?[0][0] == 0.2)
+    file.framePosition = file.length - 1
+    try file.read(into: frame)
+    #expect(frame.floatChannelData?[0][0] == 0.2)
+}

@@ -385,6 +385,22 @@ struct ScribWaveVisualTests {
         }
     }
 
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] != nil))
+    func renderBrandedRecordingCapsule() throws {
+        _ = NSApplication.shared
+        let fixture = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: fixture) }
+        let model = AppModel(store: LocalStore(directory: fixture), startsServices: false)
+        model.settings.capsulePlacement = .bottomCenter
+        model.phase = .recording
+        model.voiceLevels = VoiceLevels(values: [0.2, 0.6, 0.9, 0.5, 0.3])
+        let path = try #require(ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"])
+        let output = URL(fileURLWithPath: path, isDirectory: true)
+        try export("capsule-enregistrement", size: CapsulePlacement.bottomCenter.panelSize, scheme: .dark, to: output) {
+            CapsuleView(model: model, hover: CapsuleHover())
+        }
+    }
+
     @Test func nativeTranscriptCapsuleKeepsItsTypographyAndScrolls() async throws {
         _ = NSApplication.shared
         let fixture = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
