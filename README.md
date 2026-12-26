@@ -13,10 +13,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Romain04240/ScribWave/releases/download/v0.1.0-beta.1-build3/ScribWave-0.1.0-build3-arm64.dmg"><strong>Download ScribWave 0.1.0 beta 1 · build 3 (.dmg)</strong></a> · <a href="https://github.com/Romain04240/ScribWave/releases/tag/v0.1.0-beta.1-build3">Release notes, ZIP and Corresponding Source</a>
+  <a href="https://github.com/Romain04240/ScribWave/releases/download/scribwave-v0.1.0/ScribWave-0.1.0-build4-arm64.zip"><strong>Download ScribWave 0.1.0 (.zip)</strong></a> · <a href="https://github.com/Romain04240/ScribWave/releases/tag/scribwave-v0.1.0">Release notes, ZIP and Corresponding Source</a>
 </p>
 
-> **First public beta — December 25, 2026 (build 3, capsule correction).** Apple silicon Macs, macOS 14 or later. Signed with Developer ID, notarized by Apple, and distributed with verified SHA-256 checksums. The beta update feed is signed and points to the exact published ZIP. Intel is not yet qualified.
+> **ScribWave 0.1.0 is stable.** Apple silicon Macs, macOS 14 or later. Signed with Developer ID, notarized by Apple, and distributed with SHA-256 checksums. Existing beta installations receive the stable update through ScribWave.
 
 ## Screenshots
 
@@ -43,7 +43,7 @@ A look at ScribWave’s native macOS interface in the first public beta. These a
 | **Migration** | Selective, reversible local import of compatible BetterWispr history, vocabulary and settings; the original workspace is not replaced. |
 | **Help and accessibility** | Contextual paste recovery and a built-in help center with 13 feature guides, shortcuts and permission guidance. |
 
-Open the DMG and drag ScribWave to Applications. If macOS permission needs to be renewed, see **Help → Paste help** inside ScribWave. This is a beta: keep your existing workspace and backups, and report reproducible problems using fictitious text.
+Unzip the download and move ScribWave to Applications. If macOS permission needs to be renewed, see **Help → Paste help** inside ScribWave. When reporting reproducible problems, use fictitious text.
 
 The official distribution is free of charge. Local dictation does not require a paid subscription. [Privacy and optional services](PRIVACY.md).
 
