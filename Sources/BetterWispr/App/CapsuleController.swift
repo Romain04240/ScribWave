@@ -25,7 +25,7 @@ final class CapsuleHover {
 
     func clearTranscriptHeight() { transcriptPanelHeight = nil }
 
-    enum Target: Hashable { case surface, microphone, notetaker, meetingNotes, dictation, translationLanguages, draftEditor }
+    enum Target: Hashable { case surface, microphone, notetaker, meetingNotes, dictation, translationLanguages, draftEditor, livePreview }
 
     private(set) var isHovering = false
     private(set) var target: Target?
@@ -37,6 +37,7 @@ final class CapsuleHover {
     /// Where the pill sat in the last layout, so a placement change can hold it still while the panel moves.
     var surface: CGRect? { regions[.surface] }
     var draftEditor: CGRect? { regions[.draftEditor] }
+    var livePreview: CGRect? { regions[.livePreview] }
 
     func update(regions: [Target: CGRect]) {
         self.regions = regions
@@ -257,6 +258,13 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         panel.acceptsLanguageNavigation = false
         if restoreKeyWindow, previousKeyWindow?.isVisible == true { previousKeyWindow?.makeKey() }
         previousKeyWindow = nil
+        // Resume retains the same panel and geometry. If AppKit has already handed off
+        // the key window, put the non-key panel back in this display transaction.
+        if model.phase == .recording, !model.isDictationPaused, model.showsCapsule, !panel.isKeyWindow {
+            waitingToShowAfterKeyboardRelease = false
+            show()
+            return
+        }
         // Leave the panel out of the window list until AppKit has handed back keyboard focus.
         DispatchQueue.main.async { [weak self] in
             guard let self, self.waitingToShowAfterKeyboardRelease else { return }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import AppKit
 @preconcurrency import AVFoundation
 import CoreAudio
 import SwiftUI
@@ -170,6 +171,26 @@ private final class FixturePausedSpeechProvider: SpeechProvider {
 
     try await waitUntil { model.pausedDraft != nil }
     #expect(model.pausedDraft?.text == "Mardi à 10 heures.")
+    _ = NSApplication.shared
+    model.settings.capsulePlacement = .bottomCenter
+    let hover = CapsuleHover()
+    let bounds = CGRect(origin: .zero, size: CapsulePlacement.bottomCenter.panelSize)
+    let host = NSHostingView(rootView: CapsuleView(model: model, hover: hover))
+    let panel = RecordingPanel(contentRect: bounds, styleMask: [.borderless, .nonactivatingPanel],
+                               backing: .buffered, defer: false)
+    panel.isReleasedWhenClosed = false
+    panel.alphaValue = 0
+    panel.contentView = host
+    panel.orderBack(nil)
+    defer { panel.close() }
+
+    try await waitUntil {
+        host.layoutSubtreeIfNeeded()
+        return hover.draftEditor != nil && hover.surface != nil
+    }
+    let pausedBubble = try #require(hover.draftEditor)
+    let pausedBar = try #require(hover.surface)
+
     #expect(!model.showsTranscriptCapsule)
     if let path = ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] {
         let output = URL(fileURLWithPath: path, isDirectory: true)
@@ -184,6 +205,15 @@ private final class FixturePausedSpeechProvider: SpeechProvider {
     model.toggleDictationPause()
     try await waitUntil { !model.isDictationPaused }
     #expect(model.liveTranscript.confirmed == "Vendredi à 11 heures.\n")
+    try await waitUntil {
+        host.layoutSubtreeIfNeeded()
+        return hover.livePreview != nil
+    }
+    #expect(hover.livePreview == pausedBubble)
+    #expect(hover.draftEditor == nil)
+    #expect(hover.surface?.midX == pausedBar.midX)
+    #expect(hover.surface?.maxY == pausedBar.maxY)
+
     #expect(!model.showsTranscriptCapsule)
     if let path = ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] {
         let output = URL(fileURLWithPath: path, isDirectory: true)

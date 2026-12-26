@@ -285,7 +285,7 @@ struct CapsuleView: View {
             case .transcribing: model.statusMessage.isEmpty ? L10n.tr("Transcribing…") : model.statusMessage
             default: L10n.tr("Starting microphone…")
             }
-        case .surface, .translationLanguages, .draftEditor: ""
+        case .surface, .translationLanguages, .draftEditor, .livePreview: ""
         }
     }
 
@@ -353,23 +353,41 @@ struct CapsuleView: View {
     }
 
     @ViewBuilder private var transcriptBubble: some View {
-        if !model.showsTranslationLanguages {
-            if model.showsPausedEditor || model.phase == .reviewing {
-                compactDictationEditor
-            } else if model.isBusy, !model.liveTranscript.isEmpty {
-                livePreview
+        let showsEditor = model.showsPausedEditor || model.phase == .reviewing
+        if !model.showsTranslationLanguages, showsEditor || (model.isBusy && !model.liveTranscript.isEmpty) {
+            let reviewing = model.phase == .reviewing
+            let layout = reviewing ? hover.reviewLayout : nil
+            let countdown = reviewing ? model.cardCountdown : nil
+            Group {
+                if showsEditor {
+                    compactDictationEditor(reviewing: reviewing)
+                        .transition(.identity)
+                } else {
+                    livePreview
+                        .transition(.identity)
+                }
             }
+            .frame(width: layout?.textWidth ?? (isSide ? 88 : 376),
+                   height: layout?.viewportHeight ?? TranscriptTextLayout.compactViewportHeight)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 2)
+            .background { CapsuleGlass(cornerRadius: 14, followsCountdown: countdown != nil) }
+            .overlay {
+                if let countdown {
+                    CapsuleCountdown(countdown: countdown, cornerRadius: 14)
+                        .allowsHitTesting(false)
+                }
+            }
+            .capsuleRegion(showsEditor ? .draftEditor : .livePreview)
+            .allowsHitTesting(showsEditor)
         }
     }
 
-    private var compactDictationEditor: some View {
-        let reviewing = model.phase == .reviewing
+    private func compactDictationEditor(reviewing: Bool) -> some View {
         let editable = reviewing ? model.reviewExpanded : model.pausedDraft != nil && !model.isResumingDictation
         let binding = reviewing
             ? Binding(get: { model.dictationReview?.text ?? "" }, set: model.editDictationReview)
             : Binding(get: { model.pausedDraft?.text ?? "" }, set: model.editPausedDraft)
-        let countdown = reviewing ? model.cardCountdown : nil
-        let layout = reviewing ? hover.reviewLayout : nil
         return Group {
             if !reviewing, model.pausedDraft == nil {
                 Text(model.pausedDraftMessage)
@@ -393,18 +411,6 @@ struct CapsuleView: View {
                     }
             }
         }
-        .frame(width: layout?.textWidth ?? (isSide ? 88 : 376),
-               height: layout?.viewportHeight ?? TranscriptTextLayout.compactViewportHeight)
-        .padding(.horizontal, 4)
-        .padding(.vertical, 2)
-        .background { CapsuleGlass(cornerRadius: 14, followsCountdown: countdown != nil) }
-        .overlay {
-            if let countdown {
-                CapsuleCountdown(countdown: countdown, cornerRadius: 14)
-                    .allowsHitTesting(false)
-            }
-        }
-        .capsuleRegion(.draftEditor)
     }
 
     private var reviewPill: some View {
@@ -818,12 +824,8 @@ struct CapsuleView: View {
             .truncationMode(.head)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(width: isSide ? 72 : 360, height: TranscriptTextLayout.compactViewportHeight - 12, alignment: .leading)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background { CapsuleGlass(cornerRadius: 14) }
-            .allowsHitTesting(false)
-            .transition(swap)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 8)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.tr("Live preview"))
             .accessibilityValue(live.confirmed + separator + live.hypothesis)

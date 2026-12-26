@@ -1254,13 +1254,15 @@ final class AppModel {
                 self.live?.resumeBuffering(afterEditedPrefix: self.pausedEdit?.endFrame)
                 try await self.recorder.resume()
                 guard self.generation == token else { return }
+                if let edit = self.pausedEdit {
+                    self.liveTranscript = edit.preview(appending: self.live?.transcript ?? LiveTranscript())
+                } else if self.liveTranscript.isEmpty, let draft = self.pausedDraft {
+                    self.liveTranscript = LiveTranscript(confirmed: draft.text)
+                }
                 self.isResumingDictation = false
                 self.isDictationPaused = false
                 self.pausedDraft = nil
                 self.statusMessage = self.listeningStatus
-                if let edit = self.pausedEdit {
-                    self.liveTranscript = edit.preview(appending: self.live?.transcript ?? LiveTranscript())
-                }
                 self.startLivePreview(self.live, model: self.selectedModel, token: token)
                 self.onPresentationChange?()
             } catch {
