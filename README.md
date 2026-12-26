@@ -18,9 +18,21 @@
 
 > **ScribWave 0.1.0 is stable.** Apple silicon Macs, macOS 14 or later. Signed with Developer ID, notarized by Apple, and distributed with SHA-256 checksums. Existing beta installations receive the stable update through ScribWave.
 
-## Screenshots
+## Pause, edit and resume in the capsule
 
-A look at ScribWave’s native macOS interface in the first public beta. These app-view captures use a demonstration workspace; no personal dictations are shown.
+Pause to revise the draft, resume speaking in the same capsule, then review what will be inserted. The review bubble expands to show longer text. After editing the final text, choose **Insert** or **Copy**.
+
+| Pause and edit | Resume dictation |
+| --- | --- |
+| <img src="docs/community/identity/gallery/stable-0.1.0/pause-en.png" alt="Pause and edit" width="100%"> | <img src="docs/community/identity/gallery/stable-0.1.0/resume-en.png" alt="Resume dictation" width="100%"> |
+
+<p align="center">
+  <img src="docs/community/identity/gallery/stable-0.1.0/review-en.png" width="760" alt="Review with explicit insertion">
+</p>
+
+## App overview
+
+The first public beta introduced the setup, migration and help screens below. The capsule above shows the stable release. All captures use demonstration content.
 
 <p align="center">
   <img src="docs/community/identity/gallery/onboarding.png" width="760" alt="ScribWave’s welcome screen introducing local dictation">
