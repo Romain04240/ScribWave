@@ -385,6 +385,88 @@ struct ScribWaveVisualTests {
         }
     }
 
+    @Test func reviewEditorMeasuresVisualLinesAndCapsOverflow() {
+        let two = "Première ligne\nDeuxième ligne"
+        let four = two + "\nTroisième ligne\nQuatrième ligne"
+        let measure: (String) -> CGFloat = { ReviewEditorLayout.height(for: $0, width: 532, maximumHeight: 360) }
+        #expect(measure("") >= ReviewEditorLayout.minimumHeight)
+        #expect(measure(two) > measure("Première ligne"))
+        #expect(measure(four) > measure(two))
+        #expect(measure(two + "\n") > measure(two))
+        let wrapped = String(repeating: "Une phrase qui revient à la ligne. ", count: 7)
+        #expect(measure(wrapped) > measure("Une phrase courte."))
+        let long = (1...80).map { "Ligne \($0)" }.joined(separator: "\n")
+        #expect(measure(long) == 360)
+    }
+
+    @Test func nativeReviewCapsuleGrowsAndShrinksWithEdits() async throws {
+        _ = NSApplication.shared
+        let fixture = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: fixture) }
+        let model = AppModel(store: LocalStore(directory: fixture), startsServices: false)
+        let two = "Première ligne\nDeuxième ligne"
+        let transcript = Transcript(text: two, rawText: two, duration: 2, modelName: "Fixture", language: "fr")
+        let review = Task { await model.awaitDictationReview(transcript, seconds: 5, saveHistory: false) }
+        defer {
+            model.finishDictationReview(.cancel)
+            review.cancel()
+        }
+        for _ in 0..<100 where model.phase != .reviewing { await Task.yield() }
+        try #require(model.phase == .reviewing)
+        model.expandDictationReview()
+        let hover = CapsuleHover()
+        hover.reviewEditorHeightLimit = 200
+        let view = CapsuleView(model: model, hover: hover)
+        let bounds = CGRect(x: 0, y: 0, width: 600, height: 500)
+        let host = NSHostingView(rootView: view)
+        let window = NSWindow(contentRect: bounds, styleMask: [.borderless], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        defer { window.close() }
+
+        func layoutHeight() throws -> CGFloat {
+            for _ in 0..<5 {
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
+                host.layoutSubtreeIfNeeded()
+            }
+            return try #require(hover.reviewPanelHeight)
+        }
+        func findEditor(in view: NSView) -> ReviewTextEditor.Editor? {
+            if let editor = view as? ReviewTextEditor.Editor { return editor }
+            return view.subviews.lazy.compactMap { findEditor(in: $0) }.first
+        }
+        let twoHeight = try layoutHeight()
+        let editor = try #require(findEditor(in: host))
+        let addition = "\nTroisième ligne\nQuatrième ligne"
+        let four = two + addition
+        editor.insertText(addition, replacementRange: NSRange(location: (two as NSString).length, length: 0))
+        #expect(model.dictationReview?.text == four)
+        let fourHeight = try layoutHeight()
+        #expect(fourHeight > twoHeight)
+        #expect(findEditor(in: host) === editor)
+
+        editor.insertText("", replacementRange: NSRange(location: (two as NSString).length,
+                                                         length: (addition as NSString).length))
+        #expect(model.dictationReview?.text == two)
+        #expect(try layoutHeight() == twoHeight)
+
+        model.dictationReview?.text = Array(repeating: two, count: 30).joined(separator: "\n")
+        let cappedHeight = try layoutHeight()
+        #expect(cappedHeight > fourHeight)
+        #expect(cappedHeight < 380)
+
+        if let path = ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] {
+            let output = URL(fileURLWithPath: path, isDirectory: true)
+            model.dictationReview?.text = two
+            try export("relire-deux-lignes", size: CGSize(width: 600, height: ceil(twoHeight)), scheme: .dark, to: output) { view }
+            model.dictationReview?.text = four
+            try export("relire-quatre-lignes", size: CGSize(width: 600, height: ceil(fourHeight)), scheme: .dark, to: output) { view }
+        }
+
+        model.finishDictationReview(.copy)
+        #expect(await review.value.action == .copy)
+    }
+
     private func isClosed(_ path: Path) -> Bool {
         var closed = false
         path.forEach { if case .closeSubpath = $0 { closed = true } }

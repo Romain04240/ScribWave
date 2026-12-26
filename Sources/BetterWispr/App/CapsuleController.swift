@@ -11,6 +11,20 @@ private final class RecordingPanel: NSPanel {
 
 @MainActor @Observable
 final class CapsuleHover {
+    static let reviewWidth: CGFloat = 600
+    var reviewEditorHeightLimit: CGFloat = 360
+    @ObservationIgnored private(set) var reviewPanelHeight: CGFloat?
+    @ObservationIgnored var onReviewHeightChange: (() -> Void)?
+
+    func recordReviewHeight(_ height: CGFloat) {
+        let height = ceil(height)
+        guard height > 0, height != reviewPanelHeight else { return }
+        reviewPanelHeight = height
+        onReviewHeightChange?()
+    }
+
+    func clearReviewHeight() { reviewPanelHeight = nil }
+
     enum Target: Hashable { case surface, microphone, notetaker, meetingNotes, dictation, translationLanguages }
 
     private(set) var isHovering = false
@@ -153,6 +167,13 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         panel.acceptsMouseMovedEvents = true
         panel.isReleasedWhenClosed = false
         panel.contentView = content
+        hover.onReviewHeightChange = { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, self.model.reviewExpanded, self.panel.isVisible else { return }
+                self.reposition(animated: false)
+                self.content.trackPointer()
+            }
+        }
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(focusChanged),
@@ -264,13 +285,26 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         let holdsPill = animated && previous != placement
         // Read the pill's place on screen before the panel changes size, or the reading uses the new height.
         let resting = holdsPill ? pillOnScreen() : nil
-        let size = model.reviewExpanded ? CGSize(width: 600, height: 380) : placement.panelSize
+        guard let screen = restingScreen() else { return }
+        let visible = screen.visibleFrame
+        let size: CGSize
+        if model.reviewExpanded {
+            // Reserve room for the review controls and the screen edge margins.
+            let heightLimit = max(ReviewEditorLayout.minimumHeight, visible.height - 160)
+            if hover.reviewEditorHeightLimit != heightLimit { hover.reviewEditorHeightLimit = heightLimit }
+            let height = min(hover.reviewPanelHeight ?? 240, visible.height - 24)
+            size = CGSize(width: CapsuleHover.reviewWidth, height: height)
+        } else {
+            hover.clearReviewHeight()
+            size = placement.panelSize
+        }
         if panel.frame.size != size {
             panel.setFrame(NSRect(origin: panel.frame.origin, size: size), display: false)
             // Lay the new capsule out now, so the pill it will show is known before the panel moves.
             content.layoutSubtreeIfNeeded()
         }
-        guard let origin = restingOrigin() else { return }
+        let origin = Self.origin(atTop: model.showsCapsuleAtTop, placement: placement, size: size,
+                                 frame: screen.frame, visibleFrame: visible, safeTop: screen.safeAreaInsets.top)
         placementShown = placement
         if let resting, let pill = laidOutPillSize() {
             holdPill(at: resting.center, size: pill)
@@ -279,16 +313,13 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     }
 
     /// The panel origin on the screen showing the call, else the frontmost app's window, else the pointer.
-    private func restingOrigin() -> CGPoint? {
+    private func restingScreen() -> NSScreen? {
         let screens = NSScreen.screens
-        guard let screen = model.meetingPrompt.flatMap({ meeting in
+        return model.meetingPrompt.flatMap({ meeting in
             Self.screenIndex(showing: MeetingPlatform.windowBounds(of: meeting.appID), in: screens.map(\.frame)).map { screens[$0] }
         }) ?? Self.screenIndex(showing: Self.frontmostWindows(excluding: panel.windowNumber), in: screens.map(\.frame)).map({ screens[$0] })
             ?? screens.first(where: { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) })
             ?? NSScreen.main
-        else { return nil }
-        return Self.origin(atTop: model.showsCapsuleAtTop, placement: placement, size: panel.frame.size, frame: screen.frame,
-                           visibleFrame: screen.visibleFrame, safeTop: screen.safeAreaInsets.top)
     }
 
     /// The pill's centre on screen and its size in the layout the panel shows right now.

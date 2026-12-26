@@ -46,8 +46,12 @@ struct CapsuleView: View {
         Group {
             if model.reviewExpanded {
                 surface
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(12)
-                    .frame(width: 600, height: 380, alignment: position.alignment)
+                    .frame(width: CapsuleHover.reviewWidth, alignment: position.alignment)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        hover.recordReviewHeight(height)
+                    }
             } else if isSide {
                 HStack(alignment: .center, spacing: 8) {
                     if position == .rightEdge { sideExtras }
@@ -364,9 +368,9 @@ struct CapsuleView: View {
             if model.reviewExpanded {
                 ReviewTextEditor(text: Binding(get: { model.dictationReview?.text ?? "" }, set: { model.dictationReview?.text = $0 }),
                                  didFocus: model.setReviewEditorFocused, memorize: model.memorizeReviewSelection,
-                                 reportMenu: model.setReviewMenuTracking)
+                                 reportMenu: model.setReviewMenuTracking,
+                                 maximumHeight: hover.reviewEditorHeightLimit)
                     .background(.white.opacity(0.08), in: .rect(cornerRadius: 8))
-                    .frame(height: 200)
                 Text(L10n.tr("Delivery waits while you edit. Leave the capsule to resume."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
