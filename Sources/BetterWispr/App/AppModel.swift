@@ -417,6 +417,9 @@ final class AppModel {
     var failure: DictationFailure? { if case .failed(let failure) = phase { failure } else { nil } }
     var unpasted: String? { if case .unpasted(let text) = phase { text } else { nil } }
     var unverifiedPaste: String? { if case .pasteUnverified(let text) = phase { text } else { nil } }
+    var showsTranscriptCapsule: Bool {
+        phase == .reviewing || unverifiedPaste != nil || unpasted != nil || failure?.clipboardText != nil
+    }
     var hasTimedPasteRecovery: Bool {
         cardCountdown != nil && (unverifiedPaste != nil || unpasted != nil || failure?.clipboardText != nil)
     }

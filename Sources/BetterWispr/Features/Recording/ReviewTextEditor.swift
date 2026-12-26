@@ -3,25 +3,10 @@ import BetterWisprCore
 import SwiftUI
 
 @MainActor
-enum ReviewEditorLayout {
-    static let minimumHeight: CGFloat = 36
-    static let fontSize: CGFloat = 16
-    static let font = NSFont.systemFont(ofSize: fontSize)
-    static let inset = NSSize(width: 8, height: 8)
-
-    static func height(for text: String, width: CGFloat, maximumHeight: CGFloat) -> CGFloat {
-        let storage = NSTextStorage(string: text, attributes: [.font: font])
-        let manager = NSLayoutManager()
-        let container = NSTextContainer(size: NSSize(
-            width: max(1, width - inset.width * 2), height: CGFloat.greatestFiniteMagnitude
-        ))
-        manager.addTextContainer(container)
-        storage.addLayoutManager(manager)
-        manager.ensureLayout(for: container)
-        // The extra fragment is the empty line after a trailing Return.
-        let bottom = max(manager.usedRect(for: container).maxY, manager.extraLineFragmentRect.maxY)
-        return min(maximumHeight, max(minimumHeight, ceil(bottom + inset.height * 2)))
-    }
+enum TranscriptTextLayout {
+    static let font = NSFont.systemFont(ofSize: 13)
+    static let inset = NSSize(width: 8, height: 6)
+    static let viewportHeight = ceil(NSLayoutManager().defaultLineHeight(for: font) * 3 + inset.height * 2)
 }
 
 /// Native editing retains macOS selection, context menus, keyboard shortcuts and accessibility.
@@ -30,7 +15,7 @@ struct ReviewTextEditor: NSViewRepresentable {
     let didFocus: (Bool) -> Void
     let memorize: (String) -> Void
     let reportMenu: (Bool) -> Void
-    let maximumHeight: CGFloat
+    let isEditable: Bool
 
     final class Editor: NSTextView {
         var reportFocus: ((Bool) -> Void)?
@@ -111,23 +96,20 @@ struct ReviewTextEditor: NSViewRepresentable {
         scroll.scrollerStyle = .overlay
         scroll.drawsBackground = false
         let editor = Editor(usingTextLayoutManager: false)
-        editor.frame.size = NSSize(width: 500, height: ReviewEditorLayout.minimumHeight)
+        editor.frame.size = NSSize(width: 0, height: TranscriptTextLayout.viewportHeight)
         editor.isRichText = false
         editor.allowsUndo = true
-        editor.isEditable = true
-        editor.isSelectable = true
+        editor.usesFontPanel = false
         editor.drawsBackground = false
-        editor.font = ReviewEditorLayout.font
-        editor.textColor = .white
         editor.insertionPointColor = .white
         editor.isVerticallyResizable = true
         editor.isHorizontallyResizable = false
         editor.autoresizingMask = [.width]
         editor.textContainer?.widthTracksTextView = true
-        editor.textContainerInset = ReviewEditorLayout.inset
-        editor.string = text
+        editor.textContainerInset = TranscriptTextLayout.inset
+        editor.textContainer?.lineFragmentPadding = 0
+        loadText(in: editor)
         editor.delegate = context.coordinator
-        editor.setAccessibilityLabel(L10n.tr("Edit final dictation"))
         scroll.documentView = editor
         configure(editor, context: context)
         return scroll
@@ -137,13 +119,13 @@ struct ReviewTextEditor: NSViewRepresentable {
         guard let editor = scroll.documentView as? Editor else { return }
         context.coordinator.parent = self
         configure(editor, context: context)
-        if editor.string != text { editor.string = text }
+        if editor.string != text { loadText(in: editor) }
     }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSScrollView, context: Context) -> CGSize? {
-        guard let width = proposal.width, width.isFinite, width > 0 else { return nil }
-        return CGSize(width: width, height: ReviewEditorLayout.height(for: text, width: width,
-                                                                        maximumHeight: maximumHeight))
+    private func loadText(in editor: Editor) {
+        let attributes: [NSAttributedString.Key: Any] = [.font: TranscriptTextLayout.font, .foregroundColor: NSColor.white]
+        editor.textStorage?.setAttributedString(NSAttributedString(string: text, attributes: attributes))
+        editor.typingAttributes = attributes
     }
 
     static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
@@ -156,6 +138,9 @@ struct ReviewTextEditor: NSViewRepresentable {
     }
 
     private func configure(_ editor: Editor, context: Context) {
+        if editor.isEditable != isEditable { editor.isEditable = isEditable }
+        if editor.isSelectable != isEditable { editor.isSelectable = isEditable }
+        editor.setAccessibilityLabel(L10n.tr(isEditable ? "Edit final dictation" : "Transcript ready"))
         let coordinator = context.coordinator
         editor.reportFocus = { focused in coordinator.parent.didFocus(focused) }
         editor.memorize = { phrase in coordinator.parent.memorize(phrase) }

@@ -179,13 +179,13 @@ struct ScribWaveVisualTests {
                                       "Check the target app. You can still copy this dictation from the ScribWave menu during this session."])
     func compactClipboardCardFitsAboveTheBottomMargin(language: String, guidanceKey: String) {
         let locale = Locale(identifier: language)
-        let card = ClipboardResultCard(
-            text: "Please send the revised schedule before Thursday’s design review.",
+        let card = TranscriptCapsuleCard(
+            text: .constant("Please send the revised schedule before Thursday’s design review."),
             guidance: L10n.localized(guidanceKey, locale: locale),
             permissionActionTitle: L10n.localized("Paste help", locale: locale),
-            previewLines: 2, copyAgain: {}, openAccessibility: { Issue.record("Rendering must not open help") }, dismiss: {},
+            copyAgain: {}, openAccessibility: { Issue.record("Rendering must not open help") }, dismiss: {},
             clipboardContainsText: false, showsAccessibility: true)
-        let available = CapsulePlacement.capsuleHeight - CapsulePlacement.bottomCenter.contentInsets.bottom
+        let available: CGFloat = 240
         let host = NSHostingController(rootView: card.frame(width: 312))
         let measured = host.sizeThatFits(in: .init(width: 312, height: 1000))
         #expect(measured.height <= available)
@@ -385,21 +385,7 @@ struct ScribWaveVisualTests {
         }
     }
 
-    @Test func reviewEditorMeasuresVisualLinesAndCapsOverflow() {
-        let two = "Première ligne\nDeuxième ligne"
-        let four = two + "\nTroisième ligne\nQuatrième ligne"
-        let measure: (String) -> CGFloat = { ReviewEditorLayout.height(for: $0, width: 532, maximumHeight: 360) }
-        #expect(measure("") >= ReviewEditorLayout.minimumHeight)
-        #expect(measure(two) > measure("Première ligne"))
-        #expect(measure(four) > measure(two))
-        #expect(measure(two + "\n") > measure(two))
-        let wrapped = String(repeating: "Une phrase qui revient à la ligne. ", count: 7)
-        #expect(measure(wrapped) > measure("Une phrase courte."))
-        let long = (1...80).map { "Ligne \($0)" }.joined(separator: "\n")
-        #expect(measure(long) == 360)
-    }
-
-    @Test func nativeReviewCapsuleGrowsAndShrinksWithEdits() async throws {
+    @Test func nativeTranscriptCapsuleKeepsItsTypographyAndScrolls() async throws {
         _ = NSApplication.shared
         let fixture = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: fixture) }
@@ -414,9 +400,8 @@ struct ScribWaveVisualTests {
         for _ in 0..<100 where model.phase != .reviewing { await Task.yield() }
         try #require(model.phase == .reviewing)
         let hover = CapsuleHover()
-        hover.reviewEditorHeightLimit = 200
         let view = CapsuleView(model: model, hover: hover)
-        let bounds = CGRect(x: 0, y: 0, width: CapsuleHover.reviewWidth, height: 500)
+        let bounds = CGRect(x: 0, y: 0, width: CapsuleHover.transcriptWidth, height: 500)
         let host = NSHostingView(rootView: view)
         let window = NSWindow(contentRect: bounds, styleMask: [.borderless], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
@@ -428,50 +413,58 @@ struct ScribWaveVisualTests {
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
                 host.layoutSubtreeIfNeeded()
             }
-            return try #require(hover.reviewPanelHeight)
+            return try #require(hover.transcriptPanelHeight)
         }
         func findEditor(in view: NSView) -> ReviewTextEditor.Editor? {
             if let editor = view as? ReviewTextEditor.Editor { return editor }
             return view.subviews.lazy.compactMap { findEditor(in: $0) }.first
         }
+        let output = ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"]
+            .map { URL(fileURLWithPath: $0, isDirectory: true) }
+        func capture(_ name: String, height: CGFloat) throws {
+            if let output {
+                try export(name, size: CGSize(width: CapsuleHover.transcriptWidth, height: ceil(height)),
+                           scheme: .dark, to: output) { view }
+            }
+        }
         let previewHeight = try layoutHeight()
-        if let path = ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] {
-            let output = URL(fileURLWithPath: path, isDirectory: true)
-            try export("relire-compact-coherent", size: CGSize(width: CapsuleHover.reviewWidth, height: ceil(previewHeight)),
-                       scheme: .dark, to: output) { view }
-        }
-        model.expandDictationReview()
-        let twoHeight = try layoutHeight()
-        #expect(abs(twoHeight - previewHeight) < 12)
         let editor = try #require(findEditor(in: host))
-        let addition = "\nTroisième ligne\nQuatrième ligne"
-        let four = two + addition
-        editor.insertText(addition, replacementRange: NSRange(location: (two as NSString).length, length: 0))
-        #expect(model.dictationReview?.text == four)
-        let fourHeight = try layoutHeight()
-        #expect(fourHeight > twoHeight)
+        let scroll = try #require(editor.enclosingScrollView)
+        let viewport = scroll.frame.size
+        #expect(!editor.isEditable)
+        try capture("capsule-apercu", height: previewHeight)
+
+        model.expandDictationReview()
+        #expect(try layoutHeight() == previewHeight)
         #expect(findEditor(in: host) === editor)
-
-        editor.insertText("", replacementRange: NSRange(location: (two as NSString).length,
-                                                         length: (addition as NSString).length))
-        #expect(model.dictationReview?.text == two)
-        #expect(try layoutHeight() == twoHeight)
-
-        model.dictationReview?.text = Array(repeating: two, count: 30).joined(separator: "\n")
-        let cappedHeight = try layoutHeight()
-        #expect(cappedHeight > fourHeight)
-        #expect(cappedHeight < 380)
-
-        if let path = ProcessInfo.processInfo.environment["SCRIBWAVE_VISUAL_OUTPUT"] {
-            let output = URL(fileURLWithPath: path, isDirectory: true)
-            model.dictationReview?.text = two
-            try export("relire-deux-lignes", size: CGSize(width: CapsuleHover.reviewWidth, height: ceil(twoHeight)), scheme: .dark, to: output) { view }
-            model.dictationReview?.text = four
-            try export("relire-quatre-lignes", size: CGSize(width: CapsuleHover.reviewWidth, height: ceil(fourHeight)), scheme: .dark, to: output) { view }
+        #expect(editor.isEditable)
+        let addition = "\n" + (3...18).map { "Ligne \($0)" }.joined(separator: "\n")
+        editor.insertText(addition, replacementRange: NSRange(location: (two as NSString).length, length: 0))
+        #expect(model.dictationReview?.text == two + addition)
+        #expect(try layoutHeight() == previewHeight)
+        #expect(scroll.frame.size == viewport)
+        let storage = try #require(editor.textStorage)
+        var pointSizes = Set<CGFloat>()
+        storage.enumerateAttribute(.font, in: NSRange(location: 0, length: storage.length)) { font, _, _ in
+            if let font = font as? NSFont { pointSizes.insert(font.pointSize) }
         }
+        #expect(pointSizes == [TranscriptTextLayout.font.pointSize])
+        #expect(editor.frame.height > scroll.contentSize.height)
+        editor.scrollRangeToVisible(NSRange(location: storage.length - 1, length: 1))
+        #expect(scroll.contentView.bounds.minY > 0)
 
+        model.dictationReview?.text = two
+        _ = try layoutHeight()
+        try capture("capsule-edition", height: previewHeight)
         model.finishDictationReview(.copy)
         #expect(await review.value.action == .copy)
+        model.phase = .unpasted(two)
+        let recoveryHeight = try layoutHeight()
+        let recoveryEditor = try #require(findEditor(in: host))
+        #expect(recoveryEditor.enclosingScrollView?.frame.size == viewport)
+        #expect(recoveryEditor.font?.pointSize == TranscriptTextLayout.font.pointSize)
+        #expect(!recoveryEditor.isEditable)
+        try capture("capsule-collage-indisponible", height: recoveryHeight)
     }
 
     private func isClosed(_ path: Path) -> Bool {

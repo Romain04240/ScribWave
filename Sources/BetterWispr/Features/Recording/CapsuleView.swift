@@ -44,13 +44,13 @@ struct CapsuleView: View {
 
     var body: some View {
         Group {
-            if model.phase == .reviewing {
+            if model.showsTranscriptCapsule {
                 surface
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(12)
-                    .frame(width: CapsuleHover.reviewWidth, alignment: position.alignment)
+                    .frame(width: CapsuleHover.transcriptWidth, alignment: position.alignment)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                        if model.phase == .reviewing { hover.recordReviewHeight(height) }
+                        if model.showsTranscriptCapsule { hover.recordTranscriptHeight(height) }
                     }
                     .transition(.opacity)
             } else if isSide {
@@ -172,26 +172,15 @@ struct CapsuleView: View {
 
     private var surface: some View {
         VStack(spacing: 0) {
-            if model.phase == .reviewing, model.dictationReview != nil {
-                reviewCard
-                    .transition(swap)
-            } else if let failure, let text = failure.clipboardText {
-                unpastedCard(text, guidance: failure.message, needsAccessibility: failure.needsAccessibility,
-                             clipboardContainsText: failure.clipboardContainsText, title: failure.title)
-                    .transition(swap)
+            if model.showsTranscriptCapsule {
+                transcriptCard
+                    .transition(.opacity)
             } else if let failure {
                 failureCard(failure)
                     .transition(swap)
             } else if model.phase == .translationFailed, let recovery = model.translationRecovery {
                 failureCard(DictationFailure(title: L10n.tr("Couldn’t translate dictation"), message: recovery.message),
                             translationSource: recovery.source)
-                    .transition(swap)
-            } else if let text = model.unverifiedPaste {
-                unpastedCard(text, guidance: AppModel.unverifiedPasteGuidance,
-                             clipboardContainsText: false, title: L10n.tr("Paste shortcut issued"))
-                    .transition(swap)
-            } else if let text = model.unpasted {
-                unpastedCard(text)
                     .transition(swap)
             } else if model.phase == .cancelled {
                 cancellationCard
@@ -357,70 +346,36 @@ struct CapsuleView: View {
         .frame(width: cardWidth, alignment: .leading)
     }
 
-    private var reviewCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(L10n.tr("Review dictation"), systemImage: "text.badge.checkmark")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            Group {
-                if model.reviewExpanded {
-                    ReviewTextEditor(text: Binding(get: { model.dictationReview?.text ?? "" }, set: { model.dictationReview?.text = $0 }),
-                                     didFocus: model.setReviewEditorFocused, memorize: model.memorizeReviewSelection,
-                                     reportMenu: model.setReviewMenuTracking,
-                                     maximumHeight: hover.reviewEditorHeightLimit)
-                } else {
-                    Button(action: model.expandDictationReview) {
-                        Text(model.dictationReview?.text ?? "")
-                            .font(.system(size: ReviewEditorLayout.fontSize))
-                            .lineLimit(2)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, ReviewEditorLayout.inset.width + 5)
-                            .padding(.vertical, ReviewEditorLayout.inset.height)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L10n.tr("Review dictation"))
-                }
-            }
-            .background(.white.opacity(0.08), in: .rect(cornerRadius: 8))
-            Text(L10n.tr("Delivery waits while you edit. Leave the capsule to resume."))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            HStack {
-                Spacer()
-                Button(L10n.tr("Copy")) { model.finishDictationReview(.copy) }
-                    .buttonStyle(.bordered)
-                    .disabled(model.dictationReview?.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false)
-                Button(L10n.tr("Cancel")) { model.finishDictationReview(.cancel) }
-                    .buttonStyle(.bordered)
-            }
-        }
-        .padding(14)
-        .frame(width: CapsuleHover.reviewWidth - 24, alignment: .leading)
-    }
-
-    private func unpastedCard(_ text: String, guidance: String? = nil, needsAccessibility: Bool = false,
-                              clipboardContainsText: Bool = true, title: String? = nil) -> some View {
-        ClipboardResultCard(
-            text: text,
-            guidance: guidance,
+    private var transcriptCard: some View {
+        let reviewing = model.phase == .reviewing
+        let text = failure?.clipboardText ?? model.unverifiedPaste ?? model.unpasted ?? ""
+        let reviewText = Binding(get: { model.dictationReview?.text ?? "" }, set: { model.dictationReview?.text = $0 })
+        return TranscriptCapsuleCard(
+            text: reviewing ? reviewText : .constant(text),
+            guidance: reviewing ? L10n.tr("Delivery waits while you edit. Leave the capsule to resume.")
+                : failure?.message ?? (model.unverifiedPaste != nil ? AppModel.unverifiedPasteGuidance : nil),
             permissionActionTitle: L10n.tr("Paste help"),
-            previewLines: isSide ? 4 : 2,
             copyAgain: {
-                model.copyText(text, dismissCardAfterCopy: true)
+                if reviewing { model.finishDictationReview(.copy) }
+                else { model.copyText(text, dismissCardAfterCopy: true) }
             },
-            openAccessibility: {
-                // Opening help is a user action, not an authorization request or a retry.
-                model.showPasteHelp()
+            openAccessibility: model.showPasteHelp,
+            dismiss: {
+                if reviewing { model.finishDictationReview(.cancel) }
+                else { model.dismissCard() }
             },
-            dismiss: model.dismissCard,
-            stopMeeting: needsAccessibility && isMeetingCapturing ? model.meetings.stop : nil,
-            clipboardContainsText: clipboardContainsText,
-            // AXIsProcessTrusted alone cannot rule out a stale or per-app grant.
-            // Even an unverified output may need help, without asserting a permission failure.
-            showsAccessibility: true,
-            title: title
+            stopMeeting: failure?.needsAccessibility == true && isMeetingCapturing ? model.meetings.stop : nil,
+            clipboardContainsText: !reviewing && (failure?.clipboardContainsText ?? (model.unverifiedPaste == nil)),
+            showsAccessibility: !reviewing,
+            title: reviewing ? L10n.tr("Review dictation")
+                : failure?.title ?? (model.unverifiedPaste != nil ? L10n.tr("Paste shortcut issued") : nil),
+            editing: reviewing && model.reviewExpanded,
+            expand: reviewing && !model.reviewExpanded ? model.expandDictationReview : nil,
+            didFocus: model.setReviewEditorFocused,
+            memorize: model.memorizeReviewSelection,
+            reportMenu: model.setReviewMenuTracking,
+            dismissLabel: reviewing ? L10n.tr("Cancel") : L10n.tr("Dismiss")
         )
-        .frame(width: isSide ? cardWidth : 312, alignment: .leading)
     }
 
     private var cancellationCard: some View {
@@ -1220,18 +1175,23 @@ private struct MeetingPromptCountdown: View {
     }
 }
 
-struct ClipboardResultCard: View {
-    let text: String
+struct TranscriptCapsuleCard: View {
+    @Binding var text: String
     var guidance: String?
     let permissionActionTitle: String
-    var previewLines = 3
     let copyAgain: @MainActor () -> Void
     let openAccessibility: @MainActor () -> Void
     let dismiss: @MainActor () -> Void
     var stopMeeting: (@MainActor () -> Void)?
     var clipboardContainsText = true
-    var showsAccessibility: Bool?
+    var showsAccessibility: Bool
     var title: String?
+    var editing = false
+    var expand: (@MainActor () -> Void)?
+    var didFocus: (Bool) -> Void = { _ in }
+    var memorize: (String) -> Void = { _ in }
+    var reportMenu: (Bool) -> Void = { _ in }
+    var dismissLabel = L10n.tr("Dismiss")
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -1260,20 +1220,23 @@ struct ClipboardResultCard: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(L10n.tr("Dismiss"))
+                .accessibilityLabel(dismissLabel)
             }
             Text(guidance ?? L10n.tr("Click where the text should go, then paste with ⌘V."))
                 .font(.callout)
                 .foregroundStyle(.white.opacity(0.78))
                 .fixedSize(horizontal: false, vertical: true)
-            Text(text)
-                .font(.callout)
-                .lineLimit(previewLines)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 5)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            ReviewTextEditor(text: $text, didFocus: didFocus, memorize: memorize, reportMenu: reportMenu, isEditable: editing)
+                .frame(height: TranscriptTextLayout.viewportHeight)
                 .background(.white.opacity(0.08), in: .rect(cornerRadius: 8))
+                .clipShape(.rect(cornerRadius: 8))
+                .overlay {
+                    if let expand {
+                        Button(action: expand) { Color.clear.contentShape(Rectangle()) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(L10n.tr("Edit final dictation"))
+                    }
+                }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) { actions }
                     .fixedSize(horizontal: true, vertical: false)
@@ -1291,7 +1254,7 @@ struct ClipboardResultCard: View {
     }
 
     @ViewBuilder private var actions: some View {
-        if showsAccessibility ?? (guidance != nil) {
+        if showsAccessibility {
             Button(action: openAccessibility) {
                 Text(permissionActionTitle).fixedSize(horizontal: false, vertical: true)
             }
@@ -1302,6 +1265,7 @@ struct ClipboardResultCard: View {
                 .frame(minHeight: 24)
         }
         .buttonStyle(.bordered)
+        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
 }
 

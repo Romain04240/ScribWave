@@ -11,19 +11,18 @@ private final class RecordingPanel: NSPanel {
 
 @MainActor @Observable
 final class CapsuleHover {
-    static let reviewWidth: CGFloat = 440
-    var reviewEditorHeightLimit: CGFloat = 360
-    @ObservationIgnored private(set) var reviewPanelHeight: CGFloat?
-    @ObservationIgnored var onReviewHeightChange: (() -> Void)?
+    static let transcriptWidth: CGFloat = 336
+    @ObservationIgnored private(set) var transcriptPanelHeight: CGFloat?
+    @ObservationIgnored var onTranscriptHeightChange: (() -> Void)?
 
-    func recordReviewHeight(_ height: CGFloat) {
+    func recordTranscriptHeight(_ height: CGFloat) {
         let height = ceil(height)
-        guard height > 0, height != reviewPanelHeight else { return }
-        reviewPanelHeight = height
-        onReviewHeightChange?()
+        guard height > 0, height != transcriptPanelHeight else { return }
+        transcriptPanelHeight = height
+        onTranscriptHeightChange?()
     }
 
-    func clearReviewHeight() { reviewPanelHeight = nil }
+    func clearTranscriptHeight() { transcriptPanelHeight = nil }
 
     enum Target: Hashable { case surface, microphone, notetaker, meetingNotes, dictation, translationLanguages }
 
@@ -149,8 +148,8 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     private var glide: Task<Void, Never>?
     private var reviewResizeTarget: CGRect?
     private var reviewResizeGeneration = 0
-    private var reviewWasVisible = false
-    private var reviewScreen: NSScreen?
+    private var transcriptWasVisible = false
+    private var transcriptScreen: NSScreen?
     @ObservationIgnored private var fadeGeneration = 0
     /// The placement the panel currently reflects, so a change can glide instead of jumping.
     private var placementShown: CapsulePlacement?
@@ -173,9 +172,9 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         panel.acceptsMouseMovedEvents = true
         panel.isReleasedWhenClosed = false
         panel.contentView = content
-        hover.onReviewHeightChange = { [weak self] in
+        hover.onTranscriptHeightChange = { [weak self] in
             Task { @MainActor [weak self] in
-                guard let self, self.model.phase == .reviewing, self.panel.isVisible else { return }
+                guard let self, self.model.showsTranscriptCapsule, self.panel.isVisible else { return }
                 self.reposition(animated: false)
             }
         }
@@ -291,12 +290,12 @@ final class CapsuleController: NSObject, NSWindowDelegate {
     }
 
     @objc private func screensChanged() {
-        reviewScreen = nil
+        transcriptScreen = nil
         reposition(animated: false)
     }
 
     @objc private func focusChanged() {
-        guard model.phase != .reviewing else { return }
+        guard !model.showsTranscriptCapsule else { return }
         reposition(animated: true)
     }
 
@@ -306,28 +305,25 @@ final class CapsuleController: NSObject, NSWindowDelegate {
         let holdsPill = animated && previous != placement
         // Read the pill's place on screen before the panel changes size, or the reading uses the new height.
         let resting = holdsPill ? pillOnScreen() : nil
-        let wasReviewing = reviewWasVisible
-        let reviewing = model.phase == .reviewing
-        reviewWasVisible = reviewing
-        if !reviewing { reviewScreen = nil }
-        guard let screen = reviewScreen ?? restingScreen() else { return }
+        let hadTranscript = transcriptWasVisible
+        let showsTranscript = model.showsTranscriptCapsule
+        transcriptWasVisible = showsTranscript
+        if !showsTranscript { transcriptScreen = nil }
+        guard let screen = transcriptScreen ?? restingScreen() else { return }
         let visible = screen.visibleFrame
         let size: CGSize
-        if reviewing {
-            reviewScreen = screen
-            // Reserve room for the review controls and the screen edge margins.
-            let heightLimit = max(ReviewEditorLayout.minimumHeight, visible.height - 160)
-            if hover.reviewEditorHeightLimit != heightLimit { hover.reviewEditorHeightLimit = heightLimit }
-            let height = min(hover.reviewPanelHeight ?? 240, visible.height - 24)
-            size = CGSize(width: CapsuleHover.reviewWidth, height: height)
+        if showsTranscript {
+            transcriptScreen = screen
+            let height = min(hover.transcriptPanelHeight ?? 240, visible.height - 24)
+            size = CGSize(width: CapsuleHover.transcriptWidth, height: height)
         } else {
-            hover.clearReviewHeight()
+            hover.clearTranscriptHeight()
             size = placement.panelSize
         }
         let origin = Self.origin(atTop: model.showsCapsuleAtTop, placement: placement, size: size,
                                  frame: screen.frame, visibleFrame: visible, safeTop: screen.safeAreaInsets.top)
         placementShown = placement
-        let reviewChangedSize = panel.frame.size != size && (wasReviewing || reviewing)
+        let reviewChangedSize = panel.frame.size != size && (hadTranscript || showsTranscript)
         let shouldAnimateReview = panel.isVisible && !holdsPill
             && (reviewChangedSize || reviewResizeTarget != nil)
             && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion

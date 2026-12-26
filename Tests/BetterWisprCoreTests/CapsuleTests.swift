@@ -623,8 +623,8 @@ func pendingSendStaysCancellableThroughTheFinalPromptCheck(delay: Duration) asyn
 @Test @MainActor func reviewPanelKeepsTheSameWidthAndAnchorWhenHeightChanges() {
     for placement in CapsulePlacement.allCases {
         let display = CGRect(x: 0, y: 0, width: 1100, height: 760)
-        let compact = CGSize(width: CapsuleHover.reviewWidth, height: 190)
-        let expanded = CGSize(width: CapsuleHover.reviewWidth, height: 245)
+        let compact = CGSize(width: CapsuleHover.transcriptWidth, height: 190)
+        let expanded = CGSize(width: CapsuleHover.transcriptWidth, height: 245)
         let a = CapsuleController.origin(atTop: false, placement: placement, size: compact,
                                          frame: display, visibleFrame: display, safeTop: 0)
         let b = CapsuleController.origin(atTop: false, placement: placement, size: expanded,
