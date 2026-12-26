@@ -784,6 +784,11 @@ struct CapsuleView: View {
                     .controlSize(.small)
                     .frame(width: 22, height: 72)
                     .accessibilityLabel(L10n.tr("Transcribing"))
+            } else if model.isDictationPaused {
+                Image(systemName: "pause")
+                    .font(.subheadline)
+                    .frame(width: 24, height: 88)
+                    .accessibilityHidden(true)
             } else {
                 CapsuleWaveform(model: model, isNotetaking: isNotetaking, animated: !reduceMotion, count: 15, vertical: true)
                     .frame(width: 24, height: 88)
@@ -804,28 +809,31 @@ struct CapsuleView: View {
                     .accessibilityLabel(L10n.tr("Presses %@ after pasting", String(keystroke.spokenName)))
                     .transition(.opacity)
             }
-            if !model.isHeldSession {
+            if !model.isHeldSession || isRecording {
                 HStack(spacing: 10) {
-                    Button(action: model.cancelRecording) {
-                        Image(systemName: "xmark")
-                            .frame(width: 20, height: 20)
-                            .background(.white.opacity(0.2), in: Circle())
-                            .frame(width: 30, height: 30)
-                            .contentShape(Circle())
+                    if isRecording { pauseDictationButton(size: 30) }
+                    if !model.isHeldSession {
+                        Button(action: model.cancelRecording) {
+                            Image(systemName: "xmark")
+                                .frame(width: 20, height: 20)
+                                .background(.white.opacity(0.2), in: Circle())
+                                .frame(width: 30, height: 30)
+                                .contentShape(Circle())
+                        }
+                        .help(L10n.tr("Cancel dictation"))
+                        .accessibilityLabel(L10n.tr("Cancel dictation"))
+                        Button(action: model.toggleRecording) {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(.black.opacity(isRecording ? 1 : 0.45))
+                                .frame(width: 20, height: 20)
+                                .background(.white.opacity(isRecording ? 1 : 0.25), in: Circle())
+                                .frame(width: 30, height: 30)
+                                .contentShape(Circle())
+                        }
+                        .disabled(!isRecording || model.isResumingDictation)
+                        .help(L10n.tr("Finish dictation"))
+                        .accessibilityLabel(L10n.tr("Finish dictation"))
                     }
-                    .help(L10n.tr("Cancel dictation"))
-                    .accessibilityLabel(L10n.tr("Cancel dictation"))
-                    Button(action: model.toggleRecording) {
-                        Image(systemName: "checkmark")
-                            .foregroundStyle(.black.opacity(isRecording ? 1 : 0.45))
-                            .frame(width: 20, height: 20)
-                            .background(.white.opacity(isRecording ? 1 : 0.25), in: Circle())
-                            .frame(width: 30, height: 30)
-                            .contentShape(Circle())
-                    }
-                    .disabled(!isRecording)
-                    .help(L10n.tr("Finish dictation"))
-                    .accessibilityLabel(L10n.tr("Finish dictation"))
                 }
             }
         }
@@ -842,9 +850,25 @@ struct CapsuleView: View {
         .capsuleRegion(.dictation)
     }
 
+    private func pauseDictationButton(size: CGFloat) -> some View {
+        let paused = model.isDictationPaused
+        let label = paused ? L10n.tr("Resume dictation") : L10n.tr("Pause dictation")
+        return Button(action: model.toggleDictationPause) {
+            Image(systemName: paused ? "play.fill" : "pause.fill")
+                .frame(width: size, height: size)
+                .foregroundStyle(paused ? ScribWavePalette.mint : .white)
+                .background(.white.opacity(paused ? 0.18 : 0.09), in: Circle())
+                .contentShape(Circle())
+        }
+        .disabled(model.isResumingDictation)
+        .help(label)
+        .accessibilityLabel(label)
+    }
+
     private var dictationTitle: String {
         if model.phase == .transcribing { return L10n.tr("Transcribing…") }
         guard model.phase == .recording else { return L10n.tr("Starting microphone…") }
+        if model.isDictationPaused { return L10n.tr("Dictation paused") }
         return model.isHeldSession
             ? L10n.tr("Release %@ to finish", String(model.settings.shortcut.displayName))
             : L10n.tr("Finish dictation")
@@ -868,12 +892,20 @@ struct CapsuleView: View {
                     .controlSize(.small)
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel(model.statusMessage.isEmpty ? L10n.tr("Transcribing") : model.statusMessage)
+            } else if model.isDictationPaused {
+                Text(L10n.tr("Paused"))
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityLabel(L10n.tr("Dictation paused"))
             } else {
                 CapsuleWaveform(model: model, isNotetaking: isNotetaking, animated: !reduceMotion, count: model.isHeldSession ? 13 : 9)
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel(waveformLabel)
             }
-            if isRecording { translationControls }
+            if isRecording {
+                pauseDictationButton(size: 24)
+                translationControls
+            }
             if showsSendKeystroke, let keystroke = model.sendKeystroke {
                 Image(systemName: keystroke == .return ? "return" : "keyboard")
                     .foregroundStyle(.white.opacity(0.75))
@@ -891,7 +923,7 @@ struct CapsuleView: View {
                         .frame(width: 24, height: 24)
                         .contentShape(Circle())
                 }
-                .disabled(!isRecording)
+                .disabled(!isRecording || model.isResumingDictation)
                 .help(L10n.tr("Finish dictation"))
                 .accessibilityLabel(L10n.tr("Finish dictation"))
             }
@@ -950,7 +982,7 @@ struct CapsuleView: View {
 
     private var dictationPillWidth: CGFloat {
         let base: CGFloat = model.isHeldSession ? 96 : 108
-        return base + (isRecording ? translationControlsWidth + 4 : 0) + (showsSendKeystroke ? 18 : 0)
+        return base + (isRecording ? translationControlsWidth + 32 : 0) + (showsSendKeystroke ? 18 : 0)
     }
 
     private var showsSendKeystroke: Bool { model.sendKeystroke != nil && model.recordingTranslationLanguage == nil }

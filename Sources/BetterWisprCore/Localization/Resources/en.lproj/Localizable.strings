@@ -1513,6 +1513,11 @@
 "Click Insert when ready." = "Click Insert when ready.";
 "Copy the edited text to paste it yourself." = "Copy the edited text to paste it yourself.";
 "Couldn’t insert dictation" = "Couldn’t insert dictation";
+"Pause dictation" = "Pause dictation";
+"Resume dictation" = "Resume dictation";
+"Dictation paused" = "Dictation paused";
+"Paused" = "Paused";
+"Couldn’t resume dictation." = "Couldn’t resume dictation.";
 "Review dictation" = "Review dictation";
 "Dictation ready" = "Dictation ready";
 "Delivery waits while you edit. Leave the capsule to resume." = "Delivery waits while you edit. Leave the capsule to resume.";

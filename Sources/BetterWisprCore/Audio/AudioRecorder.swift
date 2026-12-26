@@ -55,7 +55,7 @@ public final class AudioRecorder {
         didSet { if recordingID != nil { inputObserver?.scheduleCheck() } }
     }
     private var changingInput = false
-    private var input: MicrophoneInput?
+    private var input: (any DictationMicrophoneInput)?
     private var inputObserver: AudioInputObserver?
     private var device: AudioInputDevice?
     private var recoveryAttempts = 0
@@ -66,14 +66,24 @@ public final class AudioRecorder {
     private var recordingURL: URL?
     private var starting = false
     private var finishing = false
+    private var resuming = false
+    public private(set) var isPaused = false
+    public var capturedDuration: TimeInterval { writer?.capturedDuration ?? 0 }
     private var recordingID: UUID?
     private var meter = VoiceLevelMeter()
     private var mainThreadLag: TimeInterval = 0
 
     private let microphoneAuthorization: MicrophoneAuthorization
+    private let makeInput: (AudioInputDevice?) throws -> any DictationMicrophoneInput
 
-    public init(microphoneAuthorization: MicrophoneAuthorization = .system) {
+    public convenience init(microphoneAuthorization: MicrophoneAuthorization = .system) {
+        self.init(microphoneAuthorization: microphoneAuthorization, makeInput: MicrophoneInput.init(choice:))
+    }
+
+    init(microphoneAuthorization: MicrophoneAuthorization,
+         makeInput: @escaping (AudioInputDevice?) throws -> any DictationMicrophoneInput) {
         self.microphoneAuthorization = microphoneAuthorization
+        self.makeInput = makeInput
     }
 
     /// `onSamples` receives 16 kHz mono copies of each buffer on the capture worker; the recorded file is unchanged.
@@ -105,6 +115,39 @@ public final class AudioRecorder {
         }
     }
 
+    /// Detach only this recording from the shared input. The writer and preview remain alive.
+    @discardableResult
+    public func pause() -> Bool {
+        guard recordingID != nil, let writer, !writer.reachedFrameLimit, !starting, !changingInput, !finishing, !isPaused else { return false }
+        isPaused = true
+        haltMicrophone()
+        progress?.begin()
+        onLevel?(VoiceLevels())
+        return true
+    }
+
+    public func resume() async throws {
+        guard let id = recordingID, let progress, isPaused, !resuming, !changingInput, !finishing else {
+            throw AudioRecordingError.notRecording
+        }
+        resuming = true
+        defer { resuming = false }
+        let priorError = recoveryError
+        do {
+            try await runMicrophone(session: id)
+            try await progress.wait()
+            guard recordingID == id else { throw CancellationError() }
+            isPaused = false
+        } catch {
+            if recordingID == id {
+                haltMicrophone()
+                progress.begin()
+                recoveryError = priorError
+            }
+            throw error
+        }
+    }
+
     /// Enables dropout reporting once the dictation UI is ready to handle an interrupted recording.
     public func watchForDictationInputLoss() {
         writer?.watchForBluetoothDropouts()
@@ -120,6 +163,7 @@ public final class AudioRecorder {
     public func finish() async throws -> RecordedAudio {
         guard let id = recordingID, let progress, writer != nil else { throw AudioRecordingError.notRecording }
         prepareToFinish()
+        if isPaused { return try stopKeepingAudio() }
         do {
             try await progress.wait(through: ProcessInfo.processInfo.systemUptime)
             guard recordingID == id else { throw CancellationError() }
@@ -195,7 +239,7 @@ public final class AudioRecorder {
         guard let url = recordingURL, let progress else { throw AudioRecordingError.notRecording }
         changingInput = true
         defer { changingInput = false }
-        let input = try MicrophoneInput(choice: microphone)
+        let input = try makeInput(microphone)
         let format = input.format
         let writer = try self.writer ?? RecordingWriter(url: url, format: format, threshold: silenceThreshold)
         let sampleRate = format.sampleRate
@@ -252,7 +296,7 @@ public final class AudioRecorder {
 
     /// Audio Queue converts native rate changes itself.
     private func followMicrophone(session id: UUID, restarting: Bool = false) async {
-        guard recordingID == id, !changingInput, !finishing else { return }
+        guard recordingID == id, !changingInput, !finishing, !isPaused, !resuming else { return }
         guard restarting || input?.isRunning != true || AudioInputs.resolve(microphone)?.id != device?.id else { return }
         haltMicrophone()
         if writer?.inputInterrupted == true {
@@ -300,6 +344,7 @@ public final class AudioRecorder {
         recoveryAttempts = 0
         recoveryError = nil
         finishing = false
+        isPaused = false
         mainThreadLag = 0
         writer = nil
         tap = nil
@@ -452,6 +497,7 @@ final class RecordingWriter: @unchecked Sendable {
     }
 
     var reachedFrameLimit: Bool { lock.withLock { frames >= frameLimit } }
+    var capturedDuration: TimeInterval { lock.withLock { Double(frames) / sampleRate } }
     var inputInterrupted: Bool { lock.withLock { inputSignal.action == .interrupted } }
 
     func beginInput(isBluetooth: Bool) {

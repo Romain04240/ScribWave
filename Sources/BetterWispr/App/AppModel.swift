@@ -307,6 +307,8 @@ final class AppModel {
     /// The keystroke finishing the dictation now would post after pasting; nil leaves the text unsent.
     private(set) var sendKeystroke: SendKeystroke?
     var recordingDuration: TimeInterval = 0
+    private(set) var isDictationPaused = false
+    private(set) var isResumingDictation = false
     var history: [Transcript] = []
     @ObservationIgnored private var unsavedDictationIDs: Set<UUID> = []
     var vocabulary: [VocabularyEntry] = []
@@ -1124,6 +1126,8 @@ final class AppModel {
         partialTranscript = ""
         liveTranscript = LiveTranscript()
         recordingDuration = 0
+        isDictationPaused = false
+        isResumingDictation = false
         remindedHour = 0
         let model = selectedModel
         let live = model.engine == .parakeet ? LiveTranscriber() : nil
@@ -1187,12 +1191,12 @@ final class AppModel {
                 self.warmUpSelectedModel()
                 self.warmUpNotesModel(token: token)
                 self.startLivePreview(live, model: model, token: token)
-                let started = Date()
                 self.ticker = Task { [weak self] in
                     while !Task.isCancelled {
                         try? await Task.sleep(for: .milliseconds(100))
                         guard !Task.isCancelled, let self, self.generation == token else { return }
-                        self.advanceRecording(to: Date().timeIntervalSince(started))
+                        guard !self.isDictationPaused else { continue }
+                        self.advanceRecording(to: self.recorder.capturedDuration)
                         self.refreshTargetAcceptance()
                         self.updateSendKeystroke()
                     }
@@ -1205,6 +1209,38 @@ final class AppModel {
                 (self.provider as? APISpeechProvider)?.discardLiveUpload()
                 self.dictationContext.take()?.cancel()
                 self.fail(DictationFailure(title: L10n.tr("Couldn’t start dictation."), message: error.localizedDescription))
+            }
+        }
+    }
+
+    func toggleDictationPause() {
+        guard phase == .recording, !isResumingDictation else { return }
+        if !isDictationPaused {
+            guard recorder.pause() else { return }
+            isDictationPaused = true
+            recordingDuration = recorder.capturedDuration
+            // Clicking Pause takes this dictation out of hold-to-talk until explicitly finished.
+            shortcutPressedAt = nil
+            pressedFormatting = nil
+            isHeldSession = false
+            statusMessage = L10n.tr("Dictation paused")
+            return
+        }
+
+        isResumingDictation = true
+        let token = generation
+        Task { [weak self] in
+            guard let self, self.generation == token else { return }
+            do {
+                try await self.recorder.resume()
+                guard self.generation == token else { return }
+                self.isResumingDictation = false
+                self.isDictationPaused = false
+                self.statusMessage = self.listeningStatus
+            } catch {
+                guard self.generation == token else { return }
+                self.isResumingDictation = false
+                ToastWindow.shared.show(Toast(failure: L10n.tr("Couldn’t resume dictation."), error))
             }
         }
     }
@@ -1223,7 +1259,7 @@ final class AppModel {
 
     /// Finishes a recording whose file can't safely grow any longer; what was captured transcribes as usual.
     func recordingReachedLimit() {
-        guard phase == .recording else { return }
+        guard phase == .recording, !isResumingDictation else { return }
         let limit = recorder.maximumDuration
         finishRecording()
         guard startsServices, let limit else { return }
@@ -1287,7 +1323,8 @@ final class AppModel {
     }
 
     private func finishRecording() {
-        guard phase == .recording else { return }
+        guard phase == .recording, !isResumingDictation else { return }
+        isDictationPaused = false
         recorder.prepareToFinish()
         ticker?.cancel()
         ticker = nil
@@ -2059,6 +2096,8 @@ final class AppModel {
         warmUp?.cancel()
         provider?.cancel()
         recorder.cancel()
+        isDictationPaused = false
+        isResumingDictation = false
         endLivePreview()
         activeRecording = nil
         cancelledRecording = nil

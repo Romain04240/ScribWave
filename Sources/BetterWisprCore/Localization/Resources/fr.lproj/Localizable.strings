@@ -1513,6 +1513,11 @@
 "Click Insert when ready." = "Cliquez sur Insérer quand le texte est prêt.";
 "Copy the edited text to paste it yourself." = "Copiez le texte modifié pour le coller vous-même.";
 "Couldn’t insert dictation" = "Insertion de la dictée impossible";
+"Pause dictation" = "Mettre la dictée en pause";
+"Resume dictation" = "Reprendre la dictée";
+"Dictation paused" = "Dictée en pause";
+"Paused" = "En pause";
+"Couldn’t resume dictation." = "Impossible de reprendre la dictée.";
 "Review dictation" = "Relire la dictée";
 "Dictation ready" = "Dictée prête";
 "Delivery waits while you edit. Leave the capsule to resume." = "Insertion en pause pendant la modification. Quittez la capsule pour reprendre.";
