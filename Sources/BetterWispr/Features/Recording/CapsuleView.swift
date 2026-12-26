@@ -370,6 +370,7 @@ struct CapsuleView: View {
             title: reviewing ? L10n.tr("Review dictation")
                 : failure?.title ?? (model.unverifiedPaste != nil ? L10n.tr("Paste shortcut issued") : nil),
             editing: reviewing && model.reviewExpanded,
+            requestsKeyboard: reviewing && model.reviewKeyboardRequested,
             expand: reviewing && !model.reviewExpanded ? model.expandDictationReview : nil,
             didFocus: model.setReviewEditorFocused,
             memorize: model.memorizeReviewSelection,
@@ -1187,6 +1188,7 @@ struct TranscriptCapsuleCard: View {
     var showsAccessibility: Bool
     var title: String?
     var editing = false
+    var requestsKeyboard = false
     var expand: (@MainActor () -> Void)?
     var didFocus: (Bool) -> Void = { _ in }
     var memorize: (String) -> Void = { _ in }
@@ -1226,13 +1228,16 @@ struct TranscriptCapsuleCard: View {
                 .font(.callout)
                 .foregroundStyle(.white.opacity(0.78))
                 .fixedSize(horizontal: false, vertical: true)
-            ReviewTextEditor(text: $text, didFocus: didFocus, memorize: memorize, reportMenu: reportMenu, isEditable: editing)
+            ReviewTextEditor(text: $text, didFocus: didFocus, memorize: memorize, reportMenu: reportMenu,
+                             isEditable: editing, requestsKeyboard: requestsKeyboard)
                 .frame(height: TranscriptTextLayout.viewportHeight)
                 .background(.white.opacity(0.08), in: .rect(cornerRadius: 8))
                 .clipShape(.rect(cornerRadius: 8))
                 .overlay {
                     if let expand {
-                        Button(action: expand) { Color.clear.contentShape(Rectangle()) }
+                        Button(action: expand) {
+                            Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+                        }
                             .buttonStyle(.plain)
                             .accessibilityLabel(L10n.tr("Edit final dictation"))
                     }

@@ -403,9 +403,14 @@ struct ScribWaveVisualTests {
         let view = CapsuleView(model: model, hover: hover)
         let bounds = CGRect(x: 0, y: 0, width: CapsuleHover.transcriptWidth, height: 500)
         let host = NSHostingView(rootView: view)
-        let window = NSWindow(contentRect: bounds, styleMask: [.borderless], backing: .buffered, defer: true)
+        let window = RecordingPanel(contentRect: bounds, styleMask: [.borderless, .nonactivatingPanel],
+                                    backing: .buffered, defer: false)
+        window.acceptsLanguageNavigation = true
+        window.becomesKeyOnlyIfNeeded = true
+        window.alphaValue = 0
         window.isReleasedWhenClosed = false
         window.contentView = host
+        window.orderBack(nil)
         defer { window.close() }
 
         func layoutHeight() throws -> CGFloat {
@@ -432,15 +437,30 @@ struct ScribWaveVisualTests {
         let scroll = try #require(editor.enclosingScrollView)
         let viewport = scroll.frame.size
         #expect(!editor.isEditable)
+        #expect(!editor.needsPanelToBecomeKey)
         try capture("capsule-apercu", height: previewHeight)
 
         model.expandDictationReview()
         #expect(try layoutHeight() == previewHeight)
         #expect(findEditor(in: host) === editor)
         #expect(editor.isEditable)
+        #expect(editor.acceptsFirstMouse(for: nil))
+        #expect(editor.needsPanelToBecomeKey)
+        // A nested RunLoop layout pass does not drain the main dispatch queue under Swift Testing.
+        for _ in 0..<20 where window.firstResponder !== editor {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try #require(window.firstResponder === editor)
+        editor.setSelectedRange(NSRange(location: (two as NSString).length, length: 0))
+        let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
+                                                timestamp: 0, windowNumber: window.windowNumber,
+                                                context: nil, characters: "!", charactersIgnoringModifiers: "!",
+                                                isARepeat: false, keyCode: 18))
+        window.firstResponder?.keyDown(with: key)
+        #expect(model.dictationReview?.text == two + "!")
         let addition = "\n" + (3...18).map { "Ligne \($0)" }.joined(separator: "\n")
-        editor.insertText(addition, replacementRange: NSRange(location: (two as NSString).length, length: 0))
-        #expect(model.dictationReview?.text == two + addition)
+        editor.insertText(addition, replacementRange: NSRange(location: (two as NSString).length + 1, length: 0))
+        #expect(model.dictationReview?.text == two + "!" + addition)
         #expect(try layoutHeight() == previewHeight)
         #expect(scroll.frame.size == viewport)
         let storage = try #require(editor.textStorage)

@@ -3,7 +3,7 @@ import BetterWisprCore
 import Observation
 import SwiftUI
 
-private final class RecordingPanel: NSPanel {
+final class RecordingPanel: NSPanel {
     var acceptsLanguageNavigation = false
     override var canBecomeKey: Bool { acceptsLanguageNavigation }
     override var canBecomeMain: Bool { false }

@@ -16,6 +16,7 @@ struct ReviewTextEditor: NSViewRepresentable {
     let memorize: (String) -> Void
     let reportMenu: (Bool) -> Void
     let isEditable: Bool
+    let requestsKeyboard: Bool
 
     final class Editor: NSTextView {
         var reportFocus: ((Bool) -> Void)?
@@ -26,6 +27,17 @@ struct ReviewTextEditor: NSViewRepresentable {
         func stopObservingMenu() {
             menuObservers.forEach(NotificationCenter.default.removeObserver)
             menuObservers.removeAll()
+        }
+
+        // A nonactivating panel asks the hit view whether this click needs keyboard focus.
+        override var needsPanelToBecomeKey: Bool { isEditable }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { isEditable }
+
+        override func mouseDown(with event: NSEvent) {
+            if isEditable, let window, window.canBecomeKey, window.firstResponder !== self {
+                window.makeFirstResponder(self)
+            }
+            super.mouseDown(with: event)
         }
 
         override func becomeFirstResponder() -> Bool {
@@ -79,6 +91,7 @@ struct ReviewTextEditor: NSViewRepresentable {
 
     final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: ReviewTextEditor
+        var requestedKeyboard = false
         init(_ parent: ReviewTextEditor) { self.parent = parent }
 
         func textDidChange(_ notification: Notification) {
@@ -120,6 +133,16 @@ struct ReviewTextEditor: NSViewRepresentable {
         context.coordinator.parent = self
         configure(editor, context: context)
         if editor.string != text { loadText(in: editor) }
+        let coordinator = context.coordinator
+        let request = isEditable && requestsKeyboard
+        defer { coordinator.requestedKeyboard = request }
+        guard request, !coordinator.requestedKeyboard else { return }
+        // SwiftUI is applying the new editable state. Transfer focus after that update.
+        DispatchQueue.main.async { [weak editor, weak coordinator] in
+            guard let editor, let coordinator, coordinator.requestedKeyboard, editor.isEditable,
+                  let window = editor.window, window.canBecomeKey else { return }
+            if window.firstResponder !== editor { window.makeFirstResponder(editor) }
+        }
     }
 
     private func loadText(in editor: Editor) {
