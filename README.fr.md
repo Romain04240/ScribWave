@@ -17,9 +17,21 @@
 
 > **ScribWave 0.1.0 est stable.** Mac Apple silicon, macOS 14 ou ultérieur. Signature Developer ID, notarisation Apple et empreintes SHA-256. Les installations bêta reçoivent la mise à jour stable dans ScribWave.
 
-## Captures d’écran
+## Mettre en pause, retoucher et reprendre dans la capsule
 
-Découvrez l’interface macOS native de la première bêta publique. Ces captures utilisent un espace de démonstration ; aucune dictée personnelle n’est affichée.
+Mettez en pause pour retoucher le brouillon, reprenez la dictée dans la même capsule, puis relisez le texte avant de l’insérer. La bulle de relecture s’agrandit pour les textes longs. Après une retouche finale, choisissez **Insérer** ou **Copier**.
+
+| Mettre en pause et retoucher | Reprendre la dictée |
+| --- | --- |
+| <img src="docs/community/identity/gallery/stable-0.1.0/pause-fr.png" alt="Mettre en pause et retoucher" width="100%"> | <img src="docs/community/identity/gallery/stable-0.1.0/resume-fr.png" alt="Reprendre la dictée" width="100%"> |
+
+<p align="center">
+  <img src="docs/community/identity/gallery/stable-0.1.0/review-fr.png" width="760" alt="Relire et choisir quand insérer">
+</p>
+
+## Aperçu de l’application
+
+Les écrans d’accueil, de migration et d’aide ci-dessous viennent de la première bêta publique. La capsule ci-dessus montre la version stable. Toutes les captures utilisent des exemples fictifs.
 
 <p align="center">
   <img src="docs/community/identity/gallery/onboarding.png" width="760" alt="Écran d’accueil de ScribWave présentant la dictée locale">
